@@ -1,8 +1,14 @@
-# LogicSimOnSteroids
+# Glossary
 
-The browser editor, simulator, and MCP tools share this circuit vocabulary.
+The editor, the simulator and the MCP tools share these words.
 
-## Language
+**Flipflop**
+
+This product. One word, capital F.
+
+**Flip-flop**
+
+The part that remembers one bit, with a hyphen. `DFF` in a netlist.
 
 **Netlist**
 
