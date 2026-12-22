@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Draw and simulate logic circuits in your browser. Try a working half adder or open a blank circuit editor.">
+  <title>LogicSimOnSteroids</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234c7dea' stroke-width='2'%3E%3Cpath d='M7 5h5a7 7 0 0 1 0 14H7zM2 9h5m-5 6h5m12-3h3'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --surface: light-dark(#fff, #0d0d0d);
+      --paper: light-dark(#fafafa, #141414);
+      --grid: light-dark(#dedede, #303030);
+      --ink: light-dark(#171717, #ececec);
+      --muted: light-dark(#575757, #ababab);
+      --line: light-dark(#dedede, #3b3b3b);
+      --strong-line: light-dark(#bcbcbc, #666);
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--surface); font: 16px/1.6 var(--sans); }
+    main { width: min(100% - 3rem, 1120px); margin-inline: auto; }
+    h1, h2, h3, p { margin: 0; }
+    h1 {
+      font-size: clamp(2.15rem, 5.2vw, 4.25rem);
+      line-height: 1;
+      letter-spacing: -.065em;
+      overflow-wrap: anywhere;
+    }
+    h2 { font-size: clamp(1.45rem, 3vw, 1.85rem); line-height: 1.2; letter-spacing: -.035em; }
+    h3 { font-size: 1rem; }
+    a { color: inherit; text-underline-offset: .2em; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      padding-block: clamp(2.75rem, 8vw, 7rem) clamp(2rem, 5vw, 4.5rem);
+    }
+    .hero p { margin-block: 1rem 1.6rem; color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); }
+    .actions, .guide-links { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; }
+    .actions { gap: .7rem; }
+    .action, button {
+      border: 1px solid var(--strong-line);
+      border-radius: 6px;
+      color: var(--ink);
+      background: var(--surface);
+      font: inherit;
+    }
+    .action {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: .55rem .85rem;
+      font-size: .9rem;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .action:hover, button:hover { background: var(--paper); border-color: var(--ink); }
+    .primary, .primary:hover { color: var(--surface); background: var(--ink); border-color: var(--ink); }
+    .primary:hover { text-decoration: underline; }
+    .schematic { margin: 0; min-width: 0; }
+    .schematic svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: radial-gradient(var(--grid) 1px, transparent 1.2px) var(--paper);
+      background-size: 16px 16px;
+      font: 600 12px var(--sans);
+    }
+    .schematic text, .schematic circle { fill: var(--ink); text-anchor: middle; }
+    .schematic path, .schematic rect { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+    .schematic .low { stroke: var(--muted); stroke-width: 1.4; }
+    .schematic .high { stroke-width: 2.8; }
+    .schematic .gap { stroke: var(--paper); stroke-width: 4.2; }
+    .schematic .part { fill: var(--surface); }
+    .schematic .on { fill: var(--ink); }
+    .schematic .dot { fill: var(--muted); }
+    .schematic .type { font-size: 11px; }
+    .schematic .value { font: 600 14px var(--mono); }
+    .schematic .on + .value { fill: var(--surface); }
+    .guide-links {
+      padding-block: .9rem;
+      border-block: 1px solid var(--line);
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    .guide { max-width: 740px; padding-block: clamp(1.75rem, 5vw, 3.5rem); scroll-margin-top: 1rem; }
+    .guide + .guide { border-top: 1px solid var(--line); }
+    .guide > p { margin-top: .75rem; }
+    .guide ol { padding-left: 1.5rem; }
+    .guide li + li { margin-top: .95rem; }
+    .code-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; margin-block: .75rem .4rem; }
+    button { padding: .25rem .55rem; font-size: .8rem; cursor: pointer; }
+    pre { margin: 0 0 .45rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; }
+    code { font: .85em/1.55 var(--mono); overflow-wrap: anywhere; }
+    .copy-status { margin-top: .4rem; color: var(--muted); font-size: .85rem; }
+    .copy-status:empty { margin-top: 0; }
+    details { border-bottom: 1px solid var(--line); }
+    summary { padding-block: .7rem; font-weight: 650; cursor: pointer; }
+    .instructions { padding: 0 0 1rem 1rem; }
+    .client-guide { margin-top: 1.1rem; border-top: 1px solid var(--line); }
+    .prompt { margin-top: 1.25rem; padding-left: 1rem; border-left: 2px solid var(--strong-line); }
+    .prompt blockquote { margin: .2rem 0 0; }
+    @media (max-width: 760px) {
+      main { width: min(100% - 2rem, 600px); }
+      .hero { grid-template-columns: 1fr; }
+      .schematic { max-width: 540px; }
+    }
+    @media (pointer: coarse) {
+      button, summary { min-height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div>
+        <h1>LogicSim<wbr>OnSteroids</h1>
+        <p>Draw and simulate logic circuits in your browser.</p>
+        <div class="actions">
+          <a class="action primary" href="./editor.html?example=half-adder">Try a half adder</a>
+          <a class="action" href="./editor.html">Open blank editor</a>
+        </div>
+      </div>
+      <figure class="schematic">
+        <svg viewBox="56 48 484 184" role="img" aria-labelledby="half-adder-title">
+          <title id="half-adder-title">Half adder. A and B feed XOR for Sum and AND for Carry. A is 1 and B is 0, so Sum is 1 and Carry is 0.</title>
+          <path class="low" d="M128 192H192V105H274M192 192V201H268M328 192H468" />
+          <path class="gap" d="M200 96V183" />
+          <path class="high" d="M128 96H200V87H274M200 96V183H268M328 96H468" />
+          <circle cx="200" cy="96" r="3.25" /><circle class="dot" cx="192" cy="192" r="3.25" />
+          <path class="part" d="M268 77Q304 76 328 96Q304 116 268 115Q284 96 268 77Z" />
+          <path d="M261 77Q277 96 261 115" />
+          <path class="part" d="M268 173H305A23 19 0 0 1 305 211H268Z" />
+          <text class="type" x="299" y="99.5">XOR</text><text class="type" x="295" y="195.5">AND</text>
+          <text x="102" y="73">A</text><rect class="on" x="76" y="81" width="52" height="30" rx="8" /><text class="value" x="102" y="101">1</text>
+          <text x="102" y="169">B</text><rect class="part" x="76" y="177" width="52" height="30" rx="8" /><text class="value" x="102" y="197">0</text>
+          <text x="494" y="73">Sum</text><rect class="on" x="468" y="81" width="52" height="30" rx="15" /><text class="value" x="494" y="101">1</text>
+          <text x="494" y="169">Carry</text><rect class="part" x="468" y="177" width="52" height="30" rx="15" /><text class="value" x="494" y="197">0</text>
+        </svg>
+      </figure>
+    </header>
+
+    <nav class="guide-links" aria-label="Guides and source">
+      <a href="#save-circuits">Save circuits to a folder</a>
+      <a href="#mcp-setup">Use with an MCP client</a>
+      <a href="https://github.com/david-guerra/logic-sim-on-steroids">Source on GitHub</a>
+    </nav>
+
+    <section class="guide" id="save-circuits" aria-labelledby="save-circuits-heading">
+      <h2 id="save-circuits-heading">Save circuits to a folder</h2>
+      <p>Use desktop Firefox and Node.js 20.19 or later. A local companion connects the editor to the folder where you want to keep your circuits.</p>
+      <ol>
+        <li><a href="./logic-sim-on-steroids.tgz" download>Download the companion package (.tgz)</a> and choose an existing folder for your circuits.</li>
+        <li>
+          In the command below, replace the first path with the downloaded package’s full path and the second with your circuit folder’s full path. Run it in your terminal.
+          <div class="code-heading">
+            <h3>Start the companion</h3>
+            <button type="button" data-copy="companion-command">Copy command</button>
+          </div>
+          <pre><code id="companion-command">npx --yes "--package=/absolute/path/logic-sim-on-steroids.tgz" logic-sim-on-steroids companion "/absolute/path/to/circuits"</code></pre>
+          <p class="copy-status" role="status"></p>
+        </li>
+        <li>In the editor, open the circuit title menu and select <strong>Circuit workspace</strong>, paste the pairing code from your terminal, and select <strong>Connect</strong>. Allow access to device apps and services if Firefox prompts you.</li>
+        <li>Enter a name and select <strong>Save circuit</strong>. Open it again from <strong>Saved circuits</strong>.</li>
+      </ol>
+      <p>If Firefox blocks access, <a href="https://support.mozilla.org/en-US/kb/control-personal-device-local-network-permissions-firefox">change the site’s permission</a> and retry from <strong>Circuit workspace</strong> in the title menu.</p>
+    </section>
+
+    <section class="guide" id="mcp-setup" aria-labelledby="mcp-setup-heading">
+      <h2 id="mcp-setup-heading">Use with an MCP client</h2>
+      <p>Choose your client to install the local simulator.</p>
+      <div class="client-guide">
+        <details>
+          <summary>Claude Desktop</summary>
+          <div class="instructions">
+            <p><a href="./logic-sim-on-steroids.mcpb" download>Download the desktop extension (.mcpb)</a>.</p>
+            <p>Open <strong>Settings → Desktop app → Extensions → Manage</strong>. Under <strong>Advanced settings</strong>, choose <strong>Install Extension…</strong> and select the downloaded file.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Cursor</summary>
+          <div class="instructions">
+            <p>With Node.js 20.19 or later, <a href="./logic-sim-on-steroids.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download.</p>
+            <div class="code-heading">
+              <h3><code>.cursor/mcp.json</code></h3>
+              <button type="button" data-copy="cursor">Copy Cursor JSON</button>
+            </div>
+            <pre><code id="cursor">{
+  "mcpServers": {
+    "logic-sim": {
+      "command": "npx",
+      "args": ["--yes", "--package=/absolute/path/logic-sim-on-steroids.tgz", "logic-sim-on-steroids"]
+    }
+  }
+}</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+        </details>
+        <details>
+          <summary>VS Code</summary>
+          <div class="instructions">
+            <p>With Node.js 20.19 or later, <a href="./logic-sim-on-steroids.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download.</p>
+            <div class="code-heading">
+              <h3><code>.vscode/mcp.json</code></h3>
+              <button type="button" data-copy="vscode">Copy VS Code JSON</button>
+            </div>
+            <pre><code id="vscode">{
+  "servers": {
+    "logic-sim": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--yes", "--package=/absolute/path/logic-sim-on-steroids.tgz", "logic-sim-on-steroids"]
+    }
+  }
+}</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+        </details>
+        <details>
+          <summary>Claude Code</summary>
+          <div class="instructions">
+            <p>With Node.js 20.19 or later, <a href="./logic-sim-on-steroids.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download. Claude Code shows text output.</p>
+            <div class="code-heading">
+              <h3>Add the simulator in your terminal</h3>
+              <button type="button" data-copy="claude-code">Copy command</button>
+            </div>
+            <pre><code id="claude-code">claude mcp add --transport stdio logic-sim -- npx --yes "--package=/absolute/path/logic-sim-on-steroids.tgz" logic-sim-on-steroids</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+        </details>
+      </div>
+      <aside class="prompt">
+        <strong>Try after setup</strong>
+        <blockquote>Build me a half adder and show it. Start both inputs at 0.</blockquote>
+      </aside>
+      <p>To use the same circuit workspace with MCP, <a href="#save-circuits">start the companion</a>, set <code>LOGIC_SIM_PAIRING_CODE</code> to its pairing code in your client’s stdio server configuration, and restart the MCP server.</p>
+    </section>
+  </main>
+
+  <script>
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.addEventListener("click", async () => {
+        const code = document.getElementById(button.dataset.copy);
+        const status = code.closest("pre").nextElementSibling;
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          status.textContent = "Copied.";
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          status.textContent = "Text selected. Press Ctrl+C or Command+C to copy.";
+        }
+      });
+    }
+  </script>
+</body>
+</html>

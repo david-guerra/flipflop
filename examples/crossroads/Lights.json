@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "id": "b441cd5b-641b-436d-b28f-cfcdbabaf9a3",
+  "revision": "c5743563-9e1f-41a6-a440-ca2aac88cdd4",
+  "netlist": {
+    "components": [
+      {"id": "Turn", "type": "INPUT"},
+      {"id": "Time", "type": "INPUT", "width": 3},
+      {"id": "When", "type": "SUBCIRCUIT", "circuitId": "f2945377-e7af-4667-a39d-5b3daf998acc"},
+      {"id": "Change", "type": "OR"},
+      {"id": "Stop", "type": "OR"},
+      {"id": "Free", "type": "NOT"},
+      {"id": "Go", "type": "AND"},
+      {"id": "Amber", "type": "AND"},
+      {"id": "Leaving", "type": "AND"},
+      {"id": "NotRed", "type": "OR"},
+      {"id": "Halt", "type": "NOT"},
+      {"id": "Red", "type": "OUTPUT"},
+      {"id": "Yellow", "type": "OUTPUT"},
+      {"id": "Green", "type": "OUTPUT"}
+    ],
+    "wires": [
+      {"from": {"component": "Time", "pin": "out"}, "to": {"component": "When", "pin": "Number"}},
+      {"from": {"component": "When", "pin": "N0"}, "to": {"component": "Change", "pin": "a"}},
+      {"from": {"component": "When", "pin": "N6"}, "to": {"component": "Change", "pin": "b"}},
+      {"from": {"component": "Change", "pin": "out"}, "to": {"component": "Stop", "pin": "a"}},
+      {"from": {"component": "When", "pin": "N7"}, "to": {"component": "Stop", "pin": "b"}},
+      {"from": {"component": "Stop", "pin": "out"}, "to": {"component": "Free", "pin": "in"}},
+      {"from": {"component": "Turn", "pin": "out"}, "to": {"component": "Go", "pin": "a"}},
+      {"from": {"component": "Free", "pin": "out"}, "to": {"component": "Go", "pin": "b"}},
+      {"from": {"component": "Turn", "pin": "out"}, "to": {"component": "Amber", "pin": "a"}},
+      {"from": {"component": "Change", "pin": "out"}, "to": {"component": "Amber", "pin": "b"}},
+      {"from": {"component": "Turn", "pin": "out"}, "to": {"component": "Leaving", "pin": "a"}},
+      {"from": {"component": "When", "pin": "N6"}, "to": {"component": "Leaving", "pin": "b"}},
+      {"from": {"component": "Go", "pin": "out"}, "to": {"component": "NotRed", "pin": "a"}},
+      {"from": {"component": "Leaving", "pin": "out"}, "to": {"component": "NotRed", "pin": "b"}},
+      {"from": {"component": "NotRed", "pin": "out"}, "to": {"component": "Halt", "pin": "in"}},
+      {"from": {"component": "Halt", "pin": "out"}, "to": {"component": "Red", "pin": "in"}},
+      {"from": {"component": "Amber", "pin": "out"}, "to": {"component": "Yellow", "pin": "in"}},
+      {"from": {"component": "Go", "pin": "out"}, "to": {"component": "Green", "pin": "in"}}
+    ]
+  },
+  "positions": {
+    "Turn": {"x": 40, "y": 90},
+    "Time": {"x": 40, "y": 250},
+    "When": {"x": 200, "y": 190},
+    "Change": {"x": 470, "y": 170},
+    "Stop": {"x": 640, "y": 270},
+    "Free": {"x": 800, "y": 270},
+    "Go": {"x": 960, "y": 250},
+    "Amber": {"x": 960, "y": 120},
+    "Leaving": {"x": 640, "y": 400},
+    "NotRed": {"x": 1120, "y": 390},
+    "Halt": {"x": 1280, "y": 390},
+    "Red": {"x": 1450, "y": 390},
+    "Yellow": {"x": 1450, "y": 120},
+    "Green": {"x": 1450, "y": 250}
+  }
+}

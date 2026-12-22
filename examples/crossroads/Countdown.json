@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "id": "ddc7f588-9859-4056-8f90-b3ef70f3aa28",
+  "revision": "32accc71-f2a8-45a9-aed6-79990e261d2a",
+  "netlist": {
+    "components": [
+      {"id": "Time", "type": "INPUT", "width": 3},
+      {"id": "Bits", "type": "SPLIT", "width": 3},
+      {"id": "Joined", "type": "JOIN", "width": 3},
+      {"id": "Flip0", "type": "NOT"},
+      {"id": "Flip1", "type": "NOT"},
+      {"id": "Flip2", "type": "NOT"},
+      {"id": "Left", "type": "OUTPUT", "width": 3}
+    ],
+    "wires": [
+      {"from": {"component": "Time", "pin": "out"}, "to": {"component": "Bits", "pin": "in"}},
+      {"from": {"component": "Bits", "pin": "bit0"}, "to": {"component": "Flip0", "pin": "in"}},
+      {"from": {"component": "Flip0", "pin": "out"}, "to": {"component": "Joined", "pin": "bit0"}},
+      {"from": {"component": "Bits", "pin": "bit1"}, "to": {"component": "Flip1", "pin": "in"}},
+      {"from": {"component": "Flip1", "pin": "out"}, "to": {"component": "Joined", "pin": "bit1"}},
+      {"from": {"component": "Bits", "pin": "bit2"}, "to": {"component": "Flip2", "pin": "in"}},
+      {"from": {"component": "Flip2", "pin": "out"}, "to": {"component": "Joined", "pin": "bit2"}},
+      {"from": {"component": "Joined", "pin": "out"}, "to": {"component": "Left", "pin": "in"}}
+    ]
+  },
+  "positions": {
+    "Time": {"x": 40, "y": 218},
+    "Bits": {"x": 200, "y": 200},
+    "Joined": {"x": 560, "y": 200},
+    "Flip0": {"x": 380, "y": 110},
+    "Flip1": {"x": 380, "y": 218},
+    "Flip2": {"x": 380, "y": 326},
+    "Left": {"x": 740, "y": 200}
+  }
+}

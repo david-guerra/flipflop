@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "f0d4e518-3788-4447-87b0-37f30cda4830",
+  "revision": "aca65a2d-adea-4422-99fc-ea9c9587007d",
+  "netlist": {
+    "components": [
+      {"id": "a", "type": "INPUT"},
+      {"id": "b", "type": "INPUT"},
+      {"id": "carry_in", "type": "INPUT"},
+      {"id": "xor_ab", "type": "XOR"},
+      {"id": "and_ab", "type": "AND"},
+      {"id": "xor_sum", "type": "XOR"},
+      {"id": "and_carry", "type": "AND"},
+      {"id": "or_carry", "type": "OR"},
+      {"id": "sum", "type": "OUTPUT"},
+      {"id": "carry_out", "type": "OUTPUT"}
+    ],
+    "wires": [
+      {"from": {"component": "a", "pin": "out"}, "to": {"component": "xor_ab", "pin": "a"}},
+      {"from": {"component": "b", "pin": "out"}, "to": {"component": "xor_ab", "pin": "b"}},
+      {"from": {"component": "a", "pin": "out"}, "to": {"component": "and_ab", "pin": "a"}},
+      {"from": {"component": "b", "pin": "out"}, "to": {"component": "and_ab", "pin": "b"}},
+      {"from": {"component": "xor_ab", "pin": "out"}, "to": {"component": "xor_sum", "pin": "a"}},
+      {"from": {"component": "carry_in", "pin": "out"}, "to": {"component": "xor_sum", "pin": "b"}},
+      {"from": {"component": "xor_ab", "pin": "out"}, "to": {"component": "and_carry", "pin": "a"}},
+      {"from": {"component": "carry_in", "pin": "out"}, "to": {"component": "and_carry", "pin": "b"}},
+      {"from": {"component": "and_ab", "pin": "out"}, "to": {"component": "or_carry", "pin": "a"}},
+      {"from": {"component": "and_carry", "pin": "out"}, "to": {"component": "or_carry", "pin": "b"}},
+      {"from": {"component": "xor_sum", "pin": "out"}, "to": {"component": "sum", "pin": "in"}},
+      {"from": {"component": "or_carry", "pin": "out"}, "to": {"component": "carry_out", "pin": "in"}}
+    ]
+  },
+  "positions": {
+    "a": {"x": 45, "y": 80},
+    "b": {"x": 45, "y": 195},
+    "carry_in": {"x": 45, "y": 310},
+    "xor_ab": {"x": 220, "y": 95},
+    "and_ab": {"x": 220, "y": 200},
+    "xor_sum": {"x": 400, "y": 95},
+    "and_carry": {"x": 400, "y": 310},
+    "or_carry": {"x": 565, "y": 230},
+    "sum": {"x": 730, "y": 95},
+    "carry_out": {"x": 730, "y": 230}
+  }
+}

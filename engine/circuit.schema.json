@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Logic circuit netlist",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["components", "wires"],
+  "properties": {
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$" },
+          "type": { "enum": ["INPUT", "OUTPUT", "AND", "OR", "NOT", "XOR", "NAND", "NOR", "DFF", "CLOCK"] },
+          "initial": { "enum": [0, 1, "X"], "description": "Initial INPUT value or DFF state. Defaults to X." }
+        },
+        "if": { "required": ["initial"] },
+        "then": { "properties": { "type": { "enum": ["INPUT", "DFF"] } } }
+      }
+    },
+    "wires": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": {
+          "from": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["component", "pin"],
+            "properties": {
+              "component": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$" },
+              "pin": { "enum": ["out", "q"], "description": "DFF uses q. INPUT, CLOCK, and gates use out." }
+            }
+          },
+          "to": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["component", "pin"],
+            "properties": {
+              "component": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$" },
+              "pin": { "enum": ["a", "b", "in", "d", "clk"], "description": "Binary gates use a and b. NOT and OUTPUT use in. DFF uses d and clk." }
+            }
+          }
+        }
+      }
+    }
+  }
+}

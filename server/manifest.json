@@ -1,0 +1,22 @@
+{
+  "manifest_version": "0.3",
+  "name": "logic-sim-on-steroids",
+  "display_name": "Logic Circuit Simulator",
+  "version": "0.1.0",
+  "description": "Simulate logic circuits and show interactive schematics in chat.",
+  "author": { "name": "Logic Circuit Simulator contributors" },
+  "license": "MIT",
+  "compatibility": { "runtimes": { "node": ">=20.19.0" } },
+  "server": {
+    "type": "node",
+    "entry_point": "server/stdio.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/stdio.mjs"]
+    }
+  },
+  "tools": [
+    { "name": "simulate", "description": "Compute a step-by-step output trace from a logic netlist." },
+    { "name": "show_circuit", "description": "Open the interactive logic circuit view in chat." }
+  ]
+}

@@ -1,0 +1,4 @@
+contact_links:
+  - name: Privately report a vulnerability
+    url: https://github.com/david-guerra/logic-sim-on-steroids/security/advisories/new
+    about: Send a security report directly to the maintainers.

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Logic Circuit Simulator</title>
+  </head>
+  <body>
+    <main>
+      <p class="status" id="status" role="status">Waiting for the circuit…</p>
+      <div id="view" hidden>
+        <header class="toolbar">
+          <div class="inputs" id="inputs" role="group" aria-label="Circuit inputs"></div>
+          <button type="button" class="step" id="step" hidden>Step clock</button>
+        </header>
+        <div class="board">
+          <div class="diagram" id="diagram">
+            <svg id="circuit" role="img" aria-label="Logic circuit schematic"></svg>
+          </div>
+          <footer class="legend" aria-label="Signal legend">
+            <span data-level="0">0 Low</span>
+            <span data-level="1">1 High</span>
+            <span data-level="X">X Unknown</span>
+          </footer>
+        </div>
+        <div class="outputs" id="outputs" aria-live="polite" aria-label="Circuit outputs"></div>
+      </div>
+    </main>
+    <script type="module" src="/src/app.ts"></script>
+  </body>
+</html>

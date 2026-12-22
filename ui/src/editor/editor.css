@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+/*
+ * The editor's tokens: blue-gray neutral surfaces, ink for the drawing, and one action blue kept for the main button,
+ * selection, focus, and other interaction states. Signals read through line weight, dashes, and 0/1/X labels; tone is a second cue.
+ * The Tailwind theme and the circuit renderer both read these properties.
+ *
+ * Contrast (WCAG 2.2) against the sheet, light / dark: ink 13.3 / 14.9, low wire 3.9 / 6.2 (3.2 / 4.2 on the selection
+ * halo), unknown 5.8 / 8.4, action 5.5 / 7.3, muted text 5.8 / 8.2.
+ */
+:root {
+  color-scheme: light dark;
+  --ink: #242d40;
+  --highlight: #176444;
+  --ink-strong: #141a26;
+  --muted: #596479;
+  --faint: #8993a6;
+  --line: #dae0e9;
+  --line-strong: #c4ccd9;
+  --surface: #fff;
+  /* The paper the circuit is drawn on, a shade off the surrounding surfaces. */
+  --sheet: #fafbfd;
+  --chrome: #f6f8fb;
+  --hover: #f0f3f8;
+  --grid: #d5dce7;
+  /* The one accent: the main button, selection, keyboard focus, the active tool, and pins a wire can reach. */
+  --action: #245edb;
+  --action-tint: #eaf1ff;
+  /* Behind a hovered or selected wire. Light enough that a low wire on it keeps 3:1. */
+  --halo: #d9e6ff;
+  --high: var(--ink);
+  --low: #727f95;
+  --unknown: #995000;
+  --unknown-text: #995000;
+  --error-text: #a61b1b;
+  --shadow: 0 1px 2px rgb(32 47 77 / .05), 0 6px 20px rgb(32 47 77 / .07);
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e2e7f0;
+    --highlight: #b9f4d0;
+    --ink-strong: #f7f9fc;
+    --muted: #a3adbf;
+    --faint: #7b869a;
+    --line: #2a313d;
+    --line-strong: #3b4452;
+    --surface: #161b24;
+    --sheet: #10141b;
+    --chrome: #1a1f29;
+    --hover: #232a36;
+    --grid: #2d3644;
+    --action: #79a0ff;
+    --action-tint: #1a2740;
+    --halo: #1e3358;
+    --low: #8a96ab;
+    --unknown: #e8a04c;
+    --unknown-text: #e8a04c;
+    --error-text: #ff9a94;
+    --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 8px 24px rgb(0 0 0 / .45);
+  }
+}
+
+/* shadcn/ui's semantic colors, mapped onto the tokens. Destructive actions stay neutral. Focus rings take the accent. */
+@theme inline {
+  --color-background: var(--surface);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--action);
+  --color-primary-foreground: var(--surface);
+  --color-secondary: var(--hover);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--hover);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--hover);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--ink-strong);
+  --color-border: var(--line);
+  --color-border-strong: var(--line-strong);
+  --color-input: var(--line-strong);
+  --color-ring: var(--action);
+  --color-action: var(--action);
+  --color-action-tint: var(--action-tint);
+  --color-chrome: var(--chrome);
+  --color-grid: var(--grid);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --shadow-float: var(--shadow);
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html, body, #root { height: 100%; }
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font: 13px/1.5 var(--sans);
+  }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+}
+
+/* Only the SVG background uses these. Inheriting them restyles the whole drawing on every zoom step. */
+@property --spacing-grid { syntax: "<length>"; inherits: false; initial-value: 24px; }
+@property --grid-position { syntax: "<length>+"; inherits: false; initial-value: 0px 0px; }
+
+/* The dotted grid on the sheet. Space before the canvas origin, where nothing can be placed, has no dots. */
+#circuit {
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(to right, var(--sheet) var(--origin-x), transparent var(--origin-x)),
+    linear-gradient(to bottom, var(--sheet) var(--origin-y), transparent var(--origin-y)),
+    radial-gradient(var(--grid) .9px, transparent 1.1px);
+  background-size: auto, auto, var(--spacing-grid) var(--spacing-grid);
+  background-position: 0 0, 0 0, var(--grid-position);
+}
+
+.signal-unknown { color: var(--unknown-text); }
+.report-error { color: var(--error-text); }
+
+/* Each signal level's tone, for the canvas and the legend alike. Line weight and dashes carry the level too. */
+[data-level="0"] { --signal: var(--low); }
+[data-level="1"] { --signal: var(--high); }
+/* Dashes mark an unknown wire. The warm tone stays with the X itself, so a sheet with unset inputs doesn't look broken. */
+[data-level="X"] { --signal: var(--ink); }
+
+/* Signal legend strokes, drawn the same way as wires. */
+.legend path { stroke: var(--signal); stroke-width: 1.4; }
+.legend [data-level="1"] path { stroke-width: 2.8; }
+.legend [data-level="X"] path { stroke-dasharray: 5 3.5; }
+
+.signal-bits {
+  display: inline-block;
+  min-width: 21px;
+  padding-inline: 5px;
+  border-radius: 5px;
+  line-height: 21px;
+  text-align: center;
+  background: var(--line);
+}
+/* A 1 fills with ink, as a high output does on the canvas. */
+.signal-bits[data-level="1"] { background: var(--ink); color: var(--surface); }
+
+/* A finger needs about 44 px, so on a phone a control grows to at least that, whatever its desktop size. */
+@utility touch-target {
+  @media (width < 40rem) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+/* The History tab's timing view: a 1 runs high and a 0 low, an X dashes across the middle, and a bus shows its bits. */
+.wave { display: block; width: 100%; height: auto; overflow: visible; }
+.wave-cursor { fill: var(--action-tint); }
+.wave-line { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.wave-unknown { fill: none; stroke: var(--unknown); stroke-width: 1.4; stroke-dasharray: 2 3; }
+.wave-bus { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: none; }
+.wave-bus.wave-unknown { stroke: var(--unknown); }
+.wave text { fill: var(--ink); font: 600 9px var(--mono); text-anchor: middle; }

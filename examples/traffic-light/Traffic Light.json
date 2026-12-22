@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "43bff53c-0195-4e06-90c3-5536a3112f99",
+  "revision": "af0c544c-d43b-45d0-b4e2-c068977f497f",
+  "netlist": {
+    "components": [
+      {"id": "Clock", "type": "CLOCK"},
+      {"id": "Bit1", "type": "DFF", "initial": 0},
+      {"id": "Bit0", "type": "DFF", "initial": 0},
+      {"id": "NotBit1", "type": "NOT"},
+      {"id": "NotBit0", "type": "NOT"},
+      {"id": "NextBit0", "type": "NOR"},
+      {"id": "IsGreen", "type": "AND"},
+      {"id": "IsYellow", "type": "AND"},
+      {"id": "IsRed", "type": "NOR"},
+      {"id": "Red", "type": "OUTPUT"},
+      {"id": "Yellow", "type": "OUTPUT"},
+      {"id": "Green", "type": "OUTPUT"},
+      {"id": "Count1", "type": "OUTPUT"},
+      {"id": "Count0", "type": "OUTPUT"}
+    ],
+    "wires": [
+      {"from": {"component": "Clock", "pin": "out"}, "to": {"component": "Bit1", "pin": "clk"}},
+      {"from": {"component": "Clock", "pin": "out"}, "to": {"component": "Bit0", "pin": "clk"}},
+      {"from": {"component": "Bit1", "pin": "q"}, "to": {"component": "NotBit1", "pin": "in"}},
+      {"from": {"component": "Bit0", "pin": "q"}, "to": {"component": "NotBit0", "pin": "in"}},
+      {"from": {"component": "Bit1", "pin": "q"}, "to": {"component": "NextBit0", "pin": "a"}},
+      {"from": {"component": "Bit0", "pin": "q"}, "to": {"component": "NextBit0", "pin": "b"}},
+      {"from": {"component": "NextBit0", "pin": "out"}, "to": {"component": "Bit0", "pin": "d"}},
+      {"from": {"component": "NotBit1", "pin": "out"}, "to": {"component": "IsGreen", "pin": "a"}},
+      {"from": {"component": "Bit0", "pin": "q"}, "to": {"component": "IsGreen", "pin": "b"}},
+      {"from": {"component": "IsGreen", "pin": "out"}, "to": {"component": "Bit1", "pin": "d"}},
+      {"from": {"component": "Bit1", "pin": "q"}, "to": {"component": "IsYellow", "pin": "a"}},
+      {"from": {"component": "NotBit0", "pin": "out"}, "to": {"component": "IsYellow", "pin": "b"}},
+      {"from": {"component": "IsGreen", "pin": "out"}, "to": {"component": "IsRed", "pin": "a"}},
+      {"from": {"component": "IsYellow", "pin": "out"}, "to": {"component": "IsRed", "pin": "b"}},
+      {"from": {"component": "IsRed", "pin": "out"}, "to": {"component": "Red", "pin": "in"}},
+      {"from": {"component": "IsYellow", "pin": "out"}, "to": {"component": "Yellow", "pin": "in"}},
+      {"from": {"component": "IsGreen", "pin": "out"}, "to": {"component": "Green", "pin": "in"}},
+      {"from": {"component": "Bit1", "pin": "q"}, "to": {"component": "Count1", "pin": "in"}},
+      {"from": {"component": "Bit0", "pin": "q"}, "to": {"component": "Count0", "pin": "in"}}
+    ]
+  },
+  "positions": {
+    "Clock": {"x": 40, "y": 235},
+    "Bit1": {"x": 205, "y": 145},
+    "Bit0": {"x": 205, "y": 335},
+    "NotBit1": {"x": 370, "y": 235},
+    "NotBit0": {"x": 370, "y": 335},
+    "NextBit0": {"x": 410, "y": 465},
+    "IsGreen": {"x": 545, "y": 195},
+    "IsYellow": {"x": 545, "y": 300},
+    "IsRed": {"x": 700, "y": 90},
+    "Red": {"x": 855, "y": 100},
+    "Yellow": {"x": 855, "y": 205},
+    "Green": {"x": 855, "y": 310},
+    "Count1": {"x": 855, "y": 415},
+    "Count0": {"x": 855, "y": 510}
+  }
+}

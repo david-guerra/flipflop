@@ -1,0 +1,159 @@
+/*
+ * Canvas symbols, pins, and wires drawn by the SVG renderer. Colors come from the editor's tokens. The drawing is ink
+ * on the sheet. The action blue marks only hover, focus, selection, and wiring targets, never a signal value.
+ */
+#circuit { display: block; margin: 0; font-family: var(--sans); user-select: none; touch-action: none; }
+#circuit:focus { outline: none; }
+/* The sheet extends beyond its viewport, so keyboard focus rings the visible boundary. */
+#canvas-scroll:has(> #circuit:focus-visible) { outline: 2px solid var(--action); outline-offset: -2px; }
+/* Opacity skips offscreen painting while keeping keyboard focus and accessible names available. */
+.editor-symbols > [data-offscreen]:not(:focus-within) { opacity: 0; }
+
+/* Symbols: paper bodies with ink outlines, and thinner leads out to the pins. */
+#circuit .body { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+#circuit .marks { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+#circuit .marks.unavailable-pin { stroke: var(--faint); stroke-dasharray: 2 2; }
+#circuit .marks.gate-back { stroke-width: 1.6; }
+#circuit .marks.bus-trunk { stroke-width: 4; stroke-linecap: butt; }
+#circuit .id-label { fill: var(--ink); font-size: 12px; font-weight: 600; }
+#circuit .symbol-gate .id-label, #circuit .symbol-subcircuit .id-label { fill: var(--muted); font-size: 11px; font-weight: 500; }
+/* The name field takes the label's place. */
+#circuit [data-renaming] .id-label { visibility: hidden; }
+#circuit .kind-label { fill: var(--ink); font-size: 11px; font-weight: 650; pointer-events: none; }
+#circuit .circuit-name { font-size: 11px; font-weight: 600; }
+#circuit .pin-label { fill: var(--muted); font-size: 9px; font-weight: 600; }
+#circuit .linked-pin-label { font-size: 10px; font-weight: 500; fill: var(--ink); pointer-events: none; }
+#circuit .bit-label { font-family: var(--mono); font-weight: 500; fill: var(--muted); }
+
+/* Values: a mono 0, 1, or X. 1 is heavier, X is italic, and both 0 and X stay dark enough to read as text. */
+#circuit .node-value { fill: var(--ink); font-family: var(--mono); font-size: 14px; font-weight: 600; pointer-events: none; }
+#circuit .node-value[data-level="1"] { font-weight: 800; }
+#circuit .node-value[data-level="X"] { fill: var(--unknown-text); font-style: italic; }
+#circuit .bus-value { font-size: 12.5px; font-weight: 600; }
+/* A flip-flop's value sits over its output lead, small, so the drawing stays quiet. Gates show theirs through wire
+   weight and the hover tip instead, so a dense sheet carries no digit per gate. */
+#circuit .symbol-gate .value-tag { display: none; }
+#circuit .value-tag { font-size: 9.5px; font-weight: 600; fill: var(--muted); }
+#circuit .value-tag[data-level="1"] { fill: var(--ink); font-weight: 800; }
+#circuit .value-tag[data-level="X"] { fill: var(--unknown-text); }
+
+/* Inputs, outputs, clocks and zero: a 1 fills the box with ink, an X dashes its outline. Shape still tells them apart. */
+#circuit .io-box { stroke-width: 1.6; }
+#circuit .io-pill { stroke: var(--low); }
+#circuit .io[data-level="1"] .io-box { fill: var(--ink); stroke: var(--ink); }
+#circuit .io[data-level="1"] .node-value { fill: var(--surface); }
+#circuit .io[data-level="X"] .io-box { stroke: var(--unknown); stroke-dasharray: 3.5 2.5; }
+#circuit .clock-wave { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+#circuit .io[data-level="1"] .clock-wave { stroke: var(--surface); }
+
+/* Fixed leads stay quiet until connected, when they continue the wire's signal encoding. */
+#circuit .fixed-lead { stroke: var(--low); stroke-width: 1.2; }
+#circuit .fixed-lead[data-connected] { stroke: var(--signal, var(--ink)); stroke-width: 1.4; }
+#circuit .fixed-lead[data-connected][data-level="1"] { stroke-width: 2.8; }
+#circuit .fixed-lead[data-connected][data-unknown] { stroke-dasharray: 6 4.5; }
+
+#circuit .fixed-lead[data-connected]:not([data-width="1"]) { stroke: var(--ink); stroke-width: 4.5; }
+
+/* The drag handle covers the label and body. Hover outlines it faintly in blue, and selection outlines it fully. */
+.component-handle { fill: transparent; stroke: none; cursor: grab; }
+.component-handle:active { cursor: grabbing; }
+.component-outline { fill: none; stroke: transparent; stroke-width: 1.5; pointer-events: none; }
+.component-handle:hover + .component-outline { stroke: color-mix(in srgb, var(--action) 45%, transparent); }
+.component-handle[aria-pressed="true"] + .component-outline { fill: color-mix(in srgb, var(--action) 5%, transparent); stroke: var(--action); }
+.component-handle:focus { outline: none; }
+.component-handle:focus-visible + .component-outline { stroke: var(--action); stroke-width: 2.5; }
+
+/*
+ * Pins: an invisible hit circle, and a dot drawn after it. An open pin shows a ring, which a connection hides, so only
+ * junctions carry dots. Blue appears on hover, focus, and while wiring.
+ */
+/* The hit circle stays painted, though transparent, so WebDriver and assistive tools treat the pin as visible. */
+.editor-pin { fill: transparent; stroke: transparent; stroke-width: 4; cursor: crosshair; }
+.pin-dot { r: 3.5px; fill: var(--surface); stroke: var(--faint); stroke-width: 1.4; pointer-events: none; }
+.pin-dot[data-connected] { r: 0; fill: var(--signal, var(--ink)); stroke: none; }
+.editor-pin:hover + .pin-dot, .editor-pin:focus-visible + .pin-dot { r: 5.5px; fill: var(--action-tint); stroke: var(--action); stroke-width: 1.75; }
+.editor-pin[aria-pressed="true"] + .pin-dot { r: 5.5px; fill: var(--action); stroke: var(--action); }
+.editor-pin:focus { outline: none; }
+
+/* Wires: thin solid for 0, heavy for 1, dashed for X. Buses are heavier still. Tone is only a second cue. */
+.wire-line { fill: none; stroke: var(--signal, var(--ink)); stroke-width: 1.4; stroke-linejoin: round; pointer-events: none; }
+[data-level="1"] > .wire-line { stroke-width: 2.8; }
+[data-level="X"] > .wire-line, [data-unknown] > .wire-line { stroke-dasharray: 6 4.5; }
+[data-bus] > .wire-line { stroke: var(--ink); stroke-width: 4.5; }
+/* Wider than the line by little: wires can run four units apart, and a wide gap would thin a neighbor that carries a 1. */
+.wire-gap { fill: none; stroke: var(--sheet); stroke-width: 4.2; stroke-linejoin: round; pointer-events: none; }
+[data-bus] > .wire-gap { stroke-width: 5.6; }
+.wire-hit { fill: none; stroke: none; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+/* Hover and selection draw a halo behind the line, so its weight, dashes, and tone keep meaning its signal. */
+.wire-halo { fill: none; stroke: var(--halo); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; visibility: hidden; pointer-events: none; }
+[data-bus] > .wire-halo { stroke-width: 12; }
+.editor-wires g:is(:hover, :focus-visible, [aria-pressed="true"]) > .wire-halo { visibility: visible; }
+.editor-wires g:hover:not([aria-pressed="true"], :focus-visible) > .wire-halo { opacity: .6; }
+/* Chromium rings a clicked SVG group; the halo already marks a focused wire. */
+.editor-wires g:focus { outline: none; }
+.editor-wires g:focus-visible > .wire-halo { stroke: color-mix(in srgb, var(--action) 35%, var(--halo)); }
+/* A bus wire's slash and bit count. */
+.bus-slash { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; pointer-events: none; }
+.bus-width { fill: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 600; pointer-events: none; }
+/* A dot where one output's wires branch apart. Wires that only cross get none. */
+.junction { fill: var(--signal, var(--ink)); pointer-events: none; }
+
+.editor-overlay { pointer-events: none; }
+.placement-marker path { stroke: var(--action); stroke-width: 1.5; }
+
+/* The input's box is its switch. Hover and focus outline it in blue without changing what its fill says. */
+.input-switch { cursor: pointer; }
+#circuit .input-switch .switch-track { stroke-width: 2; }
+.input-switch:hover .switch-track { stroke: var(--action); }
+#circuit .input-switch:hover .switch-track { stroke: var(--action); }
+#circuit .input-switch[data-level="0"]:hover .switch-track { fill: var(--action-tint); }
+.input-switch:focus { outline: none; }
+.input-switch:focus-visible .switch-track { outline: 2px solid var(--action); outline-offset: 3px; }
+
+/* Wiring: dots for the pending wire (dashes mean X), rings for valid targets, dimmed pins that would be rejected. */
+.pending-wire { fill: none; stroke: var(--action); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .1 5; }
+#circuit[data-wiring], #circuit[data-wiring] .component-handle { cursor: crosshair; }
+#circuit[data-wiring] .pin-dot[data-target="compatible"] { r: 5px; fill: var(--action-tint); stroke: var(--action); stroke-width: 1.75; }
+#circuit[data-wiring] .pin-dot[data-target="blocked"] { opacity: .28; }
+#circuit[data-wiring] .pin-dot[data-target="blocked"][data-snapped] { opacity: 1; r: 5.5px; fill: var(--surface); stroke: var(--ink); stroke-dasharray: 2 2; }
+#circuit[data-wiring] .pin-dot:is([data-anchor], [data-target="compatible"][data-snapped]) { r: 6px; fill: var(--action); stroke: var(--action); }
+
+#circuit[data-hand], #circuit[data-hand] * { cursor: grab; }
+#circuit[data-panning], #circuit[data-panning] * { cursor: grabbing; }
+
+.placement-preview { opacity: .62; }
+#circuit .placement-preview .body { stroke: var(--action); stroke-dasharray: 4 2; }
+#circuit .placement-preview .io-box { fill: var(--surface); }
+#circuit:has(.placement-preview), #circuit:has(.placement-preview) * { cursor: crosshair; }
+#circuit .placement-preview .preview-wire { fill: none; stroke: var(--action); stroke-width: 1.5; stroke-dasharray: 4 2; }
+
+/* A wire picked up by one end stays faint until it is reconnected or kept. */
+.editor-wires [data-replaced] { opacity: .28; }
+/* Guides a dragged part lines up with. */
+.alignment-guides path { fill: none; stroke: var(--action); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+
+/* The box dragged to select components. Dashes keep it apart from the components it passes over. */
+.selection-box { fill: color-mix(in srgb, var(--action) 5%, transparent); stroke: var(--action); stroke-width: 1.2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+
+
+/*
+ * "Why this value?": the parts and wires that settle the explained signal keep their weight, with a halo on each wire,
+ * while the rest of the drawing fades. An unconnected pin whose X reaches the signal shows a dashed ring.
+ */
+#circuit[data-tracing] .editor-symbols > g:not([data-cause], [data-offscreen]),
+#circuit[data-tracing] .editor-wires > g:not([data-cause], [aria-pressed="true"]),
+#circuit[data-tracing] .junction:not([data-cause]) { opacity: .25; }
+#circuit[data-tracing] .editor-wires > g[data-cause] > .wire-halo { visibility: visible; }
+#circuit[data-tracing] .pin-dot[data-cause] { r: 5.5px; fill: var(--surface); stroke: var(--unknown); stroke-width: 2; stroke-dasharray: 2.5 1.5; }
+
+/* The Library thumbnail stays legible at a fraction of the canvas scale. Pin details are below it. */
+.saved-preview text { display: none; }
+.saved-preview :is(.preview-wire, .body, .marks, .clock-wave) {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.saved-preview .body { stroke: var(--ink); fill: var(--surface); }
+.saved-preview .io-box { fill: var(--ink); }
