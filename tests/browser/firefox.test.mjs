@@ -8488,7 +8488,7 @@ test("Firefox draws the half adder's pins and leads where they were before pin t
       leads: [...part.querySelectorAll(".fixed-lead")].map((lead) => [lead.dataset.lead, lead.getAttribute("d")]),
     }));
   `);
-  const expected = JSON.parse(await readFile(new URL("fixtures/half-adder-drawn-pins.json", import.meta.url), "utf8"));
+  const expected = JSON.parse(await readFile(new URL("half-adder-drawn-pins.json", import.meta.url), "utf8"));
   assert.deepEqual(drawn, expected);
 });
 
