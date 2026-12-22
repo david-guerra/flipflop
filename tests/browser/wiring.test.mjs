@@ -164,7 +164,7 @@ async function buildXorSheet({ place, drawWire }) {
 
 test("Firefox branches from a wire, joins a wire's signal, and still selects a wire with a click", { timeout: 90_000 }, async (t) => {
   const editor = await openEditor(t);
-  const { driver, find, findAll, click, chord, pinCenter, value } = editor;
+  const { driver, find, findAll, click, chord, point, pinCenter, value } = editor;
   const eventually = (check, message) => driver.wait(check, 3_000, message);
   await buildXorSheet(editor);
   const junctions = async () => (await findAll(".editor-junctions .junction")).length;
@@ -193,6 +193,11 @@ test("Firefox branches from a wire, joins a wire's signal, and still selects a w
   assert.equal(await junctions(), unbranched);
   assert.equal(await connected("xor", "a"), true);
   assert.equal(await value("A"), "1", "undo keeps A's live value");
+
+  await driver.actions().move(onA).press().move({ x: onA.x + 30, y: onA.y + 40, duration: 100 }).move(await point(520, 560)).release().perform();
+  const bar = await find("#context-bar");
+  await eventually(async () => await bar.getAttribute("data-content") === "attaching", "a branch released on empty canvas waits for a part");
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
 
   // A wire drawn back from an input pin joins a signal when it is released on that signal's wire.
   const echo = await pinCenter("Echo", "in");
@@ -317,6 +322,7 @@ test("Firefox ends a released wire on a part that takes the wire's width, as one
   await release("Data", "out", spot);
   await driver.actions().move(await point(330, 470)).click().perform();
   await eventually(async () => await bar.getAttribute("data-content") !== "attaching", "a press on the canvas cancels the wire");
+  assert.match(await (await find("#canvas-hint")).getText(), /Wire canceled/, "the press shows its own notice");
   assert.equal((await findAll(".pending-wire")).length, 0);
   assert.deepEqual([await parts(), (await findAll("[data-wire-to]")).length], [2, 0]);
 

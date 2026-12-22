@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { chmod, copyFile, cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, copyFile, cp, mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -151,6 +151,34 @@ test("overlapping saves from one revision commit exactly one valid change", { ti
   assert.equal((await request(path, "PUT", base)).status, 409);
   assert.deepEqual(await (await request(path)).json(), winner);
   assert.deepEqual(await readdir(workspace), ["renamed.json"]);
+});
+
+test("a program that reads the folder during saves finds one whole file per circuit", { timeout: 15_000 }, async (t) => {
+  const { workspace, request } = await openWorkspace(t);
+  let { circuit } = await (await request("/circuits", "POST", { name: "half-adder", netlist: halfAdder, positions })).json();
+  const path = join(workspace, "half-adder.json");
+  const before = await readFile(path, "utf8");
+  const openedBefore = await open(path);
+  t.after(() => openedBefore.close());
+
+  let saving = true;
+  const saves = (async () => {
+    for (let count = 0; count < 20; count += 1) {
+      const saved = await request(`/circuits/${circuit.id}`, "PUT", { baseRevision: circuit.revision, netlist: halfAdder, positions });
+      assert.equal(saved.status, 200, await saved.clone().text());
+      ({ circuit } = await saved.json());
+    }
+  })().finally(() => { saving = false; });
+  while (saving) {
+    assert.deepEqual((await readdir(workspace)).filter((name) => name.endsWith(".json")), ["half-adder.json"]);
+    assert.equal(JSON.parse(await readFile(path, "utf8")).id, circuit.id);
+  }
+  await saves;
+  assert.equal(await openedBefore.readFile("utf8"), before, "a file opened before the saves still reads whole");
+
+  const taken = await request("/circuits", "POST", { name: "half-adder", netlist: halfAdder, positions });
+  assert.equal(taken.status, 409);
+  assert.deepEqual(await readdir(workspace), ["half-adder.json"], "a refused save leaves nothing behind");
 });
 
 test("the companion saves linked circuits and resolves one saved definition per ID", { timeout: 15_000 }, async (t) => {
@@ -365,6 +393,38 @@ test("repairing a linked pin is allowed when another saved wire is already inval
     ]),
   });
   assert.equal(repair.status, 200, await repair.clone().text());
+});
+
+test("a malformed circuit does not hide what an edit breaks elsewhere in the same dependent", { timeout: 15_000 }, async (t) => {
+  const { workspace, request } = await openWorkspace(t);
+  const child = await saveCircuit(request, "child", [{ id: "a", type: "INPUT" }]);
+  const other = await saveCircuit(request, "other", [{ id: "pin", type: "INPUT" }]);
+  await saveCircuit(request, "parent", [
+    { id: "source", type: "INPUT" }, placement("other", other.id), placement("child", child.id),
+  ], [wire("source", "out", "child", "a")]);
+  await writeFile(join(workspace, "other.json"), JSON.stringify({ ...other, netlist: {
+    components: [{ id: "pin", type: "NO SUCH TYPE" }], wires: [],
+  } }));
+  const renamed = await request(`/circuits/${child.id}`, "PUT", {
+    baseRevision: child.revision, ...circuitContents([{ id: "renamed", type: "INPUT" }]),
+  });
+  assert.equal(renamed.status, 400);
+  assert.match((await renamed.json()).error, /Saved circuit parent:.*child\.a/);
+});
+
+test("a child can gain a gate where a dependent wires it after an old loop", { timeout: 15_000 }, async (t) => {
+  const { workspace, request } = await openWorkspace(t);
+  const child = await saveCircuit(request, "child", [{ id: "a", type: "INPUT" }, { id: "q", type: "OUTPUT" }], [wire("a", "out", "q", "in")]);
+  const parent = await saveCircuit(request, "parent", [{ id: "loop", type: "NOT" }, placement("child", child.id)],
+    [wire("loop", "out", "child", "a")]);
+  await writeFile(join(workspace, "parent.json"), JSON.stringify({ ...parent, netlist: {
+    ...parent.netlist, wires: [wire("loop", "out", "loop", "in"), ...parent.netlist.wires],
+  } }));
+  const rewired = await request(`/circuits/${child.id}`, "PUT", {
+    baseRevision: child.revision, ...circuitContents([...child.netlist.components, { id: "inverter", type: "NOT" }],
+      [wire("a", "out", "inverter", "in"), wire("inverter", "out", "q", "in")]),
+  });
+  assert.equal(rewired.status, 200, await rewired.clone().text());
 });
 
 test("placement choices exclude indirect recursion and nested stateful circuits", { timeout: 15_000 }, async (t) => {

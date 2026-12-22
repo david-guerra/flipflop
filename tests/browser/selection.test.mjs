@@ -165,6 +165,23 @@ test("Firefox selects parts by box, Shift-click and select all, and moves them t
   assert.deepEqual(await selectedParts(driver), [], "a drag with Space held pans instead");
 });
 
+test("Firefox keeps the selection while the Hand tool or a held Space pans the view", { timeout: 45_000 }, async (t) => {
+  const { driver, find, type, centerOf, distance } = await openEditor(t, { example: true });
+  const xor = await find('[data-component="XOR"] .component-handle');
+  await xor.click();
+  const expectPan = async (pan) => {
+    const from = await centerOf(xor);
+    const to = { x: from.x + 60, y: from.y + 40 };
+    await pan(from, to);
+    assert.ok(distance(await centerOf(xor), to) < 2, "the view follows the pointer");
+    assert.deepEqual(await selectedParts(driver), ["XOR"], "the pan is not also a click");
+  };
+  await type("h");
+  await expectPan((from, to) => driver.actions().move(from).press().move(to).release().perform());
+  await type("h");
+  await expectPan((from, to) => driver.actions().keyDown(Key.SPACE).move(from).press().move(to).release().keyUp(Key.SPACE).perform());
+});
+
 test("Firefox copies, pastes, duplicates and cuts parts with the wires between them", { timeout: 90_000 }, async (t) => {
   const { driver, find, findAll, click, point, chord, type } = await openEditor(t, { example: true });
   const eventually = (check, message) => driver.wait(check, 3_000, message);

@@ -26,3 +26,24 @@ test("a rejected bus wire names both widths and the bus part that resolves it", 
   expect(resizing).toContain("Use a Split bus and a Join bus");
   expect(matching).toBeNull();
 });
+
+test("the wire being drawn counts toward the limit of 2,048 wires with linked circuits included", () => {
+  const joins = Array.from({ length: 64 }, (_, index) => `join${index}`);
+  const wires = joins.flatMap((join) => Array.from({ length: 8 }, (_, bit) =>
+    ({ from: { component: "in", pin: "out" }, to: { component: join, pin: `bit${bit}` } })));
+  const child = (wireCount: number): AuthoringCircuit => ({
+    components: [{ id: "in", type: "INPUT" }, ...joins.map((id) => ({ id, type: "JOIN" as const, width: 8 }))],
+    wires: wires.slice(0, wireCount),
+  });
+  const netlist: AuthoringCircuit = {
+    components: [
+      { id: "A", type: "INPUT" }, { id: "Q", type: "OUTPUT" },
+      ...["p1", "p2", "p3", "p4"].map((id) => ({ id, type: "SUBCIRCUIT" as const, circuitId: "child" })),
+    ],
+    wires: [],
+  };
+  const drawn = [{ from: { component: "A", pin: "out" }, to: { component: "Q", pin: "in" } }];
+  const check = (wireCount: number) => createEngineCore().checkWires(netlist, drawn, { definitions: { child: child(wireCount) } });
+  expect(check(511)).toEqual([null]);
+  expect(check(512)).toEqual(["expanded circuit exceeds 2,048 wires"]);
+});

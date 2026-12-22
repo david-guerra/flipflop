@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { By, Key, until } from "selenium-webdriver";
 import {
-  openEditor, openLibraryBeside, expectIdentity, wireElement, showSignals, openPhoneEditor, openSharedEditor,
+  openEditor, openLibraryBeside, expectIdentity, expectFocusInDrawing, wireElement, showSignals, openPhoneEditor, openSharedEditor,
   circuitNavigation, zoomPercent, partsOutsideCanvas, settle,
 } from "./helpers.mjs";
 
@@ -98,6 +98,22 @@ test("Firefox pans over pins and edits a zoomed circuit without changing other p
   await checkWire();
   await click('[data-component="Source"] .switch-track');
   assert.equal(await value("Probe"), "1");
+});
+
+test("Firefox keeps the view still when a save returns focus to a selected wire out of sight", { timeout: 45_000 }, async (t) => {
+  const { driver, find, type, place, drawWire, pinCenter, save } = await openSharedEditor(t, undefined, { library: false });
+  await place("INPUT", "Source", 150, 200);
+  await place("OUTPUT", "Sink", 420, 200);
+  await save("panned");
+  await drawWire("Source", "Sink", "in");
+  await type("h");
+  await driver.actions().move({ x: 900, y: 400 }).press().move({ x: 200, y: 400 }).release().perform();
+  const sink = await pinCenter("Sink", "in");
+  assert.ok(sink.x < 0, "the wire is panned out of sight");
+  await (await find('header button[aria-label="Save circuit"]')).click();
+  await driver.wait(async () => await (await find('header [role="status"]')).getText() === "Saved", 5000);
+  await expectFocusInDrawing(driver, wireElement("Sink", "in"));
+  assert.deepEqual(await pinCenter("Sink", "in"), sink);
 });
 
 test("Firefox keeps each draft's view and the selection within reach across a window resize", { timeout: 90_000 }, async (t) => {

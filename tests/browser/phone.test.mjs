@@ -288,6 +288,21 @@ test("Firefox places a bus and runs a clock from the library sheet at phone widt
   assert.equal(await fitsPhoneWidth(driver), true);
 });
 
+test("Firefox puts a part chosen from the keyboard over Signals in the middle of a phone's view", { timeout: 45_000 }, async (t) => {
+  const { driver, find, tap } = await openPhoneEditor(t);
+  const previewPlace = async () => {
+    await driver.executeScript("arguments[0].focus()", await find('#dock [data-dock="OUTPUT"]'));
+    await driver.actions().sendKeys(Key.ENTER).perform();
+    return (await find('[aria-label="OUTPUT preview"]')).getAttribute("transform");
+  };
+  const middle = await previewPlace();
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await tap(await find("#signals-toggle"));
+  await driver.wait(until.elementIsVisible(await find("#signals")), 2000);
+  await settle();
+  assert.equal(await previewPlace(), middle, "Signals closes and the circuit fits again before the part goes to the middle");
+});
+
 test("Firefox keeps the desktop library choice and the circuit through phone width", { timeout: 60_000 }, async (t) => {
   const { driver, find, tap, resize, value, canUndo } = await openPhoneEditor(t);
   const library = await find('aside[aria-label="Library"]');

@@ -193,6 +193,30 @@ describe("wiring and simulating", () => {
     model.pauseClock();
   });
 
+  test("pausing while a clock step waits behind a slow input change adds no step", async () => {
+    await place("CLOCK", "clock", 110, 165);
+    await place("INPUT", "A", 110, 330);
+    vi.useFakeTimers();
+    const setInputs = engine.setInputs;
+    let release!: () => void;
+    const delayed = new Promise<void>((resolve) => { release = resolve; });
+    vi.spyOn(engine, "setInputs").mockImplementationOnce(async (changes) => {
+      await delayed;
+      return setInputs(changes);
+    });
+    const steps = vi.spyOn(engine, "stepClock");
+
+    void model.toggleInput("A");
+    model.playClock();
+    await vi.advanceTimersByTimeAsync(500);
+    model.pauseClock();
+    release();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(model.signalOf("A")).toBe(1);
+    expect(steps).not.toHaveBeenCalled();
+    expect(model.signalOf("clock")).toBe(0);
+  });
+
   test("a netlist edit carries a renamed input at its live value without clocking a fresh flip-flop", async () => {
     await place("INPUT", "pulse", 120, 165);
     await place("INPUT", "data", 120, 330);
