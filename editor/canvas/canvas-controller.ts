@@ -10,22 +10,22 @@ import type { CanvasHit, CircuitRenderer } from "../renderer/circuit-renderer";
 import { TouchGestures } from "./touch-gestures";
 
 /** Pointer travel that turns a press into a drag. */
-const DRAG_THRESHOLD = 4;
+const DRAG_THRESHOLD_PX = 4;
 
 /** A finger is broad, so a touch this many pixels from a pin still reaches it: a 44 px target. */
-const TOUCH_REACH = 22;
+const TOUCH_REACH_PX = 22;
 
 /** How far, in screen pixels, a press beside a pin or on the end of its wire still reaches the nearest pin at any zoom. */
-const PIN_REACH = 10;
+const PIN_REACH_PX = 10;
 
 /** How long a finger rests on empty canvas before it draws a selection box instead of panning. */
 const HOLD_MS = 430;
 
 /** How many grid steps an arrow key moves the selection with Shift held. */
-const LARGE_STEPS = 4;
+const SHIFT_ARROW_STEPS = 4;
 
 /** How close, in screen pixels, a dragged part comes to lining up with another before it snaps to it. */
-const ALIGN_REACH = 7;
+const SNAP_REACH_PX = 7;
 
 const arrowSteps: Record<string, Point> = {
   ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
@@ -70,7 +70,7 @@ function selectionOf(hit: CanvasHit): Selection | undefined {
 
 /** Marks a press as a drag once the pointer has travelled past the threshold. Returns whether it is a drag. */
 function travel(press: Press, point: Point) {
-  press.dragging ||= Math.hypot(point.x - press.pressedAt.x, point.y - press.pressedAt.y) > DRAG_THRESHOLD;
+  press.dragging ||= Math.hypot(point.x - press.pressedAt.x, point.y - press.pressedAt.y) > DRAG_THRESHOLD_PX;
   return press.dragging;
 }
 
@@ -101,7 +101,7 @@ export function attachCanvasController(model: EditorModel, renderer: CircuitRend
   let wirePress: (Press & { branch?: AuthoringWire; start?: Point }) | undefined;
   let pan: { pointer: number; last: Point } | undefined;
   /** Fingers on empty canvas pan the view, and a second finger pinches it, whatever the first finger touched. */
-  const touches = new TouchGestures(DRAG_THRESHOLD);
+  const touches = new TouchGestures(DRAG_THRESHOLD_PX);
   const screen = (event: MouseEvent) => ({ x: event.clientX, y: event.clientY });
   let pointerOnCanvas: Point | undefined;
   /** Set when a pointer gesture already handled the press, so the click that follows does not select. */
@@ -123,7 +123,7 @@ export function attachCanvasController(model: EditorModel, renderer: CircuitRend
     const touch = event.pointerType === "touch";
     const beside = hit.kind === "canvas" || (hit.kind === "wire" && touch) || (hit.kind === "component" && hit.area === "other");
     if (!beside) return hit;
-    const reach = touch && hit.kind !== "wire" ? TOUCH_REACH : PIN_REACH;
+    const reach = touch && hit.kind !== "wire" ? TOUCH_REACH_PX : PIN_REACH_PX;
     const { draft, definitions } = model.getState();
     const pin = pinNear(draft, definitions, at(event), reach / camera.zoomLevel());
     return pin ? { kind: "pin", pin } : hit;
@@ -412,7 +412,7 @@ export function attachCanvasController(model: EditorModel, renderer: CircuitRend
       }
       const wanted = { x: point.x - offset.x, y: point.y - offset.y };
       // Alt drags freely, without lining up.
-      const { origin, guides } = event.altKey ? { origin: wanted, guides: [] } : componentPress.align(current, wanted, ALIGN_REACH / camera.zoomLevel());
+      const { origin, guides } = event.altKey ? { origin: wanted, guides: [] } : componentPress.align(current, wanted, SNAP_REACH_PX / camera.zoomLevel());
       renderer.showGuides(guides);
       model.dragComponent(current, origin);
     },
@@ -520,7 +520,7 @@ export function attachCanvasController(model: EditorModel, renderer: CircuitRend
         void model.toggleInput(hit.id);
       } else if (Object.hasOwn(arrowSteps, event.key) && !modified) {
         // Arrows move the focused component, or the selection it belongs to. Shift moves further.
-        const scale = event.shiftKey ? LARGE_STEPS : 1;
+        const scale = event.shiftKey ? SHIFT_ARROW_STEPS : 1;
         const steps = { x: arrowSteps[event.key].x * scale, y: arrowSteps[event.key].y * scale };
         const selected = selectedComponents(model.getState().selection);
         const focused = hit.kind === "component" && hit.area === "body" ? hit.id : undefined;

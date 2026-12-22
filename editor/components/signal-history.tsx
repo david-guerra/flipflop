@@ -10,10 +10,10 @@ import { Bits, BusNumbers, PinButton } from "./signal-values";
 import { WorkspaceIcon } from "./workspace-icon";
 
 /** The playback paces on offer, as milliseconds between clock steps. */
-const CLOCK_PACES = [1000, 500, 250, 100];
+const CLOCK_PACES_MS = [1000, 500, 250, 100];
 
 /** The timing view's width in its own units, shared out among the readings it shows. */
-const PLOT = 240;
+const PLOT_WIDTH = 240;
 
 /**
  * The signals the History tab follows: the clocks, the pinned signals, the selected one, and the outputs. A circuit
@@ -46,7 +46,7 @@ function readingTitle({ kind, step, label }: Reading, edge: string) {
 
 /** A signal's values over the readings shown, drawn as a timing diagram. Each column is one reading. */
 function Wave({ values, slots, cursor }: { values: string[]; slots: number; cursor: number }) {
-  const column = PLOT / slots;
+  const column = PLOT_WIDTH / slots;
   let line = "";
   let previous: number | undefined;
   const marks: ReactNode[] = [];
@@ -72,7 +72,7 @@ function Wave({ values, slots, cursor }: { values: string[]; slots: number; curs
     }
   });
   return (
-    <svg viewBox={`0 0 ${PLOT} 28`} className="wave" aria-hidden="true">
+    <svg viewBox={`0 0 ${PLOT_WIDTH} 28`} className="wave" aria-hidden="true">
       {slots > 1 && <rect className="wave-cursor" x={cursor * column} y="0" width={column} height="28" />}
       <path className="wave-line" d={line} />
       {marks}
@@ -100,7 +100,7 @@ function ClockPlayback() {
         Speed
         <select aria-label="Clock speed" value={interval} onChange={(event) => model.setClockInterval(Number(event.currentTarget.value))}
           className="touch-target h-7 rounded-md border border-input bg-background px-1 text-xs text-foreground">
-          {CLOCK_PACES.map((pace) => <option key={pace} value={pace}>{1000 / pace} {pace === 1000 ? "step" : "steps"}/s</option>)}
+          {CLOCK_PACES_MS.map((pace) => <option key={pace} value={pace}>{1000 / pace} {pace === 1000 ? "step" : "steps"}/s</option>)}
         </select>
       </label>
     </div>
@@ -128,7 +128,7 @@ export function HistoryTab({ selected }: { selected?: SignalRef }) {
   const index = Math.min(reviewed ?? last, last);
   const reading = readings[index];
   const widest = Math.max(1, ...signals.map((signal) => signalWidth(draft, definitions, signal) ?? 1));
-  const slots = Math.min(readings.length, widest > 1 ? Math.max(3, Math.floor(PLOT / (6 * widest + 14))) : 12);
+  const slots = Math.min(readings.length, widest > 1 ? Math.max(3, Math.floor(PLOT_WIDTH / (6 * widest + 14))) : 12);
   const start = Math.max(0, Math.min(index - Math.floor(slots / 2), readings.length - slots));
   const shown = readings.slice(start, start + slots);
   const clock = draft.netlist.components.find(({ type }) => type === "CLOCK")?.id;

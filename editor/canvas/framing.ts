@@ -24,10 +24,10 @@ export interface Framing {
 const MAX_FIT_SCALE = 2;
 
 /** Clear space, in screen pixels, a fit leaves at each edge. */
-const FIT_PADDING = 24;
+const FIT_PADDING_PX = 24;
 
 /** Clear space, in screen pixels, between a selection kept in view and the edge of the canvas. */
-const REVEAL_MARGIN = 48;
+const REVEAL_MARGIN_PX = 48;
 
 /**
  * The framing after the canvas viewport resizes. The zoom and the circuit point in the middle stay, so a window or
@@ -53,8 +53,8 @@ export function resizedFraming(framing: Framing, before: ViewportBox, after: Vie
   /** Moves the middle along one axis the least distance that keeps `at` as far inside each edge as it was. */
   const reach = (middle: number, next: number, at: number, length: number, nextLength: number) => {
     const offset = (at - middle) * scale;
-    const lead = Math.min(REVEAL_MARGIN, length / 2 + offset);
-    const trail = Math.min(REVEAL_MARGIN, length / 2 - offset);
+    const lead = Math.min(REVEAL_MARGIN_PX, length / 2 + offset);
+    const trail = Math.min(REVEAL_MARGIN_PX, length / 2 - offset);
     const lowest = at - (nextLength / 2 - trail) / scale;
     const highest = at + (nextLength / 2 - lead) / scale;
     // A view too small for both clearances splits the shortfall between them.
@@ -76,8 +76,8 @@ export interface Covered { top: number; bottom: number }
 export function fitFraming(content: Point & Size, view: Size, covered: Covered = { top: 0, bottom: 0 }): Framing {
   if (!content.width || !content.height) return { center: { x: view.width / 2, y: view.height / 2 }, scale: 1 };
   const height = view.height - covered.top - covered.bottom;
-  const scale = Math.min(MAX_FIT_SCALE, Math.max(1, view.width - 2 * FIT_PADDING) / content.width,
-    Math.max(1, height - 2 * FIT_PADDING) / content.height);
+  const scale = Math.min(MAX_FIT_SCALE, Math.max(1, view.width - 2 * FIT_PADDING_PX) / content.width,
+    Math.max(1, height - 2 * FIT_PADDING_PX) / content.height);
   return {
     // The middle of the clear space sits (bottom - top) / 2 screen pixels above the middle of the view.
     center: { x: content.x + content.width / 2, y: content.y + content.height / 2 + (covered.bottom - covered.top) / (2 * scale) },

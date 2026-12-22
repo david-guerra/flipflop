@@ -10,7 +10,7 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **Blue means selected or highlighted, nothing else.** Inputs are drawn in ink. Wires with an unknown value are neutral dashes, and only the `X` takes a warm tone. Signals must read without colour, through weight, dashes and labels.
 
-**Wires route themselves.** Saved circuits hold connections, not wire shapes, because agents write connections without shapes. The router is frozen: fix a crowded area by moving parts.
+**Wires route themselves.** Saved circuits hold connections, not wire shapes, because agents write connections without shapes. The router is frozen: fix a crowded area by moving parts. It runs on every frame of a drag, so it has to stay fast.
 
 **Wiring by hand.** Clicking a connected input picks up its wire end. A wire drawn from an input can end on another wire. A part attached from a wire released on empty canvas lines up with a nearby row.
 
@@ -23,6 +23,10 @@ What is settled, and why. When a decision changes, rewrite its entry.
 **A saved circuit is one JSON file** with a format version, a stable ID, a revision, the netlist and one position per component. The file name is the circuit's name, so renaming the file keeps its ID. Live values, clock state and test runs are never saved.
 
 **Versions 1, 2 and 3 all open.** Version 1 has no linked circuits, version 2 adds them, version 3 adds buses and the constant `LOW`. A newer version is left out of the list with a reason, never changed.
+
+**One bad file never hides the others.** A file that can't be used is left out and named with the reason. When two files hold the same circuit, both are left out, because nothing says which one the author means.
+
+**Different versions of the editor and the companion work together.** A new companion feature gets its own route, and a missing route means an older companion. Drafts stored by an older editor still open.
 
 **Every save names the revision it started from.** If the file has changed since, the save is refused, the file stays as it is, and the author keeps the draft to save as a copy. Nothing is merged automatically.
 
@@ -40,12 +44,16 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 ## How it is built
 
-**One engine, one set of rules.** Rust checks and simulates every circuit, for the editor and for agents. It knows nothing about storage or screens. Linked circuits are compiled into one graph, so feedback across pins is caught by the same check.
+**One engine, one set of rules.** Rust checks and simulates every circuit, for the editor and for agents. It knows nothing about storage or screens. The check in `format/` only makes a file safe to read. Linked circuits are compiled into one graph, so feedback across pins is caught by the same check.
 
-**The companion owns every write.** The editor and the MCP server both save through it, which is what makes the revision check safe. It listens only on this computer, and needs the pairing code it prints at each start.
+**The companion owns every write.** The editor and the MCP server both save through it, which is what makes the revision check safe. It writes a hidden copy in the same folder first and then moves it into place, so nobody reads half a file. It listens only on this computer, and needs the pairing code it prints at each start.
 
 **React draws the panels, a separate renderer draws the circuit.** The renderer is SVG today and can be replaced by a faster one without touching the editor's model, which uses neither React nor the DOM. The in-chat viewer uses no framework.
 
 **The simulator runs in a worker** and answers in messages, so a large circuit doesn't freeze the page. GitHub Pages can't send the headers shared memory needs.
+
+**The editor and the in-chat viewer are one HTML file each,** with the engine and worker inside. They run from any static host, and the viewer's sandbox can't fetch anything.
+
+**Only a tested site is published.** GitHub builds once, runs every suite on that build and publishes the same files, from `main` only.
 
 **A circuit holds up to 256 components and 512 wires.** Measured with the 4-bit CPU and a dense sheet, which stay responsive at that size.

@@ -140,9 +140,9 @@ function useEditorShortcuts(view: EditorView, showShortcuts: () => void, shell: 
 }
 
 /** Screen pixels the floating canvas navigation and the dock cover, which a fit keeps the circuit clear of. */
-const COVERED = { top: 52, bottom: 96 };
-const COVERED_COMPACT = { top: 60, bottom: 84 };
-const COVERED_STACKED = { top: 120, bottom: 84 };
+const COVERED_PX = { top: 52, bottom: 96 };
+const COVERED_COMPACT_PX = { top: 60, bottom: 84 };
+const COVERED_STACKED_PX = { top: 120, bottom: 84 };
 
 export function EditorApp({ model, startup }: { model: EditorModel; startup: Startup }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -183,7 +183,7 @@ export function EditorApp({ model, startup }: { model: EditorModel; startup: Sta
 
   useLayoutEffect(() => {
     const { camera } = workspace;
-    const covered = stackedControls ? COVERED_STACKED : compact ? COVERED_COMPACT : COVERED;
+    const covered = stackedControls ? COVERED_STACKED_PX : compact ? COVERED_COMPACT_PX : COVERED_PX;
     const sheet = compact && signalsOpen && document.getElementById("signals");
     if (!sheet) return camera.cover(covered);
     // On a phone the Signals sheet covers more than the dock, by a height that follows its content.

@@ -30,7 +30,7 @@ export const ROUTE_STUB = 12;
 /** The distance between the vertical runs of two nets, where there is room, so neither seems to join the other. */
 export const TRACK_SPACING = 8;
 /** Runs of two nets closer than this read as one line. */
-const SHARED = TRACK_SPACING / 2;
+const INDISTINCT_GAP = TRACK_SPACING / 2;
 
 /** What the router avoids, worst first: running through a body, sharing a line with another net, crossing a wire. */
 const COST = { obstacle: 16, overlap: 8, crossing: 1, crowding: 0.4, hugging: 0.3 } as const;
@@ -106,8 +106,8 @@ function conflict(segment: Segment, other: Segment) {
   const length = flat ? shared(segment.x1, segment.x2, other.x1, other.x2)
     : shared(segment.y1, segment.y2, other.y1, other.y2);
   if (length <= 0) return 0;
-  if (apart >= SHARED) return COST.crowding;
-  return COST.overlap * (1 - apart / SHARED) * (1 + length / OVERLAP_LENGTH);
+  if (apart >= INDISTINCT_GAP) return COST.crowding;
+  return COST.overlap * (1 - apart / INDISTINCT_GAP) * (1 + length / OVERLAP_LENGTH);
 }
 
 const STEP: Record<Facing, Point> = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } };
@@ -132,7 +132,7 @@ const isForward = (source: RouteEnd, end: RouteEnd) =>
   source.facing === "right" && end.facing === "left" && end.x - source.x >= 4;
 
 /** Allow a shorter first run when the usual stub would meet another pin's wire in a narrow gap. */
-const STUBS = [ROUTE_STUB, TRACK_SPACING, 2 * TRACK_SPACING, SHARED];
+const STUBS = [ROUTE_STUB, TRACK_SPACING, 2 * TRACK_SPACING, INDISTINCT_GAP];
 /** Only search for gaps within a component row of the two ends. */
 const DETOUR_REACH = 96;
 
@@ -164,7 +164,7 @@ function detour(
   const outside = [top - ROUTE_STUB, bottom + ROUTE_STUB];
   const rows = new Set(outside);
   for (const other of across) {
-    for (const gap of [SHARED, TRACK_SPACING, ROUTE_STUB]) rows.add(other.y - gap).add(other.y + other.height + gap);
+    for (const gap of [INDISTINCT_GAP, TRACK_SPACING, ROUTE_STUB]) rows.add(other.y - gap).add(other.y + other.height + gap);
   }
 
   const clear = [...rows].filter((y) => y >= top - DETOUR_REACH && y <= bottom + DETOUR_REACH
@@ -294,7 +294,7 @@ const zRoute = (source: Point, end: Point, x: number) => [source, { x, y: source
 function chooseTrunk(source: RouteEnd, ends: RouteEnd[], obstacles: readonly Box[], placed: SegmentIndex): { trunk: number; nearby: Box[] } {
   const nearest = Math.min(...ends.map(({ x }) => x));
   // In a narrow gap the trunk may come closer to a pin than a full stub, at a small cost.
-  const reach = Math.min(SHARED, Math.floor((nearest - source.x) / 2));
+  const reach = Math.min(INDISTINCT_GAP, Math.floor((nearest - source.x) / 2));
   const low = source.x + reach;
   const high = nearest - reach;
   const preferred = Math.round((source.x + nearest) / 2);
@@ -309,7 +309,7 @@ function chooseTrunk(source: RouteEnd, ends: RouteEnd[], obstacles: readonly Box
   for (const box of nearby) candidates.add(box.x - TRACK_SPACING).add(box.x + box.width + TRACK_SPACING);
   placed.near({ x1: low, y1: top, x2: high, y2: bottom }, (other) => {
     if (horizontal(other)) return;
-    for (const step of [-TRACK_SPACING, -SHARED, SHARED, TRACK_SPACING]) candidates.add(other.x1 + step);
+    for (const step of [-TRACK_SPACING, -INDISTINCT_GAP, INDISTINCT_GAP, TRACK_SPACING]) candidates.add(other.x1 + step);
   });
   candidates.add(source.x + ROUTE_STUB).add(nearest - ROUTE_STUB);
 

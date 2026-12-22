@@ -20,7 +20,7 @@ interface Lines {
 }
 
 /** How far past both parts a guide reaches, in canvas units. */
-const OVERHANG = 12;
+const GUIDE_OVERHANG = 12;
 
 function linesOf(draft: Draft, definitions: Definitions, id: string): Lines {
   const part = findComponent(draft, id)!;
@@ -93,8 +93,8 @@ export function alignmentFor(draft: Draft, definitions: Definitions, moving: rea
       // A guide crosses both parts along the other axis.
       const across = axis === "x" ? "y" : "x";
       const size = axis === "x" ? "height" : "width";
-      const low = Math.min(box[across], theirs[across]) - OVERHANG;
-      const high = Math.max(box[across] + box[size], theirs[across] + theirs[size]) + OVERHANG;
+      const low = Math.min(box[across], theirs[across]) - GUIDE_OVERHANG;
+      const high = Math.max(box[across] + box[size], theirs[across] + theirs[size]) + GUIDE_OVERHANG;
       guides.push(axis === "x"
         ? { from: { x: match.line, y: low }, to: { x: match.line, y: high } }
         : { from: { x: low, y: match.line }, to: { x: high, y: match.line } });

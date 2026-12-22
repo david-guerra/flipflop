@@ -420,10 +420,10 @@ export interface EditorModel {
 export const GRID_STEP = 12;
 
 /** How far from its anchor's row a part attached to a wire may land and still take that row, in canvas units. */
-const ROW_REACH = 12;
+const ROW_SNAP_REACH = 12;
 
 /** The time between clock steps during playback, unless the user picks another pace. */
-const CLOCK_STEP_INTERVAL_MS = 500;
+const DEFAULT_CLOCK_INTERVAL_MS = 500;
 const EMPTY: Draft = { netlist: { components: [], wires: [] }, positions: new Map() };
 
 interface Playback {
@@ -480,7 +480,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     draft: EMPTY, definitions: {}, levels: initialLevels, interaction: { kind: "idle" }, selection: undefined, notice: undefined,
     playing: false, canUndo: false, canRedo: false, announcement: undefined, focus: undefined, inspected: undefined,
     history: startHistory(initialLevels), pinned: [], explaining: undefined,
-    clockInterval: CLOCK_STEP_INTERVAL_MS, parentInputs: undefined,
+    clockInterval: DEFAULT_CLOCK_INTERVAL_MS, parentInputs: undefined,
   };
   const listeners = new Set<() => void>();
   const queue = createCommandQueue();
@@ -946,7 +946,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     if (!part || !descriptor) return;
     // A pin released close to the anchor's row takes that row, so the wire runs straight.
     const row = locate(anchor).y;
-    const y = Math.abs(at.y - row) <= ROW_REACH ? row : at.y;
+    const y = Math.abs(at.y - row) <= ROW_SNAP_REACH ? row : at.y;
     const origin = clampPosition({ x: at.x - descriptor.offset.x, y: y - descriptor.offset.y });
     const wire = wireBetween(attaching, { component: id, pin: descriptor.id });
     const reason = await commit(connect(addComponent(state.draft, part, origin), wire), undefined, context);
