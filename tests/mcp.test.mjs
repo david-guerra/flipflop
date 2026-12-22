@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { startCompanion } from "./companion-process.mjs";
+import { companionPort } from "../scripts/companion-port.mjs";
+import { companionUrl, startCompanion } from "./companion-process.mjs";
 
 const bundledEntry = fileURLToPath(new URL("../dist/stdio.mjs", import.meta.url));
 
@@ -131,7 +132,7 @@ test("stdio lists, inspects, tests, and rewires a saved circuit after its file i
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   const positions = Object.fromEntries(halfAdder.components.map(({ id }, index) => [id, { x: index * 100, y: 80 }]));
-  const saved = await fetch("http://127.0.0.1:43167/circuits", {
+  const saved = await fetch(`${companionUrl}/circuits`, {
     method: "POST",
     headers: { authorization: `Bearer ${code}`, "content-type": "application/json" },
     body: JSON.stringify({ name: "half-adder", netlist: halfAdder, positions }),
@@ -304,7 +305,7 @@ test("list_circuits works with an older companion that cannot report files left 
   });
   await new Promise((resolve, reject) => {
     companion.once("error", reject);
-    companion.listen(43167, "127.0.0.1", resolve);
+    companion.listen(companionPort, "127.0.0.1", resolve);
   });
   t.after(() => new Promise((resolve) => {
     companion.close(resolve);
@@ -322,7 +323,7 @@ test("stdio tests a linked circuit using the current saved child revision", { ti
   const code = await startCompanion(t, workspace);
   async function save(netlist, options, id) {
     const positions = Object.fromEntries(netlist.components.map(({ id }, index) => [id, { x: index * 100, y: 80 }]));
-    const response = await fetch(`http://127.0.0.1:43167/circuits${id ? `/${id}` : ""}`, {
+    const response = await fetch(`${companionUrl}/circuits${id ? `/${id}` : ""}`, {
       method: id ? "PUT" : "POST", headers: { authorization: `Bearer ${code}`, "content-type": "application/json" },
       body: JSON.stringify({ ...options, netlist, positions }),
     });
@@ -400,7 +401,7 @@ test("stdio saves and tests bus values by width", { timeout: 15_000 }, async (t)
     wires: [{ from: { component: "A", pin: "out" }, to: { component: "Result", pin: "in" } }],
   };
   const positions = { A: { x: 120, y: 120 }, Result: { x: 420, y: 120 } };
-  const response = await fetch("http://127.0.0.1:43167/circuits", {
+  const response = await fetch(`${companionUrl}/circuits`, {
     method: "POST",
     headers: { authorization: `Bearer ${code}`, "content-type": "application/json" },
     body: JSON.stringify({ name: "bus", netlist, positions }),
@@ -432,7 +433,7 @@ test("stdio saves and tests bus values by width", { timeout: 15_000 }, async (t)
   for (const [name, args] of [["show_circuit", { circuit: netlist }], ["simulate", { circuit: netlist, input_sequence: [{}] }]]) {
     assert.equal((await client.callTool({ name, arguments: args })).isError, true);
   }
-  const joinResponse = await fetch("http://127.0.0.1:43167/circuits", {
+  const joinResponse = await fetch(`${companionUrl}/circuits`, {
     method: "POST",
     headers: { authorization: `Bearer ${code}`, "content-type": "application/json" },
     body: JSON.stringify({

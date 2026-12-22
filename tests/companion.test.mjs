@@ -4,9 +4,7 @@ import { chmod, copyFile, cp, mkdir, mkdtemp, readFile, readdir, rename, rm, wri
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { launchCompanion, startCompanion } from "./companion-process.mjs";
-
-const url = "http://127.0.0.1:43167";
+import { companionUrl as url, launchCompanion, startCompanion } from "./companion-process.mjs";
 
 const halfAdder = {
   components: [

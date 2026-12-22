@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { By, Key, until } from "selenium-webdriver";
-import { startCompanion } from "../companion-process.mjs";
+import { companionUrl, startCompanion } from "../companion-process.mjs";
 import {
   openEditor, openLibraryBeside, openSavedLibrary, circuitOpened, openSaved, showWorkspace, expectIdentity, pin,
   wireElement, focusWire, namedOutputs, expectName, showSignals, openSharedEditor, circuitNavigation, actionNamed,
@@ -575,7 +575,7 @@ async function saveAdderForAlu(code) {
   const save = async (name, components, connections) => {
     const wires = connections.map(([from, port, to, pin]) => ({ from: { component: from, pin: port }, to: { component: to, pin } }));
     const positions = Object.fromEntries(components.map(({ id }, index) => [id, { x: 90 + index * 36, y: 120 }]));
-    const response = await fetch("http://127.0.0.1:43167/circuits", {
+    const response = await fetch(`${companionUrl}/circuits`, {
       method: "POST",
       headers: { authorization: `Bearer ${code}`, "content-type": "application/json" },
       body: JSON.stringify({ name, netlist: { components, wires }, positions }),

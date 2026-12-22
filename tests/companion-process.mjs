@@ -3,7 +3,9 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { companionPort } from "../scripts/companion-port.mjs";
 
+export const companionUrl = `http://127.0.0.1:${companionPort}`;
 const entry = fileURLToPath(new URL("../dist/stdio.mjs", import.meta.url));
 
 export async function startCompanion(t, workspace) {

@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { By, Key, until } from "selenium-webdriver";
+import { companionPort } from "../../scripts/companion-port.mjs";
 import { launchCompanion, startCompanion } from "../companion-process.mjs";
 import {
   openEditor, openSavedLibrary, reloadSavedLibrary, openSaved, TITLE_MENU, workspaceButton, showWorkspace,
@@ -345,7 +346,7 @@ for (const missing of ["workspace identification", "placement counts"]) {
     });
     await new Promise((resolve, reject) => {
       companion.once("error", reject);
-      companion.listen(43167, "127.0.0.1", resolve);
+      companion.listen(companionPort, "127.0.0.1", resolve);
     });
     t.after(() => new Promise((resolve, reject) => companion.close((error) => error ? reject(error) : resolve())));
     const { driver, find, click, place, value } = await openEditor(t);
