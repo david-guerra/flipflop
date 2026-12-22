@@ -1,10 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { openWorkspace } from "../../companion/workspace";
-import { createSimulator } from "../../engine/simulator";
-import { createEngineCore } from "./engine-core";
+import { openWorkspace } from "../companion/workspace";
+import { createSimulator } from "../engine/simulator";
+import { createEngineCore } from "../editor/engine/engine-core";
 
-const directory = fileURLToPath(new URL("../../examples/crossroads/", import.meta.url));
+const directory = fileURLToPath(new URL("../examples/crossroads/", import.meta.url));
 const FIELDS = [0, 1, 2, 3, 4, 5, 6, 7];
 const LAMPS = [
   ...FIELDS.flatMap((field) => [`E${field}`, `S${field}`]),
