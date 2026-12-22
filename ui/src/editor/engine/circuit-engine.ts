@@ -1,4 +1,4 @@
-import type { AuthoringCircuit, AuthoringWire, ResolvedCircuit, CircuitValue, CircuitValues } from "../../../../engine/types";
+import type { AuthoringCircuit, AuthoringWire, CircuitValue, CircuitValues, Resolution } from "../../../../engine/types";
 
 /**
  * The settled signals: each primitive component's value by ID, and each value of a split, join or subcircuit pin by
@@ -13,8 +13,6 @@ export interface RefreshResult {
   levels: Levels;
   preservedRun: boolean;
 }
-
-export type Resolution = Pick<ResolvedCircuit, "definitions" | "rootId">;
 
 /**
  * The Rust engine as the editor uses it. Every call is answered in the order it was made. Rejections carry the

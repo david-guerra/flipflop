@@ -1,6 +1,6 @@
-import type { AuthoredSnapshot, AuthoringCircuit, AuthoringComponent, CircuitValues } from "../../../../engine/types";
-import { checkWireCandidates, createSimulator } from "../../simulator";
-import type { CircuitEngine, Levels, RefreshResult, Resolution } from "./circuit-engine";
+import type { AuthoredSnapshot, AuthoringCircuit, AuthoringComponent, CircuitValues, Resolution } from "../../../../engine/types";
+import { checkWireCandidates, createSimulator } from "../../../../engine/simulator";
+import type { CircuitEngine, Levels, RefreshResult } from "./circuit-engine";
 
 type SimulatorHandle = ReturnType<typeof createSimulator>;
 

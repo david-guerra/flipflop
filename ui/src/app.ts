@@ -1,6 +1,6 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 import type { Circuit, Signal, Signals, Snapshot } from "../../engine/types";
-import { createSimulator } from "./simulator";
+import { createSimulator } from "../../engine/simulator";
 import { mountDiagram } from "./circuit-svg";
 import "./styles.css";
 

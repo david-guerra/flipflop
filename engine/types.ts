@@ -57,6 +57,8 @@ export interface ResolvedCircuit {
   definitions: Record<string, AuthoringCircuit>;
 }
 
+export type Resolution = Pick<ResolvedCircuit, "definitions" | "rootId">;
+
 export interface Snapshot<Value = Signal> {
   outputs: Record<string, Value>;
   pin_signals?: Record<string, Value>;

@@ -14,5 +14,5 @@
     "noUnusedParameters": true,
     "skipLibCheck": true
   },
-  "include": ["engine/types.ts", "server/src/**/*.ts", "ui/**/*.ts", "ui/**/*.tsx", "vitest.config.ts"]
+  "include": ["engine/*.ts", "server/src/**/*.ts", "ui/**/*.ts", "ui/**/*.tsx", "vitest.config.ts"]
 }

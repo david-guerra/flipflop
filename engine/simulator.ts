@@ -1,8 +1,6 @@
-import { CircuitSimulator, initSync } from "../../engine/pkg/engine.js";
-import wasmUrl from "../../engine/pkg/engine_bg.wasm?inline";
-import type { AuthoringCircuit, AuthoringWire } from "../../engine/types";
-
-import type { Resolution } from "./editor/engine/circuit-engine";
+import { CircuitSimulator, initSync } from "./pkg/engine.js";
+import wasmUrl from "./pkg/engine_bg.wasm?inline";
+import type { AuthoringCircuit, AuthoringWire, Resolution } from "./types";
 
 let initialized = false;
 

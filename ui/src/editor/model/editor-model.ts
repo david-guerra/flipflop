@@ -1,5 +1,5 @@
-import { usesBusFormat, type AuthoringCircuit, type AuthoringComponent, type AuthoringWire, type BusComponent, type CircuitValue, type CircuitValues, type Component, type Kind } from "../../../../engine/types";
-import { type CircuitEngine, type Levels, type Resolution } from "../engine/circuit-engine";
+import { usesBusFormat, type AuthoringCircuit, type AuthoringComponent, type AuthoringWire, type BusComponent, type CircuitValue, type CircuitValues, type Component, type Kind, type Resolution } from "../../../../engine/types";
+import { type CircuitEngine, type Levels } from "../engine/circuit-engine";
 import { arrange, type Arrangement } from "./arrangement";
 import {
   addComponent, atWidth, connect, defaultId, disconnect, findComponent, moveComponents, pinKey, reconnect, removeComponents,

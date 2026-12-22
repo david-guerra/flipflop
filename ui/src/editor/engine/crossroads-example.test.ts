@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { openWorkspace } from "../../../../server/src/circuit-workspace";
-import { createSimulator } from "../../simulator";
+import { createSimulator } from "../../../../engine/simulator";
 import { createEngineCore } from "./engine-core";
 
 const directory = fileURLToPath(new URL("../../../../examples/crossroads/", import.meta.url));
