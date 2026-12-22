@@ -10,16 +10,15 @@ on:
 permissions:
   contents: read
 
-# Runs on main take turns, so an older commit is never published over a newer one. Other runs don't wait.
 concurrency:
   group: ${{ github.ref == 'refs/heads/main' && 'github-pages' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  test:
-    name: Test suites
+  build:
+    name: Check and build
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,24 +29,44 @@ jobs:
           cache: npm
       - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
-      - run: cargo test --locked
-      # Build once, so every suite tests the site that is published. The npm test scripts each build again.
-      - run: npm run build:site
-      - run: npx vitest run
+      - run: npm run check
+      - run: npm run build:app
       - run: node --test --test-concurrency=1 tests/*.test.mjs
-      - run: node --test --test-concurrency=1 tests/browser/*.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  browser:
+    name: Browser tests ${{ matrix.group }} of 4
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: node --test --test-concurrency=1 --test-shard=${{ matrix.group }}/4 tests/browser/*.test.mjs
         env:
           MOZ_HEADLESS: "1"
-      # Keep the site the suites just passed on. A pull request's ref is never main, so it uploads and publishes nothing.
-      - if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist/site
 
   publish:
-    name: Publish GitHub Pages
+    name: Publish the tested site
     if: github.ref == 'refs/heads/main'
-    needs: test
+    needs: browser
     runs-on: ubuntu-24.04
     permissions:
       pages: write
@@ -56,5 +75,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
       - uses: actions/deploy-pages@v4
         id: deployment

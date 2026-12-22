@@ -8,16 +8,11 @@
   "bin": { "logic-sim-on-steroids": "dist/stdio.mjs" },
   "files": ["dist/stdio.mjs", "dist/index.html"],
   "scripts": {
-    "build:wasm": "wasm-pack build engine --target web --out-dir pkg --out-name engine --locked",
-    "build:ui": "vite build",
-    "build:editor": "vite build --mode editor",
-    "build:server": "node scripts/build-server.mjs",
-    "build": "npm run build:wasm && npm run build:ui && npm run build:server && tsc --noEmit",
-    "test": "npm run build && vitest run && node --test --test-concurrency=1 tests/*.test.mjs",
-    "test:unit": "npm run build:wasm && vitest run",
-    "build:mcpb": "npm run build && node scripts/build-mcpb.mjs",
-    "build:site": "npm run build:mcpb && npm run build:editor && node scripts/build-site.mjs",
-    "test:firefox": "npm run build:site && node --test --test-concurrency=1 tests/browser/*.test.mjs"
+    "build:engine": "wasm-pack build engine --target web --out-dir pkg --out-name engine --locked",
+    "build:app": "vite build && vite build --mode editor && node scripts/build-server.mjs && node scripts/build-mcpb.mjs && node scripts/build-site.mjs",
+    "build": "npm run build:engine && npm run build:app",
+    "check": "npm run build:engine && node scripts/check-rules.mjs && tsc --noEmit && vitest run && cargo test --locked",
+    "test": "node scripts/test.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
