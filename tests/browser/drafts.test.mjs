@@ -153,9 +153,6 @@ test("New settles an in-progress component name before guarding the untitled dra
 const warnsBeforeLeaving = (driver) =>
   driver.executeScript("return !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))");
 
-/**
- * The messages on screen that say everything asked for, in any words. Text kept for screen readers does not count.
- */
 const messagesAbout = (driver, ...patterns) => driver.executeScript(`
   const patterns = arguments[0].map((source) => new RegExp(source, "i"));
   return [...document.body.querySelectorAll("*")].filter((element) => {
@@ -167,14 +164,10 @@ const messagesAbout = (driver, ...patterns) => driver.executeScript(`
 `, patterns.map(({ source }) => source));
 const expectMessage = (driver, patterns, message) =>
   driver.wait(async () => (await messagesAbout(driver, ...patterns)).length > 0, 3000, message);
-/** A reload would lose the draft. */
 const LOST_ON_RELOAD = [/reload/, /draft|changes|work/, /\blos[est]|\bkeep|\bkept|\bstor/];
-/** The example was asked for, and a draft opened in its place. */
 const DRAFT_NOT_EXAMPLE = [/half adder|example/, /draft|unsaved/];
-/** Going back needs the circuit workspace. */
 const NEEDS_WORKSPACE = [/workspace|\bpair|connect/, /draft|revision|discard|changes/];
 
-/** Discards the open draft from the title menu and confirms it. */
 async function discardOpen(driver) {
   await circuitAction(driver, "Discard draft");
   await answerDiscard(driver, "Discard draft");
@@ -207,7 +200,6 @@ test("Firefox brings an untitled draft back after a reload with its parts, wires
   for (const id of ["Left", "Right"]) await click(`[data-component="${id}"] .switch-track`);
   await driver.wait(async () => await value("Result") === "1", 3000, "the circuit that came back simulates");
 
-  // An edit made and undone since the reload still leaves the work from before it unsaved.
   await nudge(editor, "Both");
   await undoEdit(driver);
   await driver.wait(async () => await placeOf(find, "Both") === drawn.parts.Both, 3000);
@@ -379,7 +371,6 @@ test("Firefox never lets a draft that came back follow a matching ID into a copi
   assert.equal((await findAll("[data-component]")).length, 0, "discarding to switch workspaces removes the stored draft");
   assert.deepEqual(await listedDrafts(driver), []);
 
-  // An untitled draft belongs to the workspace it was started in too.
   await pair();
   await driver.wait(until.elementLocated(By.id("workspace-save")), 5000);
   await closeWorkspace(driver);
@@ -413,7 +404,6 @@ test("Firefox brings every unsaved draft back and opens the one that was open", 
   await openListedDraft(driver, "Untitled circuit");
   assert.equal(await placeOf(find, "Mine"), mine);
 
-  // The author only looked at the untitled draft, and it is the open one now.
   await reloadEditor(driver);
   await expectIdentity(find, "Untitled circuit", "Unsaved changes");
   assert.deepEqual(await drawnParts(driver), ["Mine"]);
@@ -538,7 +528,6 @@ test("Firefox stops storing a draft once it is undone, emptied, replaced or save
   await save("first", { updating: true });
   await expectNothingKept("a saved draft is no longer stored");
 
-  // Undoing past a save makes the older arrangement the unsaved one.
   await connect();
   await reopen(second.id);
   const savedPlace = await nudge(editor, "secondIn");
@@ -553,7 +542,6 @@ test("Firefox stops storing a draft once it is undone, emptied, replaced or save
 });
 
 test("Firefox stores drafts as the author edits, without waiting for the page to unload", { timeout: 60_000 }, async (t) => {
-  // A page that crashes or is killed never runs what it kept for leaving.
   const { driver, find, centerOf, place, drawWire, type } = await openEditor(t, { editorScript: `
     for (const event of ["beforeunload", "pagehide", "unload", "visibilitychange", "freeze"]) {
       window.addEventListener(event, (leaving) => leaving.stopImmediatePropagation(), true);
@@ -624,7 +612,6 @@ test("Firefox opens a stored untitled draft from the example link and says why",
   await expectIdentity(find, "Untitled circuit", "Unsaved changes");
   await expectMessage(driver, DRAFT_NOT_EXAMPLE, "the editor says why the example did not open");
 
-  // Without unsaved work in the untitled draft, the same link opens the example.
   await driver.executeScript("arguments[0].focus()", await find('[data-component="Mine"] .component-handle'));
   await type(Key.ENTER, Key.DELETE);
   await driver.wait(async () => (await findAll("[data-component]")).length === 0, 3000);
@@ -688,7 +675,6 @@ test("Firefox brings back conflicts stored by an older editor beside ordinary dr
   assert.deepEqual(await listedDrafts(driver), ["Older, save conflict"], "a discarded conflict stays gone");
   assert.deepEqual(await drawnParts(driver), ["Mine"]);
 
-  // With no known workspace there is no saved revision to go back to, so discarding it while open leads to the untitled draft.
   await openListedDraft(driver, "Older");
   await discardOpen(driver);
   await driver.wait(until.elementLocated(By.css('[data-component="Mine"]')), 3000);
@@ -720,7 +706,6 @@ test("Firefox starts and brings a good draft back beside damaged ones", { timeou
     `, base, entry);
     await reloadEditor(driver);
     assert.deepEqual(await drawnParts(driver), ["Mine"], `the good draft is back beside ${entry}`);
-    // A damaged draft may still be offered. Opening it must leave the good one within reach.
     for (const label of await listedDrafts(driver)) {
       await inSavedLibrary(driver, async () => {
         await driver.findElement(By.css(`#library-saved button[title="Open ${label.split(",")[0]}"]`)).click();
@@ -867,7 +852,6 @@ test("Firefox discards an untitled draft from the title menu only after asking",
   await reloadEditor(driver);
   assert.equal((await findAll("[data-component]")).length, 0, "a discarded draft stays gone");
 
-  // An edited example is an untitled draft too. Without it, its address opens a fresh example again.
   await driver.get(new URL("?example=half-adder", await driver.getCurrentUrl()).href);
   await driver.wait(until.elementLocated(By.css('[data-component="XOR"]')), 5000);
   const original = await placeOf(find, "XOR");
@@ -899,7 +883,6 @@ test("Firefox discards a saved circuit's draft back to its saved revision and le
   assert.deepEqual(await readCircuit("second"), second, "discarding writes nothing");
   assert.deepEqual(await listedDrafts(driver), ["Untitled circuit", "first"]);
 
-  // From the dialog, a draft that is not open goes without disturbing the open circuit.
   await nudge(editor, "secondOut");
   await openListedDraft(driver, "first");
   await discardListed(driver, "second", "Keep draft");
@@ -966,7 +949,6 @@ test("Firefox discards an opened subcircuit's draft or its parent's without touc
   const originalInput = await placeOf(find, "A");
   const movedInput = await nudge(editor, "A");
 
-  // After a reload and pairing, the placement leads to the subcircuit's own draft again, and Back to the parent's.
   await reloadEditor(driver);
   await connect();
   await reopen(cpu.id);
@@ -987,7 +969,6 @@ test("Firefox discards an opened subcircuit's draft or its parent's without touc
 
   await openPlacement("ALU", "4-bit ALU");
   const movedAgain = await nudge(editor, "A", Key.ARROW_UP);
-  // The Back button alone can't tell us whether the worker still holds the abandoned simulation.
   await driver.executeScript(`
     const post = Worker.prototype.postMessage;
     window.discardCalls = [];
@@ -1055,7 +1036,6 @@ test("Firefox keeps the drafts of circuits deleted from the workspace until they
   assert.deepEqual(await drawnParts(driver), ["Mine"], "the untitled draft was not dropped");
   assert.deepEqual(await listedDrafts(driver), [], "the discarded draft and the one saved anew stay gone");
 
-  // Without an untitled draft, there is only a blank circuit to go to.
   await connect();
   await reopen(anew.id);
   await nudge(editor, "secondOut");
@@ -1217,7 +1197,6 @@ test("Firefox follows the example link to the untitled draft, and reloads whiche
 
 test("Firefox keeps an edit made while the library is still opening another circuit", { timeout: 60_000 }, async (t) => {
   const directory = await writeDenseWorkspace(t, { first: smallCircuit("first"), second: smallCircuit("second") });
-  // Holds the companion's reply, as a busy or slow computer would.
   const editor = await openSharedEditor(t, directory, { library: false, editorScript: `
     const companionFetch = window.fetch;
     window.heldReplies = [];
@@ -1237,7 +1216,6 @@ test("Firefox keeps an edit made while the library is still opening another circ
   await driver.executeScript("window.holdReplies = true");
   await click('[data-action="open-saved"]');
   await driver.wait(() => driver.executeScript("return window.heldReplies.length > 0"), 3000);
-  // The editor may refuse edits until the other circuit is open, but one it accepts must not be lost.
   const moved = await nudge(editor, "firstIn").catch(() => original);
   await driver.executeScript("window.holdReplies = false; window.heldReplies.splice(0).forEach((reply) => reply())");
   await driver.wait(until.elementLocated(By.css('[data-component="secondIn"]')), 5000);
@@ -1285,8 +1263,6 @@ test("Firefox brings a whole draft back when a name is half typed or a part is m
   assert.deepEqual(before.wires, ["Source.out → Sink.in"]);
   await reloadWhileNaming("Sink", "Source");
   assert.deepEqual(await drawnCircuit(driver), before, "a name that is already taken is not stored");
-  // A name still being typed is kept when another action starts, and leaving the page may count as one. Either name is
-  // fine, as long as the part, its place and its wire agree on it.
   await reloadWhileNaming("Sink", "Half");
   const finished = await drawnCircuit(driver);
   const name = "Half" in finished.parts ? "Half" : "Sink";

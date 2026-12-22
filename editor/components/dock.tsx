@@ -11,10 +11,6 @@ const dockButton = "flex h-[53px] min-w-[60px] flex-col items-center justify-cen
 const menuOf = (kind: PartKind | "SUBCIRCUIT" | undefined) =>
   (Object.keys(dockMenus) as DockMenu[]).find((menu) => dockMenus[menu].parts.some((part) => part.kind === kind));
 
-/**
- * The five ways to start placing: Input, Output, the Gates and Wiring menus, and the Library. Input and Output place
- * at once, with their width chosen above the dock. A menu opens its parts above the dock.
- */
 export function Dock({ menu, libraryOpen, onPlace, onMenu, onLibrary }: {
   menu: DockMenu | undefined;
   libraryOpen: boolean;

@@ -27,10 +27,6 @@ export function CircuitDialog({ dialog, title, busy = false, onClose, children }
   );
 }
 
-/**
- * Asks for the name of a circuit about to be saved. It opens as it mounts, and stays open with the reason when saving
- * fails. A `refusal` takes the place of the question.
- */
 export function NameCircuitDialog({ title, label, action, suggested = "", refusal, onSave, onClose, children }: {
   title: string; label: string; action: string; suggested?: string; refusal?: string;
   onSave(name: string): Promise<void>; onClose(): void; children?: ReactNode;

@@ -3,7 +3,6 @@ import { useEditorView } from "./editor-context";
 
 const bar = "flex min-h-9 items-center gap-3 border-b bg-chrome px-4 py-1 text-xs [overflow-wrap:anywhere]";
 
-/** Below the header: drafts a reload would lose, and why the half adder link opened a draft instead. */
 export function DraftNotices() {
   const { workspace: { active, setActive, unstored } } = useEditorView();
   return (

@@ -19,10 +19,8 @@ export type LibraryTab = "components" | "saved";
 
 const choiceId = (kind: string) => `choice-${kind}`;
 
-/** A circuit's row in the Saved circuits tab. */
 const row = "flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium hover:bg-accent max-sm:min-h-11";
 
-/** What a row says about its draft, under the circuit's name. */
 const rowStatus = "block text-[11px] font-normal text-muted-foreground";
 
 const searchField = "h-8 bg-chrome pr-8 pl-8 max-sm:h-11 md:text-[13px]";
@@ -41,7 +39,6 @@ function SearchField({ value, label, shortcut, onChange, onKeyDown, inputRef, ..
       <Input ref={inputRef} type="search" aria-label={label} placeholder={label} autoComplete="off" spellCheck={false}
         value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={onKeyDown}
         className={cn(searchField, "peer [&::-webkit-search-cancel-button]:hidden")} {...aria} />
-      {/* The hint names the key that reaches this field, until the field is in use. */}
       <Kbd aria-hidden="true" className="absolute top-1/2 right-2 -translate-y-1/2 peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden max-sm:hidden">
         {shortcut}
       </Kbd>
@@ -49,11 +46,6 @@ function SearchField({ value, label, shortcut, onChange, onKeyDown, inputRef, ..
   );
 }
 
-/**
- * Every component in one inventory, grouped as the dock groups them, with search. A click starts placing the part,
- * which waits in the middle of the view and follows the pointer. Enter in the search places the highlighted part at
- * once beside the selection.
- */
 function ComponentsTab({ hidden, search, onPlace, onClose }: {
   hidden: boolean;
   search: RefObject<HTMLInputElement | null>;
@@ -80,7 +72,6 @@ function ComponentsTab({ hidden, search, onPlace, onClose }: {
     setIndex(0);
   }
 
-  /** Enter places at once beside the selection, so a keyboard can build without aiming. */
   function placeNow(part: Part) {
     camera.setHand(false);
     model.openPickerNear({ viewCenter: camera.capture().center });
@@ -146,7 +137,6 @@ function ComponentsTab({ hidden, search, onPlace, onClose }: {
   );
 }
 
-/** Show the saved layout, with readable pin names and widths available even for a dense drawing. */
 function SavedPreview({ resolved }: { resolved: ResolvedSavedCircuit }) {
   const drawing = useRef<SVGSVGElement>(null);
   const { circuit: { netlist, positions }, definitions } = resolved;
@@ -180,16 +170,10 @@ function SavedPreview({ resolved }: { resolved: ResolvedSavedCircuit }) {
   );
 }
 
-/**
- * Saved circuits in the paired workspace, below the unsaved drafts that have no row there. Open edits one as its own
- * draft, keeping this draft available. Place adds it here as a linked subcircuit, which the companion allows only for
- * circuits without a clock or flip-flop that do not contain this circuit.
- */
 function SavedTab({ hidden, search, onClose, onStarted }: {
   hidden: boolean;
   search: RefObject<HTMLInputElement | null>;
   onClose(): void;
-  /** Placement or another circuit's draft has started, which closes a sheet over the canvas. */
   onStarted(): void;
 }) {
   const { model, workspace } = useEditorView();
@@ -246,11 +230,9 @@ function SavedTab({ hidden, search, onClose, onStarted }: {
       return "Can’t place: it contains a clock or flip-flop, directly or in a nested subcircuit. Open it to edit or step it.";
   }, [details, rootId]);
 
-  // Until the list arrives, nothing shows which drafts have a row of their own.
   const known = !companion || listing.error ? [] : listing.circuits;
   const drafts = known ? draftsWithoutRow(inactiveDrafts, known)
     .filter(([, { draft }]) => !companion || draftName(draft).toLowerCase().includes(term)) : [];
-  /** A row's draft can be discarded beside it. */
   const discardButton = (key: DraftKey, name: string) => (
     <Button variant="ghost" size="sm" className="shrink-0 px-2 text-xs text-muted-foreground max-sm:h-11"
       title={`Discard the draft of ${name}`} onClick={() => workspace.workspaceDialog.current?.discard(key)}>
@@ -295,7 +277,6 @@ function SavedTab({ hidden, search, onClose, onStarted }: {
 
   const current = selected && selected.id === rootId;
   const placeable = selected && eligible.circuits.some(({ id }) => id === selected.id);
-  // Place reuses definitions already in this draft, including dependencies shared with another part.
   const preview = details?.error ? undefined : details?.resolved;
   const changed = (id: string, revision: string) => loaded[id] && loaded[id].revision !== revision;
   const stale = preview && !current && !reason && (changed(preview.circuit.id, preview.circuit.revision)
@@ -329,7 +310,6 @@ function SavedTab({ hidden, search, onClose, onStarted }: {
           if (query) setQuery("");
           else onClose();
         }} />
-      {/* A long list gives up its height before the selected circuit's details do. */}
       <div className="min-h-24 flex-[1_999_auto] overflow-y-auto">
         {unsavedDrafts}
         <div role="list" aria-label="Saved circuits" className="px-2.5 pb-2">
@@ -417,34 +397,25 @@ function SavedTab({ hidden, search, onClose, onStarted }: {
   );
 }
 
-/**
- * The optional library sidebar, with Components and Saved circuits tabs. Beside a wide canvas it stays open while
- * the author works. On a phone it opens over the canvas and closes once placement starts; a press outside it only
- * closes it.
- */
 export function ComponentLibrary({ open, overlay, tab, focusRequest, onTab, onClose, onPlace, onDismissSheet }: {
   open: boolean;
   overlay: boolean;
   tab: LibraryTab;
-  /** Changes when a key asks for the current tab's search field. */
   focusRequest: number;
   onTab(tab: LibraryTab): void;
   onClose(returnFocus: boolean): void;
   onPlace(kind: PartKind, keyboard: boolean): void;
-  /** Closes the sheet without placing anything, after a press outside it. */
   onDismissSheet(): void;
 }) {
   const componentSearch = useRef<HTMLInputElement>(null);
   const savedSearch = useRef<HTMLInputElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
 
-  // Another program may have changed the folder since the library was last open.
   const { workspace } = useEditorView();
   useEffect(() => {
     if (open) workspace.savedCircuitsChanged();
   }, [open]);
 
-  /** The last request for a search field this library answered, so switching tabs later leaves focus alone. */
   const answered = useRef(0);
   useLayoutEffect(() => {
     if (!open || focusRequest === answered.current) return;
@@ -474,7 +445,6 @@ export function ComponentLibrary({ open, overlay, tab, focusRequest, onTab, onCl
   );
 
   return (<>
-    {/* Covers the page behind the sheet, so a press there closes the sheet without acting on what lies below. */}
     {open && overlay && <div aria-hidden="true" className="absolute inset-0 z-30 bg-black/10" onClick={onDismissSheet} />}
     <aside id="component-library" aria-label="Library" hidden={!open}
       onKeyDown={(event) => {

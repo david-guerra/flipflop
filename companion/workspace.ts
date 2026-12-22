@@ -54,7 +54,7 @@ function resolveDefinitions(circuitIds: string[], circuits: WorkspaceIndex, root
   for (const id of pending) {
     if (id === rootId) continue;
     const saved = circuits.get(id);
-    if (!saved) continue; // The compiler reports a missing reference with its placement path.
+    if (!saved) continue;
     const { name, circuit: { revision, netlist } } = saved;
     definitions.set(id, { name, revision, netlist });
     for (const childId of referencedIds(netlist)) pending.add(childId);
@@ -112,7 +112,6 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
     }
   }
 
-  /** The circuit in a file, or why the file is left out. Nothing if the file is gone or is not a regular file. */
   async function readCircuit(path: string): Promise<SavedCircuit | string | undefined> {
     let text: string;
     try {
@@ -139,7 +138,6 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
     }
   }
 
-  /** Index the usable circuits by ID, and collect the files left out. One bad file never affects the others. */
   async function scan() {
     await checkDirectory();
     const circuits: WorkspaceIndex = new Map();
@@ -157,7 +155,6 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
       const saved = { filename: entry.name, name: entry.name.replace(/\.json$/i, ""), circuit };
       if (circuit.version === 1 && circuitProblems(circuit, circuits).length > 0) {
         leftOut.push({ file: entry.name, reason: DAMAGED, id });
-        // Retain a readable invalid definition for hierarchy diagnostics. A valid file takes precedence below.
         if (!circuits.has(id)) circuits.set(id, { ...saved, invalidFlat: true });
       } else {
         usable.set(id, [...usable.get(id) ?? [], saved]);
@@ -168,7 +165,6 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
         circuits.set(id, files[0]);
         continue;
       }
-      // Nothing says which of these files the author means, so none of them is used.
       circuits.delete(id);
       const names = files.map(({ filename }) => filename).sort();
       for (const file of names) {
@@ -179,13 +175,11 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
     return { circuits, leftOut };
   }
 
-  /** The files whose circuit ID can't be read, which a circuit that was not found may be in. */
   function mayBeIn(leftOut: Awaited<ReturnType<typeof scan>>["leftOut"]) {
     const files = leftOut.filter(({ id }) => id === undefined).map(({ file }) => file).sort();
     return files.length === 0 ? "" : ` It may be in a file that can’t be used: ${files.join(", ")}.`;
   }
 
-  /** A saved circuit, or an error that names the files it may be in. */
   function find({ circuits, leftOut }: Awaited<ReturnType<typeof scan>>, id: string, advice = "") {
     const saved = circuits.get(id);
     if (saved && !saved.invalidFlat) return saved;
@@ -196,7 +190,6 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
 
   async function replaceFile(filename: string, circuit: SavedCircuit, creating: boolean) {
     const target = join(directory, filename);
-    // Stage in a subfolder on the same filesystem so readers never list a pending save.
     const staging = await mkdtemp(join(directory, ".logic-sim-"));
     const temporary = join(staging, "circuit.json");
     try {
@@ -212,7 +205,6 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
     }
   }
 
-  /** Keep validation, the revision check and publication in one turn of the save queue. */
   async function commit(body: unknown, id?: string) {
     const index = await scan();
     const { circuits, leftOut } = index;
@@ -241,7 +233,6 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
         : { version: 1, ...identity, positions: contents.positions, netlist: contents.netlist as Circuit };
     const [problem] = circuitProblems(circuit, circuits);
     if (problem !== undefined) {
-      // The compiler only knows a placement's circuit ID. The author needs the file's name, or the placement's.
       const skipped = leftOut.find((file) => file.id !== undefined && problem.includes(file.id));
       const missing = /missing saved circuit "[^"]*" for (.*)/.exec(problem);
       throw new WorkspaceError(400, skipped ? `This circuit uses ${skipped.file}, which was left out. ${skipped.reason}`

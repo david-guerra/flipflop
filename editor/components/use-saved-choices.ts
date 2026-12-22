@@ -4,7 +4,6 @@ import type { Point } from "../model/layout";
 import type { Definitions } from "../model/subcircuit-pins";
 import { useEditor, useEditorView } from "./editor-context";
 
-/** Each picker opening and each library refresh gets its own eligibility check. */
 export function useSavedChoices(source: Point | "library" | undefined) {
   const { model, workspace: { companion, saved, camera, savedGeneration } } = useEditorView();
   const draftRootId = useEditor(state => state.rootId);
@@ -41,7 +40,6 @@ export function useSavedChoices(source: Point | "library" | undefined) {
     pending.current?.abort();
     pending.current = controller;
     const { signal } = controller;
-    // A later gesture (including Escape or another choice) supersedes a slow lookup.
     function cancel() {
       controller.abort();
       setList({ request, circuits: current?.circuits });

@@ -55,7 +55,6 @@ test("Firefox pans over pins and edits a zoomed circuit without changing other p
   assert.equal(await (await find("#hand-tool")).getAttribute("aria-pressed"), "false", "V puts the Hand tool away");
   const after = await pinCenter("Source", "out");
   assert.ok(distance(after, { x: start.x + 80, y: start.y + 40 }) < 2);
-  // Space held over the canvas pans, even from a pin, and lets go of the pan when it comes up.
   await driver.executeScript("document.getElementById('circuit').focus({ preventScroll: true })");
   await driver.actions().keyDown(Key.SPACE).move(after).press().move({ x: after.x + 20, y: after.y }).release()
     .keyUp(Key.SPACE).perform();
@@ -124,8 +123,6 @@ test("Firefox keeps each draft's view and the selection within reach across a wi
   const cpu = await readCircuit("4-bit CPU");
   const program = await readCircuit("CPU Program");
   const canvasRect = async () => (await find("#canvas-scroll")).getRect();
-  // A shrinking view keeps its middle. A selection near the left edge then comes only as close to the edge as it
-  // was, and no closer than 48 px.
   const CLEAR_SPACE = 48;
   const expectClearance = (id, before, wide, message) => driver.wait(async () => {
     const shrink = wide.width - (await canvasRect()).width;
@@ -133,8 +130,6 @@ test("Firefox keeps each draft's view and the selection within reach across a wi
     return shrink > 0 && Math.abs(await clearance(id) - Math.max(withMiddleKept, Math.min(CLEAR_SPACE, before))) < 2;
   }, 2000, message);
 
-  // A fitted view refits when the window changes size. Once the author pans, the view is theirs: a resize keeps its
-  // zoom and keeps the selection within reach.
   await reopen(cpu.id);
   await pan(-20, 0);
   await select("ALU");
@@ -153,7 +148,6 @@ test("Firefox keeps each draft's view and the selection within reach across a wi
   await expectClearance("ALU", aluClearance, wide, "Back to a smaller window keeps the opened placement within reach");
   assert.equal(await zoom(), cpuZoom);
 
-  // At the new size, switching drafts shows each as it was left.
   const cpuView = await viewOf("ALU");
   await reopen(program.id);
   await pan(-120, 60);
@@ -164,7 +158,6 @@ test("Firefox keeps each draft's view and the selection within reach across a wi
   await expectView("One", programView, "the library reopens CPU Program at its view");
 });
 
-/** The zoom pressing Fit gives now. Fit leaves the view fitted, so the check changes nothing a refit would not. */
 async function fitZoom(find) {
   await (await find('[aria-label="Fit circuit"]')).click();
   await new Promise((resolve) => setTimeout(resolve, 150));
@@ -172,7 +165,6 @@ async function fitZoom(find) {
 }
 
 test("Firefox refits a fitted half adder when Signals narrows the canvas, and keeps a zoom the author chose", { timeout: 45_000 }, async (t) => {
-  // With the library open, Signals leaves the canvas too narrow for the half adder at its first fit.
   const { driver, find, click } = await openEditor(t, { example: true, library: true });
   await driver.wait(until.elementLocated(By.css('[data-component="Carry"]')), 5000);
   const canvasWidth = async () => (await (await find("#canvas-scroll")).getRect()).width;
@@ -187,7 +179,6 @@ test("Firefox refits a fitted half adder when Signals narrows the canvas, and ke
   assert.ok(narrowed < opened, `the refit zooms out from ${opened}% (now ${narrowed}%)`);
   assert.equal(narrowed, await fitZoom(find), "the refit shows what Fit shows");
 
-  // Once the author zooms, the zoom is theirs: closing Signals widens the canvas without a refit.
   await click('[aria-label="Zoom in"]');
   const chosen = await zoomPercent(find);
   await (await find("#signals-toggle")).click();
@@ -206,11 +197,9 @@ test("Firefox refits a half adder fitted on a phone when the window widens, unti
   const desktop = await zoomPercent(find);
   assert.equal(desktop, await fitZoom(find), "the refit shows what Fit shows");
 
-  // The view is still fitted, so turning back to the phone refits again.
   await resize(390, 844);
   await driver.wait(async () => await zoomPercent(find) === phone, 2000, "narrowing back refits to the phone's Fit");
 
-  // One finger on empty canvas pans the view. After that a resize leaves the zoom alone.
   const canvas = await (await find("#canvas-scroll")).getRect();
   const dock = await (await find("#dock")).getRect();
   const empty = { x: canvas.x + canvas.width / 2, y: dock.y - 60 };
@@ -262,7 +251,6 @@ test("Firefox reopens a circuit left fitted at the current size, and one the aut
   const program = await readCircuit("CPU Program");
   const allInView = (message) => driver.wait(async () => (await partsOutsideCanvas(driver)).length === 0, 2000, message);
 
-  // Leave the CPU fitted, visit another circuit, and come back. Opening Signals still refits it.
   await reopen(cpu.id);
   await reopen(program.id);
   await pan(-40, 30);
@@ -272,7 +260,6 @@ test("Firefox reopens a circuit left fitted at the current size, and one the aut
   await allInView("the reopened CPU refits beside Signals");
   assert.equal(await zoomPercent(find), await fitZoom(find), "the refit shows what Fit shows");
 
-  // The window shrinks while another circuit is open.
   await reopen(program.id);
   await driver.manage().window().setRect({ width: 900, height: 700 });
   await settle();
@@ -281,7 +268,6 @@ test("Firefox reopens a circuit left fitted at the current size, and one the aut
   await allInView("the CPU comes back fitted to the smaller window");
   assert.equal(await zoomPercent(find), await fitZoom(find));
 
-  // Back from a nested circuit does the same.
   await openPlacement("ALU", "4-bit ALU");
   await driver.manage().window().setRect({ width: 700, height: 600 });
   await settle();

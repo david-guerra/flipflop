@@ -3,10 +3,8 @@ import { cn } from "@/lib/utils";
 import { useEditor, useEditorView } from "./editor-context";
 import { useOverlayPosition } from "./use-overlay-position";
 
-/** How long feedback stays beside the interaction that caused it. */
 const NOTICE_MS = 6000;
 
-/** Feedback beside the interaction that caused it, such as why a wire was rejected. */
 export function CanvasHint() {
   const { model, viewport } = useEditorView();
   const notice = useEditor((state) => state.notice);

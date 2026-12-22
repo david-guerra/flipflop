@@ -11,7 +11,6 @@ import { WorkspaceIcon } from "./workspace-icon";
 
 type SignalsTab = "live" | "history";
 
-/** The signals the user pinned, with their live values. */
 function PinnedSignals({ unavailable }: { unavailable: boolean }) {
   const pinned = useEditor((state) => state.pinned);
   const draft = useEditor((state) => state.draft);
@@ -39,7 +38,6 @@ function PinnedSignals({ unavailable }: { unavailable: boolean }) {
   );
 }
 
-/** The Live tab: the selected component or wire, the pinned signals, every input to set, and every output to read. */
 function LiveSignals({ unavailable }: { unavailable: boolean }) {
   const { workspace: { active } } = useEditorView();
   const netlist = useEditor((state) => state.draft.netlist);
@@ -89,19 +87,12 @@ function LiveSignals({ unavailable }: { unavailable: boolean }) {
   </>);
 }
 
-/**
- * The Signals side panel. Live lists every input to set and every output to read, with the selection and the pinned
- * signals, while the canvas keeps showing the same values on the circuit. History shows the settled readings of the
- * run as a timing view. It opens from the header and sits beside the canvas, or over it on a phone, where it scrolls
- * rather than cover the room the circuit needs above it.
- */
 export function SignalsPanel({ open, overlay, onClose, tab, onTab: setTab }: { open: boolean; overlay: boolean; onClose(returnFocus: boolean): void; tab: SignalsTab; onTab(tab: SignalsTab): void }) {
   const { model } = useEditorView();
   const unavailable = useEditor((state) => Boolean(state.simulationProblem || state.simulationError));
   const panel = useRef<HTMLElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const inspection = useSignalSelection();
-  // An explanation shows in Live, so closing the panel or leaving Live closes it and the canvas stops fading.
   const showingLive = open && tab === "live";
   useLayoutEffect(() => {
     if (showingLive) panel.current?.scrollTo({ top: 0 });
@@ -129,7 +120,6 @@ export function SignalsPanel({ open, overlay, onClose, tab, onTab: setTab }: { o
 
   return (<>
     {open && overlay && <div aria-hidden="true" className="absolute inset-0 z-30 bg-black/10" onClick={() => onClose(false)} />}
-    {/* The panel scrolls as one region, so it takes focus to scroll from the keyboard. */}
     <aside ref={panel} id="signals" aria-labelledby="signals-title" hidden={!open} tabIndex={0}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;

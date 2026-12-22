@@ -7,26 +7,16 @@ import { uniqueId } from "./clipboard";
 import { boxAround, clampOffset, clampPosition, footprint, pinLocation, placedFootprint } from "./layout";
 import { definitionOf, pinsFor, type Definitions } from "./subcircuit-pins";
 
-/** Part of a draft as a circuit of its own, and the draft with one placement of that circuit in its place. */
 export interface Extraction {
-  /** The chosen components with their wires, and an INPUT or OUTPUT for each signal that crossed into or out of them. */
   circuit: Draft;
-  /** How many components move into the circuit. */
   count: number;
-  /** The ID of the placement that takes their place. */
   placement: string;
-  /** The draft that uses the circuit once it is saved under `circuitId`. */
   linkedTo(circuitId: string): Draft;
 }
 
-/** Canvas units between the extracted components and the column of inputs or outputs beside them, and between its rows. */
 const PORT_GAP = 72;
 const PORT_ROW = 96;
 
-/**
- * Turns the chosen components into a circuit of their own, or says why they can't be one. Chosen INPUT and OUTPUT
- * components stay in the draft. A pin connected to an INPUT or OUTPUT takes its name.
- */
 export function extractCircuit(draft: Draft, definitions: Definitions, ids: readonly string[]): Extraction | string {
   const { components, wires } = draft.netlist;
   const members = components.filter(({ id, type }) => ids.includes(id) && type !== "INPUT" && type !== "OUTPUT");
@@ -37,7 +27,6 @@ export function extractCircuit(draft: Draft, definitions: Definitions, ids: read
   const inside = new Set(members.map(({ id }) => id));
   const locate = (pin: AuthoringWire["from"], direction: "input" | "output") => pinLocation(draft, definitions, pin, direction).y;
 
-  // Every signal that crosses gets one pin, however many wires carry it, from top to bottom.
   const crossing = new Map<string, AuthoringWire[]>();
   for (const wire of wires) {
     if (inside.has(wire.from.component) === inside.has(wire.to.component)) continue;
@@ -57,7 +46,6 @@ export function extractCircuit(draft: Draft, definitions: Definitions, ids: read
 
   const box = boxAround(members.map(({ id }) => placedFootprint(draft, definitions, id)));
   const placement = defaultId(draft, "SUBCIRCUIT");
-  // An INPUT or OUTPUT gives its pin its own ID, which no other component has. The other pins number around those.
   const taken = new Set([...inside, ...signals.flatMap(({ named }) => named?.id ?? [])]);
   const nextRow = { INPUT: -Infinity, OUTPUT: -Infinity };
   let circuit = removeComponents(draft, components.flatMap(({ id }) => (inside.has(id) ? [] : [id])));
@@ -80,7 +68,6 @@ export function extractCircuit(draft: Draft, definitions: Definitions, ids: read
     }
   }
 
-  // The new circuit starts at the sheet's top left. Its placement goes where the middle of the components was.
   const shift = clampOffset(circuit.positions.values(), { x: -Infinity, y: -Infinity });
   circuit = moveComponents(circuit, new Map([...circuit.positions].map(([id, { x, y }]) => [id, { x: x + shift.x, y: y + shift.y }])));
   const part = (circuitId: string) => ({ id: placement, type: "SUBCIRCUIT" as const, circuitId });

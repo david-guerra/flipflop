@@ -9,16 +9,10 @@ import { useEditor, useEditorView } from "./editor-context";
 import { Bits, BusNumbers, PinButton } from "./signal-values";
 import { WorkspaceIcon } from "./workspace-icon";
 
-/** The playback paces on offer, as milliseconds between clock steps. */
 const CLOCK_PACES_MS = [1000, 500, 250, 100];
 
-/** The timing view's width in its own units, shared out among the readings it shows. */
 const PLOT_WIDTH = 240;
 
-/**
- * The signals the History tab follows: the clocks, the pinned signals, the selected one, and the outputs. A circuit
- * without a clock adds its inputs, whose changes drive it.
- */
 function useFollowedSignals(selected: SignalRef | undefined): SignalRef[] {
   const netlist = useEditor((state) => state.draft.netlist);
   const definitions = useEditor((state) => state.definitions);
@@ -39,12 +33,10 @@ function useFollowedSignals(selected: SignalRef | undefined): SignalRef[] {
   }, [netlist, definitions, pinned, selected]);
 }
 
-/** A reading's name: "Start", "Reset", the step with the clock's edge, or the input change. */
 function readingTitle({ kind, step, label }: Reading, edge: string) {
   return kind === "clock" ? `Step ${step}${edge}` : label;
 }
 
-/** A signal's values over the readings shown, drawn as a timing diagram. Each column is one reading. */
 function Wave({ values, slots, cursor }: { values: string[]; slots: number; cursor: number }) {
   const column = PLOT_WIDTH / slots;
   let line = "";
@@ -80,7 +72,6 @@ function Wave({ values, slots, cursor }: { values: string[]; slots: number; curs
   );
 }
 
-/** Play, Pause, Step, and the playback pace, for a circuit with a clock. */
 function ClockPlayback() {
   const { model } = useEditorView();
   const playing = useEditor((state) => state.playing);
@@ -107,10 +98,6 @@ function ClockPlayback() {
   );
 }
 
-/**
- * The History tab: the settled readings of the current run as a timing view of the followed signals. Choosing an
- * earlier reading shows its values here while the canvas stays live. Playing the clock returns to the latest.
- */
 export function HistoryTab({ selected }: { selected?: SignalRef }) {
   const { model } = useEditorView();
   const history = useEditor((state) => state.history);

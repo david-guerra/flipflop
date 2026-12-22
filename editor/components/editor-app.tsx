@@ -25,23 +25,18 @@ import { StatusBar } from "./status-bar";
 import { TopBar } from "./top-bar";
 import { isCompactLayout, useCompactLayout, useStackedCanvasControls, useWideLayout } from "./use-wide-layout";
 
-/** What the editor's panels add to the keyboard: closing what they opened and reaching the library's searches. */
 interface ShellKeys {
-  /** Closes an open dock menu, or a panel open over the canvas on a phone. Returns whether one was open. */
   closeMenu(): boolean;
   findComponent(): void;
   findSavedCircuit(): void;
 }
 
-/** Keyboard shortcuts and presses outside the canvas that close or dismiss what is open. */
 function useEditorShortcuts(view: EditorView, showShortcuts: () => void, shell: ShellKeys) {
   useEffect(() => {
     const { model, viewport, workspace: { camera } } = view;
     const unmodified = (event: KeyboardEvent) => !event.ctrlKey && !event.metaKey && !event.altKey;
-    // Editing keys act on the circuit only while focus is on the canvas, or nowhere in particular.
     const onCanvas = (target: EventTarget | null) =>
       target === document.body || viewport.current?.contains(target as Node) === true;
-    // Selection and clipboard keys also work from the dock and the bar above it, such as right after Align.
     const nearCanvas = (target: EventTarget | null) =>
       onCanvas(target) || (target instanceof Element && target.closest("#context-bar, #dock") !== null);
     const selectionKeys = new Set(["a", "c", "x", "v", "d"]);
@@ -49,14 +44,12 @@ function useEditorShortcuts(view: EditorView, showShortcuts: () => void, shell: 
     function onKeyDown(event: KeyboardEvent) {
       const { key, target } = event;
       if (view.workspace.navigating.current || document.querySelector("dialog[open]")) return;
-      // Esc backs out of one thing at a time: a dock menu or open sheet, the Hand tool, then what the model has open.
       if (key === "Escape") {
         if (shell.closeMenu()) return;
         else if (camera.isHand()) camera.setHand(false);
         else model.backOut();
         return;
       }
-      // Space held over the canvas pans like the Hand tool until it comes up.
       if (key === " " && unmodified(event) && !isTyping(target) && onCanvas(target)) {
         event.preventDefault();
         if (!event.repeat) camera.holdPan(true);
@@ -90,7 +83,6 @@ function useEditorShortcuts(view: EditorView, showShortcuts: () => void, shell: 
       else if (key === "a" || key === "A") shell.findComponent();
       else if (key === "/") shell.findSavedCircuit();
       else if (lower === "f") {
-        // Shift F fits the selected components, and F the whole circuit.
         const selected = selectedComponents(selection);
         if (event.shiftKey && selected.length > 0) camera.fit(selected);
         else camera.restore();
@@ -114,7 +106,6 @@ function useEditorShortcuts(view: EditorView, showShortcuts: () => void, shell: 
     }
     const release = () => camera.holdPan(false);
 
-    // Feedback belongs to the interaction that caused it. Capturing clears it before a new press can show its own.
     function dismissNotice() {
       const { notice } = model.getState();
       if (notice) model.dismissNotice(notice.id);
@@ -139,7 +130,6 @@ function useEditorShortcuts(view: EditorView, showShortcuts: () => void, shell: 
   }, [view, showShortcuts, shell]);
 }
 
-/** Screen pixels the floating canvas navigation and the dock cover, which a fit keeps the circuit clear of. */
 const COVERED_PX = { top: 52, bottom: 96 };
 const COVERED_COMPACT_PX = { top: 60, bottom: 84 };
 const COVERED_STACKED_PX = { top: 120, bottom: 84 };
@@ -155,20 +145,16 @@ export function EditorApp({ model, startup }: { model: EditorModel; startup: Sta
   const clocked = useSyncExternalStore(model.subscribe, () => hasClock(model.getState()));
   const stackedControls = compact && narrowControls && clocked;
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  /** Whether the library sidebar stays open beside the canvas, the author's choice on a larger screen. */
   const [libraryKept, setLibraryKept] = useState(false);
-  /** Whether the library is open over the canvas on a phone. */
   const [librarySheet, setLibrarySheet] = useState(false);
   const [libraryTab, setLibraryTab] = useState<LibraryTab>("components");
   const [libraryFocus, setLibraryFocus] = useState(0);
   const [signalsOpen, setSignalsOpen] = useState(false);
   const [signalsTab, setSignalsTab] = useState<"live" | "history">("live");
   const [menu, setMenu] = useState<DockMenu>();
-  /** Set when a menu opened from the keyboard, so its first part takes focus. */
   const menuFromKeyboard = useRef(false);
   const [keyboardPlacement, setKeyboardPlacement] = useState(false);
   const libraryOpen = compact ? librarySheet : libraryKept && (!signalsOpen || wide);
-  // Once a placement ends, the next one, such as a saved circuit's, is aimed with the pointer unless it says otherwise.
   const placing = useSyncExternalStore(model.subscribe, () => model.getState().interaction.kind === "placing");
   const pasting = useSyncExternalStore(model.subscribe, () => model.getState().interaction.kind === "pasting");
   const wasPlacing = useRef(false);
@@ -176,7 +162,6 @@ export function EditorApp({ model, startup }: { model: EditorModel; startup: Sta
     if (wasPlacing.current && !placing) setKeyboardPlacement(false);
     wasPlacing.current = placing;
   }, [placing]);
-  // Copied components waiting to be placed take the bar above the dock from an open menu.
   useEffect(() => {
     if (pasting) setMenu(undefined);
   }, [pasting]);
@@ -186,7 +171,6 @@ export function EditorApp({ model, startup }: { model: EditorModel; startup: Sta
     const covered = stackedControls ? COVERED_STACKED_PX : compact ? COVERED_COMPACT_PX : COVERED_PX;
     const sheet = compact && signalsOpen && document.getElementById("signals");
     if (!sheet) return camera.cover(covered);
-    // On a phone the Signals sheet covers more than the dock, by a height that follows its content.
     const coverSheet = () => camera.cover({ ...covered,
       bottom: viewport.current!.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top });
     coverSheet();
@@ -201,7 +185,6 @@ export function EditorApp({ model, startup }: { model: EditorModel; startup: Sta
     document.querySelector<HTMLButtonElement>("#context-bar [data-choice]")?.focus();
   }, [menu]);
 
-  // A press anywhere but the dock and its menu closes the menu, as Esc does.
   useEffect(() => {
     if (!menu) return;
     function closeElsewhere(event: PointerEvent) {
@@ -249,10 +232,8 @@ export function EditorApp({ model, startup }: { model: EditorModel; startup: Sta
   };
   useEditorShortcuts(view, () => setShortcutsOpen(true), shell);
 
-  /** Starts placing from the dock, a dock menu, or the library. A part already waiting is put away instead. */
   function place(kind: PartKind, keyboard: boolean) {
     setMenu(undefined);
-    // A fitted view refits as the sheet closes, so close it before the part goes to the middle of the view.
     if (isCompactLayout()) flushSync(() => {
       setLibrarySheet(false);
       setSignalsOpen(false);

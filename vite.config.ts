@@ -7,7 +7,6 @@ import { companionPort } from "./scripts/companion-port.mjs";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
-// Two single-file pages: the MCP viewer (the default) and the browser editor. Only the editor uses React and Tailwind.
 export default defineConfig(({ mode }) => {
   const editor = mode === "editor";
   return {

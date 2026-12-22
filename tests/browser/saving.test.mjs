@@ -743,7 +743,6 @@ test("Firefox and stdio MCP recover competing edits to a saved half adder", { ti
   await reconnect();
   await reopenHalfAdder();
 
-  // An ID from another folder can disappear between pairings. The open circuit remains available to save as new.
   await mkdir(join(workspace, "archive"));
   await rename(join(workspace, "renamed.json"), join(workspace, "archive", "renamed.json"));
   await showWorkspace(driver);
@@ -769,7 +768,6 @@ test("Firefox saves and tests a direct bus through MCP", { timeout: 45_000 }, as
   await click('#placement-width option[value="8"]');
   assert.match(await (await find("#status")).getText(), /8-bit SPLIT/);
   await type(Key.ESCAPE);
-  // One Input and one Output, each given its width while it waits to be placed.
   for (const [kind, name, x] of [["INPUT", "A", 145], ["OUTPUT", "Result", 600]]) {
     await click(`#choice-${kind}`);
     assert.ok(await (await find(`[aria-label="${kind} preview"]`)).isDisplayed());
@@ -938,7 +936,6 @@ test("header Save pairs a disconnected draft, names its first save, and shortcut
   await expectIdentity(find, "original", "Saved");
   await expectFocusInDrawing(driver);
 
-  // The header's Save button goes away once the circuit is saved. Focus moves on to what is selected.
   await drawWire("A", "Q", "in");
   await (await find('header button[aria-label="Save circuit"]')).click();
   await driver.wait(async () => await (await find('header [role="status"]')).getText() === "Saved", 5000);
@@ -965,7 +962,6 @@ test("Save on a new draft goes straight to its name and closes once saved, while
     await closed("Esc cancels the save");
   }
 
-  // A save that fails keeps the dialog, the reason and the name. Trying again finishes the save.
   await click('header button[aria-label="Save circuit"]');
   await expectNameFocus(driver, "Save focuses the name");
   await driver.executeScript(`
@@ -987,7 +983,6 @@ test("Save on a new draft goes straight to its name and closes once saved, while
   await expectIdentity(find, "first", "Saved");
   assert.deepEqual((await readCircuit("first")).netlist.components.map(({ id }) => id), ["A"]);
 
-  // Circuit workspace is a place to browse, so saving there leaves it open, even after a Save was cancelled.
   await circuitAction(driver, "New circuit");
   await driver.wait(async () => (await driver.findElements(By.css('[data-component="A"]'))).length === 0, 3000);
   await place("OUTPUT", "Q", 240, 240);
@@ -1035,7 +1030,6 @@ test("a conflict that Save runs into and the New circuit prompt ask for a name a
   assert.deepEqual(await readCircuit("first"), winner, "the other change is kept");
   assert.deepEqual((await readCircuit("second")).netlist.components.map(({ id }) => id), ["A", "Q"]);
 
-  // The same conflict met while browsing Circuit workspace leaves it open.
   await changeElsewhere("second");
   await place("INPUT", "B", 120, 240);
   await showWorkspace(driver);
@@ -1048,7 +1042,6 @@ test("a conflict that Save runs into and the New circuit prompt ask for a name a
   assert.equal(await dialog.isDisplayed(), true, "Circuit workspace stays open after a save");
   await (await find("#workspace-close")).click();
 
-  // "Save first" from another circuit opens that draft, then saves it like any first save.
   await circuitAction(driver, "New circuit");
   await driver.wait(async () => (await driver.findElements(By.css("[data-component]"))).length === 0, 3000);
   await place("INPUT", "Untitled", 120, 120);
@@ -1115,7 +1108,6 @@ test("Save a copy keeps the original and unsaved layout on cancel, rejects its n
   assert.equal(await (await find('[data-component="DraftOutput"]')).getAttribute("transform"), position, "original dirty draft remains available");
 });
 
-/** Opens a circuit from the library's Saved circuits tab, whether a saved circuit or an unsaved draft is listed. */
 async function openInSavedLibrary({ driver, click }, name) {
   const row = await driver.wait(until.elementLocated(By.xpath(
     `//div[@id="library-saved"]//button[contains(normalize-space(.), "${name}")]`)), 5000, `the library lists ${name}`);
@@ -1186,7 +1178,6 @@ test("Firefox keeps Circuit workspace open after connecting when it was opened f
   assert.equal(await (await find("#workspace-dialog")).isDisplayed(), true, "a conflict is still to be settled");
 });
 
-/** Saves the open draft, which must update the circuit it started from. */
 async function expectSaveUpdates(editor, circuit, name, moved) {
   const { find, readCircuit, workspace } = editor;
   const files = (await readdir(workspace)).sort();
@@ -1198,7 +1189,6 @@ async function expectSaveUpdates(editor, circuit, name, moved) {
   assert.deepEqual(saved.positions, { ...circuit.positions, [`${name}In`]: pointIn(moved) });
   assert.deepEqual((await readdir(workspace)).sort(), files, "no new circuit is created");
 }
-/** Saves the open draft of a deleted circuit, which must become a new circuit under the name it had. */
 async function expectSaveAsksForName(editor, deleted, name, moved) {
   const { driver, find, click, readCircuit } = editor;
   assert.match(await pressSave(editor), /Circuit name/, "Save asks for a name");
@@ -1217,10 +1207,6 @@ async function expectSaveAsksForName(editor, deleted, name, moved) {
   assert.deepEqual(anew.positions, { ...deleted.positions, [`${name}In`]: pointIn(moved) });
 }
 
-/**
- * An editor with an unsaved draft of "added", a circuit put in the folder after Circuit workspace last loaded its list,
- * and with "first" open. The companion has stopped since, so that list can't be refreshed.
- */
 async function openDraftMissingFromOldList(t) {
   const editor = await openTwoCircuits(t);
   const { driver, find, workspace, stopCompanion } = editor;
@@ -1238,7 +1224,6 @@ async function openDraftMissingFromOldList(t) {
   await closeWorkspace(driver);
   return { ...editor, added, moved };
 }
-/** Starts the companion on the same folder again and pairs with its new code. */
 async function pairAgain(t, { connect, workspace }) {
   const { code } = await launchCompanion(t, workspace);
   await connect(code);
@@ -1298,7 +1283,6 @@ test("Firefox asks for the new pairing code after a companion restart and saves 
     await expectFocusInDrawing(driver, '[data-component="firstIn"]');
   }
 
-  // Circuit workspace meets the refused code too, and it stays open.
   await restart();
   await showWorkspace(driver);
   await expectCodeAsked("Circuit workspace asks for the new code");
@@ -1383,7 +1367,6 @@ test("Firefox saves a draft opened from a library list older than its circuit in
   await reopen(added.id);
   const moved = await nudge(editor, "addedIn");
   await reopen(first.id);
-  // The library loads its list while the circuit's file is away.
   await rename(join(workspace, "added.json"), join(workspace, "added.away"));
   await reloadSavedLibrary(driver);
   await driver.wait(until.elementLocated(By.css('#library-saved button[title="Open added"]')), 5000, "the draft has no saved circuit's row");
@@ -1432,7 +1415,6 @@ test("Firefox opens drafts from a library list loaded before their circuits were
   assert.equal(await placeOf(find, "firstIn"), movedFirst);
   await expectSaveAsksForName(editor, first, "first", movedFirst);
 
-  // The save loaded the list again. Without a companion, nothing shows whether a circuit in it is still there.
   await driver.wait(until.elementLocated(By.css(`[data-saved-circuit="${second.id}"]`)), 5000);
   await stopCompanion();
   await openInSavedLibrary(editor, "second");

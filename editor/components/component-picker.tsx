@@ -14,7 +14,6 @@ const itemClass = "w-full justify-start gap-2.5 rounded-[5px] pr-1.5 pl-2 text-[
 
 const byLetter = new Map(quickParts.map(([kind, key]) => [key.toLowerCase(), kind]));
 
-/** The parts placed at the chosen bus width, and Zero. A bus input or output is an Input or Output with that width. */
 const busParts: { place: string; kind: "INPUT" | "OUTPUT" | "SPLIT" | "JOIN" | "LOW"; label?: string }[] = [
   { place: "BUS_INPUT", kind: "INPUT", label: "Multi-bit input" },
   { place: "BUS_OUTPUT", kind: "OUTPUT", label: "Multi-bit output" },
@@ -23,7 +22,6 @@ const busParts: { place: string; kind: "INPUT" | "OUTPUT" | "SPLIT" | "JOIN" | "
   { place: "LOW", kind: "LOW" },
 ];
 
-/** The menu of components, opened at the pointer. A choice lands where the menu opened. */
 export function ComponentPicker() {
   const { model, workspace: { camera } } = useEditorView();
   const at = useEditor((state) => (state.interaction.kind === "picking" ? state.interaction.at : undefined));

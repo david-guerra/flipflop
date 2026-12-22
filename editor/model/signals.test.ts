@@ -78,7 +78,7 @@ test("a flip-flop remembers the input-driven edge that changed Q after D moves o
     components: [{ id: "pulse", type: "INPUT", initial: "X" }, { id: "memory", type: "DFF", initial: 0 }],
     wires: [wire("pulse", "memory", "d"), wire("pulse", "memory", "clk")],
   });
-  await model.toggleInput("pulse"); // X to 1 is not a known rising edge.
+  await model.toggleInput("pulse");
   expect(model.getState().history.samples.size, "X to 1 is not a known rising edge").toBe(0);
   await model.toggleInput("pulse");
   await model.toggleInput("pulse");
@@ -99,7 +99,6 @@ test("another rising edge with the same D leaves the last Q change at its origin
 });
 
 test("a clock pulse that ends during settling still records the D that changed Q", async () => {
-  // The clock reaches memory while Q is low. Q going high shuts off the pulse in the same step.
   await open({
     components: [
       { id: "clock", type: "CLOCK" }, { id: "memory", type: "DFF", initial: 0 },

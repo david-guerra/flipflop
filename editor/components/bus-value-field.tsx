@@ -4,7 +4,6 @@ interface Props {
   label: string;
   value: string;
   onCommit: (value: string) => Promise<void>;
-  /** The strip opens a temporary field. Selection actions keep their fields visible. */
   onClose?: (restoreFocus: boolean) => void;
 }
 

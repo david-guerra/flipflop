@@ -137,12 +137,10 @@ impl Simulator {
         changed
     }
 
-    /// Reads the single-bit interface. For authored buses, use [`Self::snapshot_values`].
     pub fn snapshot(&self) -> Snapshot {
         self.snapshot_with(|slots, output| self.signal_at(slots.start, output))
     }
 
-    /// Reads named outputs and signals, including full values at authored bus pins.
     pub fn snapshot_values(&self) -> Snapshot<CircuitValue> {
         self.snapshot_with(|slots, output| {
             if slots.len() == 1 {

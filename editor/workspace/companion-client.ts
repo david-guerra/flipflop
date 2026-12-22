@@ -3,13 +3,11 @@ import { COMPANION_URL, LEFT_OUT_PATH, WORKSPACE_HEADER, type WorkspaceIdentity,
 
 export class SaveConflict extends Error {}
 
-/** The companion doesn't accept the pairing code. Each restart gives it a new one. */
 export class PairingRefused extends Error {}
 
 export type SavedCircuitBase = SavedCircuitSummary & WorkspaceIdentity;
 export type CompanionClient = Awaited<ReturnType<typeof connectCompanion>>;
 
-/** Pairs with the companion. `onRefused` runs whenever it turns the code down, also later on. */
 export async function connectCompanion(code: string, onRefused: () => void) {
   const updateInstructions = "Download the latest companion from the setup page, restart it, and enter its new pairing code.";
 
@@ -34,7 +32,7 @@ export async function connectCompanion(code: string, onRefused: () => void) {
       }
       throw new Error("Could not reach the companion. Check that it’s running and Firefox allows device access for this site, then try again.");
     }
-    if (path === LEFT_OUT_PATH && response.status === 404) return [] as T; // An older companion can't report these.
+    if (path === LEFT_OUT_PATH && response.status === 404) return [] as T;
     if (!response.ok) {
       if (path === "/workspace" && response.status === 404) throw new Error(updateInstructions);
       const { error, currentRevision } = await response.json() as { error: string; currentRevision?: string };

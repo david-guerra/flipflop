@@ -3,10 +3,8 @@ import { Input } from "@/components/ui/input";
 import { useEditor, useEditorView } from "./editor-context";
 import { useOverlayPosition } from "./use-overlay-position";
 
-/** The longest component ID the engine accepts. */
 const MAX_ID_LENGTH = 32;
 
-/** Edits a component's ID on the canvas, in place of the component's label. */
 export function RenameField() {
   const { model } = useEditorView();
   const renaming = useEditor((state) => (state.interaction.kind === "renaming" ? state.interaction : undefined));
@@ -17,7 +15,6 @@ export function RenameField() {
     const { x, y } = project(renaming.label);
     return { x: x - width / 2, y: y + 3 - height };
   }));
-  // Opening the field, or a rejected ID, selects the text so typing replaces it.
   useLayoutEffect(() => {
     if (!renaming) return;
     input.current?.focus();

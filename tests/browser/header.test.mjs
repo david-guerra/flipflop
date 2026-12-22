@@ -98,7 +98,6 @@ test("Firefox lists the editing shortcuts in a dialog", { timeout: 45_000 }, asy
   await driver.wait(async () => !await dialog.isDisplayed(), 2000, "Esc closes the dialog");
 });
 
-/** Which of the words that narrow windows leave to icons can be read beside the step count and on the Signals button. */
 const headerWords = (driver) => driver.executeScript(`
   return ['button[title="Open signal history"]', "#signals-toggle"].flatMap((selector) =>
     [...document.querySelectorAll(selector + " span")].filter((word) => word.getBoundingClientRect().width > 1).map((word) => word.textContent.trim()));
@@ -166,7 +165,6 @@ test("the title menu supports arrow navigation and opens editing shortcuts with 
   const { driver, find } = await openEditor(t);
   const menu = await find(TITLE_MENU);
   await driver.executeScript("arguments[0].focus()", menu);
-  // Arrow Up reaches the last item. Editing shortcuts sits three above it, before Circuit workspace and Setup.
   const focused = async () => (await driver.switchTo().activeElement()).getAccessibleName();
   await driver.actions().sendKeys(Key.ARROW_UP).perform();
   await driver.wait(async () => await focused() === "Setup", 2000);
@@ -192,7 +190,6 @@ test('large clock counts keep navigation clear at the stacking boundary', { time
   await driver.actions().sendKeys(Key.ENTER).perform();
   for (const width of [390,416,417,440,447,448,480]) {
     await resize(width,740);
-    // Only the rendered step count changes: reaching this count through playback would make this a slow timing test.
     const geometry = await driver.executeScript(`
       const count = [...document.querySelectorAll('[title="Open signal history"]')].find(button=>button.getBoundingClientRect().width>0);
       count.firstChild.textContent = '1000000 ';
@@ -211,8 +208,6 @@ test('large clock counts keep navigation clear at the stacking boundary', { time
 test('title menu actions survive pointer activation without button focus and retain Tab dismissal', { timeout: 45_000 }, async (t) => {
   const { driver, find } = await openEditor(t);
   await openCircuitMenu(driver);
-  // WebKit on macOS need not focus buttons on pointer activation. Reproduce
-  // the resulting null-relatedTarget blur before click without changing app code.
   await driver.executeScript(`
     const action = [...document.querySelectorAll('#circuit-menu button')].find(button => button.textContent.startsWith('Editing shortcuts'));
     action.addEventListener('mousedown', event => {
@@ -230,7 +225,6 @@ test('title menu actions survive pointer activation without button focus and ret
   await openCircuitMenu(driver);
   await driver.actions().sendKeys(Key.TAB).perform();
   assert.equal(await (await driver.switchTo().activeElement()).getAccessibleName(), 'New circuit');
-  // Arrow Up from the title wraps to the menu's last item, Setup, below the workspace actions.
   await driver.actions().keyDown(Key.SHIFT).sendKeys(Key.TAB).keyUp(Key.SHIFT).sendKeys(Key.ARROW_UP).perform();
   await driver.wait(async () => await (await driver.switchTo().activeElement()).getAccessibleName() === 'Setup', 2000);
   await driver.actions().sendKeys(Key.TAB).perform();
@@ -239,7 +233,6 @@ test('title menu actions survive pointer activation without button focus and ret
   assert.equal(await (await find(TITLE_MENU)).getAttribute('aria-expanded'), 'false', 'Tab leaving the menu dismisses it');
 });
 
-/** Whether an element takes no visible room, as text kept for screen readers does. */
 const offScreen = (driver, element) => driver.executeScript(`
   const { width, height } = arguments[0].getBoundingClientRect();
   return width <= 1 && height <= 1;
@@ -255,7 +248,6 @@ test("Firefox titles the circuit by name, marks unsaved changes with a dot and l
   assert.equal(await offScreen(driver, status), true, "without a conflict, the save state takes no room in the header");
   assert.equal((await findAll('header button[aria-label="Save circuit"]')).length, 0);
 
-  // The toolbar: an icon for New, and Reset without a key badge. The shortcuts stay in tooltips.
   const newCircuit = await find('header button[aria-label="New circuit"]');
   assert.equal(await newCircuit.getText(), "", "New is an icon");
   const reset = await find("#reset-simulation");
@@ -265,7 +257,6 @@ test("Firefox titles the circuit by name, marks unsaved changes with a dot and l
   assert.match(await reset.getAttribute("title"), /\(R\)/);
   assert.equal((await findAll("header kbd")).length, 0);
 
-  // An edit adds the dot after the name, and the Save button appears. The name the button reads out stays the same.
   await driver.executeScript("arguments[0].focus()", await find('[data-component="XOR"] .component-handle'));
   await type(Key.ARROW_RIGHT);
   await driver.wait(async () => await title.getText() === "Half adder •", 2000, "the dot marks unsaved changes");
@@ -273,7 +264,6 @@ test("Firefox titles the circuit by name, marks unsaved changes with a dot and l
   assert.equal(await status.getAttribute("textContent"), "Unsaved changes");
   assert.equal(await (await find('header button[aria-label="Save circuit"]')).isDisplayed(), true, "Save shows while there are changes");
 
-  // The menu: the reference's order and hints, then the workspace actions below a divider.
   await openCircuitMenu(driver);
   const items = await findAll("#circuit-menu :is(button, a)");
   assert.deepEqual(await Promise.all(items.map((item) => item.getAccessibleName())),
@@ -287,7 +277,6 @@ test("Firefox titles the circuit by name, marks unsaved changes with a dot and l
   `), ["16", "16", "16", "16", "16", "16", "16", "16"], "each item has a 16 px icon");
   assert.equal((await findAll("#circuit-menu .border-t, #circuit-menu [role=separator]")).length >= 1, true);
 
-  // The signal legend moved from the status line into the shortcuts dialog.
   assert.equal((await findAll('footer [aria-label="Signal legend"]')).length, 0);
   await items[4].click();
   const shortcuts = await find("#shortcuts");
@@ -295,14 +284,12 @@ test("Firefox titles the circuit by name, marks unsaved changes with a dot and l
   assert.match(await shortcuts.getText(), /Signal levels[\s\S]*1 High[\s\S]*0 Low[\s\S]*X Unknown/);
   await type(Key.ESCAPE);
 
-  // Signals is the reference's narrower panel with a segmented Live and History control.
   await showSignals(driver);
   assert.equal((await (await find("#signals")).getRect()).width, 246, "Signals is as wide as the library");
   assert.deepEqual(await Promise.all((await findAll('#signals [role="tab"]')).map((tab) => tab.getText())), ["Live", "History"]);
 });
 
 test("Firefox keeps the status line for screen readers until a simulation fails, then shows the failure", { timeout: 45_000 }, async (t) => {
-  // The engine refuses to set inputs, as a crashed worker would.
   const url = await servePages(t, { editorScript: `
     const postMessageToWorker = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function(request, ...args) {

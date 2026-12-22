@@ -6,7 +6,6 @@ let initialized = false;
 
 function initialize() {
   if (!initialized) {
-    // Both browser entry points use inline bytes, including in the MCP sandbox.
     const encoded = wasmUrl.slice(wasmUrl.indexOf(",") + 1);
     const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
     initSync({ module: bytes });

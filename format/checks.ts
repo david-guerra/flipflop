@@ -11,7 +11,6 @@ const netlistShape = z.object({
   ])),
   wires: z.array(z.object({ from: endpointShape, to: endpointShape })),
 });
-// Keep the original netlist for Rust's strict parsing and validation. This check is for safe indexing.
 const hasNetlistShape = (value: unknown) => netlistShape.safeParse(value).success;
 export const circuitContents = z.object({
   netlist: z.custom<AuthoringCircuit>(hasNetlistShape),

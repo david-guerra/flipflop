@@ -20,25 +20,20 @@ export function WorkspaceDialog({ children }: { children(actions: {
   const dialog = useRef<HTMLDialogElement>(null);
   const newDialog = useRef<HTMLDialogElement>(null);
   const discardDialog = useRef<HTMLDialogElement>(null);
-  /** The draft the discard question is about, and whether its saved circuit is still there. */
   const [discarding, setDiscarding] = useState<{ key: DraftKey; saved: boolean }>();
   const nameField = useRef<HTMLInputElement>(null);
   const pairingField = useRef<HTMLInputElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
-  /** What the dialog was opened for, which closes it once that is done. Focus starts in the field it needs. */
   const [purpose, setPurpose] = useState<"save" | "connect">();
   const [copying, setCopying] = useState(false);
   const [copyName, setCopyName] = useState("");
   const [pairingCode, setPairingCode] = useState("");
-  /** The saved circuits, which show whether a conflict's circuit still exists. */
   const [circuits, setCircuits] = useState<SavedCircuitSummary[]>([]);
   const [openingLatest, setOpeningLatest] = useState(false);
   const [switchTarget, setSwitchTarget] = useState<CompanionClient>();
   const [busy, setBusy] = useState(false);
   const performing = useRef(false);
-  /** The outcome to show. `pairing` marks a refused code, which the dialog asks for again. */
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string; pairing?: boolean }>();
-  /** Set when the dialog closes itself, until focus is back in the drawing. */
   const finished = useRef(false);
   useEffect(() => {
     if (feedback?.kind !== "success") return;
@@ -84,13 +79,11 @@ export function WorkspaceDialog({ children }: { children(actions: {
     }
   }
 
-  // Focus goes to what is needed next: the pairing code, then a name, then Save itself.
   useLayoutEffect(() => {
     if (workspace.pending || !(purpose || feedback?.pairing)) return;
     (pairingField.current ?? nameField.current ?? saveButton.current)?.focus();
   }, [purpose, workspace.pending, busy, companion, feedback]);
 
-  // The Save or Connect button that had focus goes away once it has done its work, and the title menu has done its part.
   useLayoutEffect(() => {
     if (busy || !finished.current) return;
     finished.current = false;
@@ -125,7 +118,6 @@ export function WorkspaceDialog({ children }: { children(actions: {
     setCompanion(client);
     setPairingCode("");
     setSwitchTarget(undefined);
-    // A draft that came back after a reload brought its definitions along, which may have changed since.
     if (!switchingWorkspaces && (!conflict || conflict.workspaceId === client.workspaceId)) {
       await model.refreshSubcircuits(client.resolveSubcircuits, (conflict ?? saved)?.id);
     }
@@ -137,7 +129,6 @@ export function WorkspaceDialog({ children }: { children(actions: {
     finished.current = true;
   }
 
-  /** Goes back to asking for a pairing code. The drafts stay tied to their workspace. */
   function disconnect() {
     setCompanion(undefined);
     setCircuits([]);
@@ -244,7 +235,6 @@ export function WorkspaceDialog({ children }: { children(actions: {
       const draft = key === workspace.activeKey ? active : inactiveDrafts.get(key)?.draft;
       let saved = draft !== undefined && hasSavedRevision(draft);
       if (saved && companion) {
-        // Only a list loaded now shows that the saved circuit was deleted. The open draft goes back to it, so it needs one.
         const available = await companion.list().catch((error: unknown) => {
           if (key === workspace.activeKey) throw error;
         });
@@ -266,7 +256,6 @@ export function WorkspaceDialog({ children }: { children(actions: {
     }, open ? "Discarding draft…" : undefined);
   }
 
-  /** Shown in the dialog beside the field it is about. */
   const report = feedback && (
     <p id={feedback.kind === "error" ? "workspace-error" : "workspace-status"} role={feedback.kind === "error" ? "alert" : "status"}
       className={feedback.kind === "error" ? "report-error break-words" : "break-words"}>
@@ -317,7 +306,6 @@ export function WorkspaceDialog({ children }: { children(actions: {
           <Button variant="outline" onClick={discard}>Discard draft</Button>
         </div>
       </dialog>
-      {/* A problem stays below the header until it is dismissed. A success passes over the canvas. Neither blocks a control. */}
       {feedback?.kind === "error" && !dialog.current?.open && (
         <div className="flex min-h-9 items-center gap-3 border-b bg-chrome px-4 py-1 text-xs">
           <p role="alert" className="report-error min-w-0 flex-1 [overflow-wrap:anywhere]">{feedback.message}</p>
@@ -335,7 +323,6 @@ export function WorkspaceDialog({ children }: { children(actions: {
         onCancel={(event) => { if (busy) event.preventDefault(); }}
         onClose={() => {
           setPurpose(undefined);
-          // A problem the dialog showed was read there. A success may still show below the canvas.
           setFeedback((current) => current?.kind === "error" ? undefined : current);
         }}
         className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-lg border bg-background p-5 text-foreground shadow-float backdrop:bg-black/40 [&_button]:max-sm:min-h-11"

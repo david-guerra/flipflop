@@ -363,11 +363,9 @@ test("Firefox shows a pin's or wire's name, direction, width and live value on h
   await driver.actions().move(onWire).perform();
   await shows("clock.out → Y.in · 1 bit · 1");
 
-  // Keyboard focus shows the same tip.
   await driver.executeScript("arguments[0].focus()", await find(pin("Y", "in")));
   await shows("Y.in · input · 1 bit · 1");
 
-  // The tip hides while a wire is being drawn.
   const free = await pinCenter("Free", "in");
   await driver.actions().move(free).press().move({ x: free.x - 60, y: free.y + 50, duration: 100 }).perform();
   await driver.wait(async () => !await tip.isDisplayed(), 2000, "drawing a wire hides the tip");
@@ -385,7 +383,6 @@ test("Firefox keeps a stepped or playing flip-flop running when a move is undone
   await place("OUTPUT", "Q", 650, 165);
   await click('[data-component="memory"] .component-handle');
   await click('#selection-actions select option[value="0"]');
-  // Each wire starts from a different output, so none picks up the wire just drawn.
   await drawWire("clock", "memory", "clk");
   await click(pin("memory", "q"));
   await click(pin("Q", "in"));

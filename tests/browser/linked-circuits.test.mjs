@@ -184,7 +184,6 @@ test("Firefox builds, refreshes, and reuses a linked 4-bit adder through MCP", {
   await driver.navigate().refresh();
   await connect();
   await click("#workspace-close");
-  // The adder is built from the library, so it is open beside the canvas before the first part goes down.
   await openLibraryBeside(driver);
   for (const bit of [0, 1, 2, 3]) {
     const y = 110 + bit * 150;
@@ -368,7 +367,6 @@ test("Firefox builds, refreshes, and reuses a linked 4-bit adder through MCP", {
   await driver.wait(async () => await outputBits() === "00001", 5000, "refresh restores the original sum");
 
   if (process.env.MEASURE_WIRE_TARGETS) {
-    // Every input pin on the finished adder is occupied. Add an unwired output as a probe target.
     await place("OUTPUT", "probe", 990, 395);
     const source = pin("adder3", "carry_out");
     const target = pin("probe", "in");
@@ -394,7 +392,6 @@ test("Firefox builds, refreshes, and reuses a linked 4-bit adder through MCP", {
     }
     const browserVersion = (await driver.getCapabilities()).get("browserVersion");
     t.diagnostic(`Firefox ${browserVersion}, wire target times in ms: ${samples.map((sample) => sample.toFixed(1)).join(", ")}`);
-    // Undo the probe, so the reload below starts from a clean editor and not from this draft.
     await undo.click();
     await driver.wait(async () => (await findAll('[data-component="probe"]')).length === 0, 5000);
   }
@@ -463,7 +460,6 @@ test("Firefox builds, refreshes, and reuses a linked 4-bit adder through MCP", {
     assert.doesNotMatch(detailText, /clock or flip-flop/, "a recursion blocker does not claim sequential components");
   }
   await reopen(saved.id);
-  // Open the picker on empty canvas beside the outputs. The carry chain's right-angled detours run below the adders.
   await driver.actions().move(await point(900, 200)).doubleClick().perform();
   await driver.wait(until.elementLocated(By.css(`#component-picker [data-place="${fullAdder.id}"]`)), 5000);
   assert.equal((await findAll(`#component-picker [data-place="${nested.id}"]`)).length, 0);
@@ -607,7 +603,6 @@ test("Firefox builds a bus ALU and tests its placement through MCP", { timeout: 
   const { code, client, driver, find, click, place, placeSaved, wire, value, setValue, save, reopen, connect } =
     await openSharedEditor(t, undefined, { largeSheet: true });
   const { full, adder } = await saveAdderForAlu(code);
-  // Make room for the result port at x = 1165 without changing the circuit scale.
   await click('[aria-label="Close library"]');
   await place("BUS_INPUT", "A", 85, 110);
   await place("BUS_INPUT", "B", 85, 315);
@@ -624,7 +619,6 @@ test("Firefox builds a bus ALU and tests its placement through MCP", { timeout: 
   await wire("Select", "out", "add_mode", "in");
   await wire("zero", "out", "adder", "Cin");
   await wire("join", "out", "Result", "in");
-  // Place every gate before wiring them: right-angled routes run along pin rows, where a later placement would land on a wire.
   for (const bit of [0, 1, 2, 3]) {
     const y = 110 + bit * 130;
     await place("AND", `and${bit}`, 430, [110, 415, 505, 595][bit]);
@@ -693,11 +687,6 @@ test("Firefox builds a bus ALU and tests its placement through MCP", { timeout: 
   assert.equal(await (await find(pin("alu", "Result"))).getAttribute("data-width"), "4");
 });
 
-/** Moves between placements and drafts of the 4-bit CPU example and reads the view of each circuit. */
-/**
- * The bar under an opened subcircuit's header counts the saved placements that use it and says that a save reaches
- * every use, even for one placement, whose parent may be used several times. Its tooltip names the parent circuits.
- */
 async function expectPlacements(find, count, parents) {
   const placements = await find('#subcircuit-navigation [role="status"]');
   const text = await placements.getText();
@@ -920,7 +909,6 @@ test("Firefox navigates nested placements and returns to each draft's own view",
   assert.equal(await (await find("#subcircuit-back")).getAttribute("aria-label"), "Back to Untitled circuit");
   await expectPlacements(find, 1, /Used in 4-bit CPU \(1\)/);
 
-  // Pan the subcircuit away from its fitted view, then edit it.
   const fittedProgram = await viewOf("One");
   await pan(-140, -90);
   const programView = await viewOf("One");
@@ -935,7 +923,6 @@ test("Firefox navigates nested placements and returns to each draft's own view",
   await expectView("MyProgram", untitledView, "Back returns to the zoomed region of the untitled parent");
   assert.equal(await value("MyClock"), "1");
 
-  // Another placement of the same saved circuit opens its draft at the view it was left with.
   await reopen(cpu.id);
   await openPlacement("Program", "CPU Program");
   await expectView("One", programView, "the CPU's placement reuses the CPU Program view");
@@ -944,7 +931,6 @@ test("Firefox navigates nested placements and returns to each draft's own view",
   assert.equal(await (await find('[data-component="Zero"]')).getAttribute("transform"), originalZero);
   await backTo("Program");
 
-  // Each level of a nested path keeps its own view.
   await zoomToward("ALU");
   await select("ALU");
   const cpuView = await viewOf("ALU");
@@ -961,7 +947,6 @@ test("Firefox navigates nested placements and returns to each draft's own view",
   await backTo("ALU");
   await expectView("ALU", cpuView, "Back restores the 4-bit CPU view");
 
-  // The library opens each draft as it was left.
   await openSelected("4-bit ALU");
   await reopen(program.id);
   assert.equal(await driver.executeScript('return document.querySelector("#subcircuit-back")'), null);
@@ -969,7 +954,6 @@ test("Firefox navigates nested placements and returns to each draft's own view",
   await openListedDraft(driver, "Untitled circuit");
   assert.equal(await (await find('[data-component="MyProgram"]')).isDisplayed(), true);
   await expectView("MyProgram", untitledView, "the library reopens the untitled draft at its view");
-  // The zoomed view leaves MyClock off screen, where the canvas skips painting its value.
   await click('[aria-label="Fit circuit"]');
   assert.equal(await value("MyClock"), "0", "reopening the draft from the library starts a fresh run");
   await reopen(cpu.id);
@@ -1012,7 +996,6 @@ test("Firefox jumps from One of eight to the paused Crossroads through the selec
   await openPlacement("When", "One of eight");
   assert.equal(await placeOf(find, "Number"), changedDecoder);
 
-  // Two direct placements even though Crossroads indirectly uses four copies.
   await expectPlacements(find, 2, /Lights \(1\).*Street \(1\)/);
   await click("#subcircuit-navigation button");
   const uses = await (await find("dialog[open]")).getText();
@@ -1072,7 +1055,6 @@ async function nameNewCircuit(driver, name) {
   await field.sendKeys(name, Key.ENTER);
 }
 
-/** The circuit's netlist with one placement using another saved circuit, and everything else as it was. */
 const relinked = ({ netlist }, id, circuitId) =>
   ({ ...netlist, components: netlist.components.map((part) => part.id === id ? { ...part, circuitId } : part) });
 
@@ -1169,7 +1151,6 @@ test("Firefox creates a reusable circuit from the whole half adder and undoes th
   assert.deepEqual(await readCircuit("Reusable"), child);
 });
 
-/** Names the circuit in a dialog that refuses the name, and returns the reason. The dialog stays open. */
 async function refusedName(driver, name) {
   await nameNewCircuit(driver, name);
   return (await driver.wait(until.elementLocated(By.css('dialog[open] [role="alert"]')), 5000, `${name} is refused`)).getText();
@@ -1294,7 +1275,6 @@ test("Firefox changes only the followed one of two placements in a nested parent
     [wire("x", "out", "P", "leafIn"), wire("P", "leafOut", "y", "in"), wire("x", "out", "Q", "leafIn"), wire("Q", "leafOut", "z", "in")]);
   const top = nested([{ id: "s", type: "INPUT" }, { id: "M", type: "SUBCIRCUIT", circuitId: middle.id }, { id: "First", type: "OUTPUT" }, { id: "Second", type: "OUTPUT" }],
     [wire("s", "out", "M", "x"), wire("M", "y", "First", "in"), wire("M", "z", "Second", "in")]);
-  // A second download gets a name like this one, which a new circuit can't have.
   const editor = await openSharedEditor(t, await writeDenseWorkspace(t, { "leaf (1)": leaf, middle, top }), { library: false });
   const { driver, find, click, type, value, disconnect, reopen, readCircuit, workspace } = editor;
   const { openPlacement, backTo } = circuitNavigation(editor);
@@ -1305,7 +1285,6 @@ test("Firefox changes only the followed one of two placements in a nested parent
   await openPlacement("M", "middle");
   await expectPlacements(find, 1, /top \(1\)/);
   await openPlacement("P", "leaf (1)");
-  // Without a driver the output reads X, which tells the changed copy from the original.
   await disconnect("leafOut", "in");
   await makeIndependent(driver);
   await type(Key.ENTER);

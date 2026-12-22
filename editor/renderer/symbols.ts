@@ -5,28 +5,18 @@ import { svg } from "../shapes/svg";
 import { labelOffset } from "../model/layout";
 import { SUBCIRCUIT_WIDTH, type PinDescriptor } from "../model/subcircuit-pins";
 
-/**
- * The editor's component symbols. Each is drawn around the pins the model places: inputs at x 0, outputs at x 108
- * (204 for a subcircuit), and rows 18 apart. Bodies sit in the middle with short leads out to the pins, so saved
- * positions and the MCP viewer's pin geometry stay as they were.
- */
 export interface DrawnSymbol {
   group: SVGGElement;
-  /** The 0, 1, or X label, for components that show their value. */
   value?: SVGTextElement;
-  /** The element whose `data-level` lets a box or circle fill with its value, such as an output showing 1. */
   face?: SVGGElement;
-  /** The bottom of the drag handle, below the body. */
   bottom: number;
 }
 
 const CENTER = PORT_OUT / 2;
-/** The bottom of a one-row component's drag handle. The footprint ends here too. */
 const PRIMITIVE_BOTTOM = 45;
 
 type Gate = Exclude<Component["type"], "INPUT" | "OUTPUT" | "CLOCK" | "DFF">;
 
-/** Each gate's outline, its inverting bubble, where its input leads meet the body, and where its type sits inside. */
 const GATES: Record<Gate, { body: string; extra?: string; bubble?: number; leadEnd: number; outStart: number; label: number }> = {
   AND: { body: "M 24,-19 H 61 A 23,19 0 0 1 61,19 H 24 Z", leadEnd: 24, outStart: 84, label: 51 },
   NAND: { body: "M 24,-19 H 52 A 21,19 0 0 1 52,19 H 24 Z", bubble: 77.5, leadEnd: 24, outStart: 82, label: 46 },
@@ -45,7 +35,6 @@ function start(kind: string) {
   return group;
 }
 
-/** A box or pill holding a value, for inputs, outputs, clocks and zero. */
 function face(shape: SVGElement, value: SVGTextElement) {
   const group = svg("g", { class: "io" });
   group.append(shape, value);
@@ -61,7 +50,6 @@ function drawGate(type: Gate, pins: PinDescriptor[]): DrawnSymbol {
   for (const { id, direction, offset: { y } } of pins) {
     group.append(direction === "input" ? lead(0, gate.leadEnd, y, "", id) : lead(gate.outStart, PORT_OUT, y, "", id));
   }
-  // Labels read type, then ID, then value, as screen readers and the tests met them before.
   const value = svg("text", { class: "node-value value-tag", x: 98, y: -5, "text-anchor": "middle" });
   group.append(svg("text", { class: "kind-label", x: gate.label, y: 3.5, "text-anchor": "middle" }, type), idLabel(type), value);
   return { group, value, bottom: PRIMITIVE_BOTTOM };
@@ -82,7 +70,6 @@ function drawFlipFlop(): DrawnSymbol {
   return { group, value, bottom: PRIMITIVE_BOTTOM };
 }
 
-/** An input or clock box with its lead out to the right, or an output pill with its lead in from the left. */
 function drawTerminal(type: "INPUT" | "OUTPUT" | "CLOCK", width = 1): DrawnSymbol {
   const bus = width > 1;
   const [left, size] = bus ? [12, 84] : [28, 52];
@@ -108,16 +95,11 @@ function drawZero(): DrawnSymbol {
   return { group, value, face: terminal, bottom: 15 };
 }
 
-/**
- * A split fans its bus out along a heavy trunk into numbered one-bit taps. A join gathers them the other way. Without
- * a box, they read as fixed wiring rather than logic.
- */
 function drawBusTap(part: BusComponent, pins: PinDescriptor[]): DrawnSymbol {
   const split = part.type === "SPLIT";
   const group = start("tap");
   const rows = pins.filter(({ id }) => id.startsWith("bit")).map(({ id, offset: { y } }) => ({ bit: id.slice(3), y }));
   const last = Math.max(0, ...rows.map(({ y }) => y));
-  // Draw the split, then mirror the x positions for a join.
   const x = (value: number) => (split ? value : PORT_OUT - value);
   const trunk = 44;
   group.append(idLabel(part.type));
@@ -157,7 +139,6 @@ function drawSubcircuit(part: SubcircuitPlacement, definition: CircuitDefinition
   return { group, bottom: last + 15 };
 }
 
-/** Draws a component's symbol at the origin, without its pins, handle or switch. */
 export function drawSymbol(part: AuthoringComponent, definition: CircuitDefinition | undefined, pins: PinDescriptor[]): DrawnSymbol {
   if (part.type === "SUBCIRCUIT") return drawSubcircuit(part, definition, pins);
   if (part.type === "LOW") return drawZero();

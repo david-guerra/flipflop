@@ -6,52 +6,35 @@ import type { EdgeSample } from "./signal-history";
 import { signalValue, type SignalRef } from "./signals";
 import { definitionOf, type Definitions } from "./subcircuit-pins";
 
-/** One step of an explanation: what a part reads, such as "and: 0 AND 1 = 0", and why that settles the value. */
 export interface Reason {
   subject: string;
   text: string;
 }
 
-/**
- * Why a signal has its value: the readings that settle it, from the signal back to live inputs, stored values, and
- * unconnected pins, and the parts of the drawn circuit they pass through.
- */
 export interface Explanation {
   reasons: readonly Reason[];
-  /** Whether the trace found more readings than it lists. */
   truncated: boolean;
-  /** Components on the canvas whose value settles the signal. */
   components: ReadonlySet<string>;
-  /** Wires on the canvas, by the input pin each one drives. */
   wires: ReadonlySet<string>;
-  /** Unconnected input pins on the canvas whose X reaches the signal. */
   openPins: ReadonlySet<string>;
 }
 
-/** Limit intermediate calculations on large circuits, but always name the sources, including open pins. */
 const REASON_LIMIT = 20;
 
 type Bit = "0" | "1" | "X";
 
-/** One sheet of the circuit: the drawn circuit, or a linked placement's saved circuit, with its values. */
 interface Sheet {
-  /** Prefixes names inside a placement, such as "adder / ". Empty for the drawn circuit. */
   label: string;
   parts: ReadonlyMap<string, AuthoringComponent>;
-  /** The output pin driving each connected input pin, by the input pin's key. */
   drivers: ReadonlyMap<string, PinRef>;
-  /** The value on an output pin, or an OUTPUT's value, as bits from the highest down, such as "0101". */
   read(pin: PinRef): string;
-  /** The value wired into an input pin, or X at every bit when nothing drives it. */
   input(component: string, pin: string, width: number): string;
-  /** The placement this sheet sits inside, in its parent sheet. */
   outer?: { sheet: Sheet; placement: string };
   child(placement: AuthoringComponent): Sheet | undefined;
 }
 
 const invert = (bit: Bit): Bit => (bit === "0" ? "1" : bit === "1" ? "0" : "X");
 
-/** A gate's output from its inputs, by the engine's three-state rules. */
 function gate(type: string, a: Bit, b: Bit): Bit {
   if (type === "NOT") return invert(a);
   if (type === "XOR") return a === "X" || b === "X" ? "X" : a === b ? "0" : "1";
@@ -62,7 +45,6 @@ function gate(type: string, a: Bit, b: Bit): Bit {
 
 const widthOf = (part: AuthoringComponent) => ("width" in part ? part.width : 1);
 const unknown = (width: number) => "X".repeat(width);
-/** Bit `bit` of a value, numbered from 0 on the right. */
 const bitOf = (value: string, bit: number) => (value[value.length - 1 - bit] ?? "X") as Bit;
 
 function sheetOf(
@@ -76,7 +58,6 @@ function sheetOf(
     const from = drivers.get(pinKey({ component, pin }));
     return from ? sheet.read(from) : unknown(width);
   };
-  /** Settles a linked placement's value from its inputs. Saved circuits used as placements have no stored state. */
   function evaluate({ component, pin }: PinRef): string {
     const part = parts.get(component);
     if (!part) return "X";
@@ -100,7 +81,6 @@ function sheetOf(
       const key = pinKey(pin);
       let value = values.get(key);
       if (value === undefined) {
-        // A placeholder breaks any loop the engine would have refused.
         values.set(key, "X");
         value = evaluate(pin);
         values.set(key, value);
@@ -123,11 +103,6 @@ function sheetOf(
 
 const pinList = (pins: readonly string[]) => (pins.length > 1 ? "Either input" : `Input ${pins[0]}`);
 
-/**
- * Traces why a signal settles where it does. Each gate follows the inputs that decide its output: the input holding
- * an AND low, the unknown inputs behind an X, or every input when all of them count. The trace stops at live inputs,
- * clocks, and flip-flops, and reaches through linked placements into their saved circuits and back out of them.
- */
 export function explainSignal({ draft, definitions, levels, history }: EditorState, signal: SignalRef): Explanation | undefined {
   const top = sheetOf(draft.netlist, definitions, "", undefined, (pin) => String(signalValue(draft, definitions, levels, pin) ?? "X"));
   if (!top.parts.has(signal.component)) return;
@@ -148,7 +123,6 @@ export function explainSignal({ draft, definitions, levels, history }: EditorSta
     else truncated = true;
   }
 
-  /** Follows the wire into an input pin back to its source, or reports the pin as unconnected. */
   function follow(sheet: Sheet, component: string, pin: string, bit?: number) {
     const key = pinKey({ component, pin });
     const from = sheet.drivers.get(key);
@@ -174,7 +148,6 @@ export function explainSignal({ draft, definitions, levels, history }: EditorSta
     const name = `${sheet.label}${several ? pinKey(pin) : part.id}${bit !== undefined && value.length > 1 ? ` bit ${bit}` : ""}`;
     switch (part.type) {
       case "INPUT":
-        // A saved circuit's input takes the value wired to the placement's pin in the parent.
         if (sheet.outer) return follow(sheet.outer.sheet, sheet.outer.placement, part.id, bit);
         return say(`${name} = ${shown}`, shown.includes("X") ? "The live input is unknown." : "Live input value.");
       case "CLOCK": return say(`${name} = ${shown}`, `Clock level after step ${steps}.`);
@@ -216,7 +189,6 @@ export function explainSignal({ draft, definitions, levels, history }: EditorSta
   return { reasons, truncated, components, wires, openPins };
 }
 
-/** What a flip-flop's stored value says about the rising edge that last changed Q. */
 export function storedValue(sample: EdgeSample | undefined, d: string): string {
   if (!sample) return `Q still holds its initial value. D is ${d} now.`;
   const when = sample.kind === "clock" ? `at step ${sample.step}` : "on an input change";
@@ -226,10 +198,6 @@ export function storedValue(sample: EdgeSample | undefined, d: string): string {
 
 let cached: { state: Pick<EditorState, "draft" | "definitions" | "levels" | "history" | "explaining">; result: Explanation | undefined } | undefined;
 
-/**
- * The explanation for the signal the user asked about, while they keep it open. It is worked out once per change of
- * the circuit, its values, or the signal, so the canvas and the Signals panel share one.
- */
 export function explanationOf(state: EditorState): Explanation | undefined {
   const { draft, definitions, levels, history, explaining } = state;
   if (!explaining || state.simulationProblem || state.simulationError) {

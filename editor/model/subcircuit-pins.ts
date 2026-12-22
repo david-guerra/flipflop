@@ -18,7 +18,6 @@ export interface PinDescriptor {
   unavailable?: true;
 }
 
-/** Visible pins in drawing order, with directions from the component or its saved definition. */
 export function pinsFor(part: AuthoringComponent, definition?: CircuitDefinition, wires?: readonly AuthoringWire[]): PinDescriptor[] {
   if (part.type !== "SUBCIRCUIT") {
     const input = (id: string, width: number, y = 0): PinDescriptor => ({ id, direction: "input", width, offset: { x: 0, y } });
@@ -44,7 +43,6 @@ export function pinsFor(part: AuthoringComponent, definition?: CircuitDefinition
       const width = "width" in child ? child.width : 1;
       if (width === 1 || validBusWidth(width)) column.set(child.id, width);
     }
-    // Keep a labeled endpoint for each stale wire, even when the definition is missing entirely.
     for (const wire of wires ?? []) {
       const { component, pin } = side === 0 ? wire.to : wire.from;
       if (component === part.id && !column.has(pin)) column.set(pin, undefined);

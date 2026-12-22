@@ -11,7 +11,6 @@ import {
   zoomPercent, pinTargets, PIN_TARGET_REACH,
 } from "./helpers.mjs";
 
-/** The built-in parts the bar above the dock offers for a released wire. */
 const attachChoices = async (findAll) =>
   Promise.all((await findAll("#context-bar [data-attach]")).map((button) => button.getAttribute("data-attach")));
 
@@ -53,7 +52,6 @@ test("wiring from a pin previews the connection and keeps the circuit intact whe
   assert.match(await hint.getText(), /multiple drivers for xor\.a/);
   assert.ok(distance(await centerOf(hint), xorA) < 120, "the error appears beside the pin");
 
-  // A wire released on empty canvas waits there for a part to end it, and connects nothing until one is chosen.
   const empty = await point(520, 420);
   await driver.actions().move(bOut).press().move(empty).release().perform();
   const bar = await find("#context-bar");
@@ -91,7 +89,6 @@ test("Firefox builds, corrects, and simulates a half adder on the canvas", { tim
     await click(pin(target, input));
   }
 
-  // The layout fits a narrow test window, since Firefox may not honor the requested size.
   await place("INPUT", "", 110, 165);
   await place("INPUT", "", 110, 330);
   await place("XOR", "xor", 340, 165);
@@ -149,7 +146,6 @@ test("Firefox builds, corrects, and simulates a half adder on the canvas", { tim
   await driver.findElement(By.linkText("Open blank editor"));
 });
 
-/** Two inputs drive an XOR that drives Sum. Probe and Echo wait unconnected. */
 async function buildXorSheet({ place, drawWire }) {
   await place("INPUT", "", 120, 165);
   await place("INPUT", "", 120, 330);
@@ -199,7 +195,6 @@ test("Firefox branches from a wire, joins a wire's signal, and still selects a w
   await eventually(async () => await bar.getAttribute("data-content") === "attaching", "a branch released on empty canvas waits for a part");
   await driver.actions().sendKeys(Key.ESCAPE).perform();
 
-  // A wire drawn back from an input pin joins a signal when it is released on that signal's wire.
   const echo = await pinCenter("Echo", "in");
   const onSum = await alongWire(driver, wireElement("Sum", "in"));
   assert.equal(onSum.hits, true, "the release lands on the wire to Sum");
@@ -208,7 +203,6 @@ test("Firefox branches from a wire, joins a wire's signal, and still selects a w
   assert.equal(await wireLabel(driver, find, "Echo", "in"), "xor.out → Echo.in");
   assert.equal(await wireLabel(driver, find, "Sum", "in"), "xor.out → Sum.in", "the wire it joined stays");
 
-  // Branch from the keyboard starts at the wire's source pin, and Enter on another pin connects it.
   const again = await alongWire(driver, wireElement("xor", "a"));
   await driver.actions().move(again).click().perform();
   await driver.executeScript("arguments[0].focus()", await find('#selection-actions [data-action="branch"]'));
@@ -233,7 +227,6 @@ test("Firefox reconnects either end of a wire and keeps a wire whose new end is 
   const drag = async (from, to) => driver.actions().move(from).press().move({ x: from.x + 30, y: from.y + 50, duration: 100 })
     .move(to).release().perform();
 
-  // A press on a driven input pin picks up that wire's end.
   const xorA = await pinCenter("xor", "a");
   await driver.actions().move(xorA).press().move({ x: xorA.x - 40, y: xorA.y + 80, duration: 100 }).perform();
   assert.equal(await (await find(wireElement("xor", "a"))).getAttribute("data-replaced"), "", "the picked-up wire shows faintly");
@@ -248,7 +241,6 @@ test("Firefox reconnects either end of a wire and keeps a wire whose new end is 
   await eventually(async () => await connected("xor", "a") && !await connected("Probe", "in"), "one undo puts the end back");
   assert.equal(await (await find(wireElement("xor", "a"))).getAttribute("data-replaced"), null);
 
-  // The selected wire's output end moves to another output.
   const onSum = await alongWire(driver, wireElement("Sum", "in"));
   await driver.actions().move(onSum).click().perform();
   assert.equal(await (await find(wireElement("Sum", "in"))).getAttribute("aria-pressed"), "true");
@@ -264,7 +256,6 @@ test("Firefox reconnects either end of a wire and keeps a wire whose new end is 
   const redo = await find('button[title^="Redo"]');
   assert.equal(await redo.isEnabled(), true);
 
-  // A rejected pin, or empty canvas, keeps the picked-up wire as it was, without recording an edit.
   await drag(await pinCenter("Sum", "in"), await pinCenter("xor", "b"));
   await eventually(async () => /multiple drivers for xor\.b/.test(await hint()), "the reason shows");
   assert.equal(await wireLabel(driver, find, "Sum", "in"), "xor.out → Sum.in", "a rejected reconnection keeps the wire");
@@ -318,7 +309,6 @@ test("Firefox ends a released wire on a part that takes the wire's width, as one
   await eventually(async () => await parts() === 2, "one undo removes the Split");
   assert.equal((await findAll("[data-wire-to]")).length, 0, "and its wire");
 
-  // A press on the canvas puts the waiting wire away.
   await release("Data", "out", spot);
   await driver.actions().move(await point(330, 470)).click().perform();
   await eventually(async () => await bar.getAttribute("data-content") !== "attaching", "a press on the canvas cancels the wire");
@@ -336,7 +326,6 @@ test("Firefox ends a released wire on a part that takes the wire's width, as one
   await live.sendKeys("10x1", Key.ENTER);
   await eventually(async () => await value("OUT1") === "10X1", "the new Output shows the bus value");
 
-  // A wire drawn back from a bus input offers an Input or a Join.
   const before = await point(380, 470);
   assert.equal(await emptyAt(driver, before), true);
   await release("Shown", "in", before);
@@ -400,7 +389,6 @@ test("Firefox ends a released wire on a chosen pin of a saved circuit from a pai
   await click('[data-component="A"] .switch-track');
   await eventually(async () => await (await find(wireElement(placement, "b"))).getAttribute("data-level") === "1", "A drives pin b");
 
-  // The saved file keeps connections and positions only, with no wire geometry.
   await showWorkspace(driver);
   await (await driver.wait(until.elementLocated(By.id("circuit-name")), 5000)).sendKeys("Attached");
   await click("#workspace-save");
@@ -423,7 +411,6 @@ test("Firefox fans a signal out when two wires are drawn from the same output in
   await place("OUTPUT", "X", 420, 165);
   await place("OUTPUT", "Y", 420, 330);
   await drawWire("A", "X", "in");
-  // The wire just drawn is selected, and A.out is its source pin.
   assert.equal(await (await find(wireElement("X", "in"))).getAttribute("aria-pressed"), "true", "the wire just drawn is selected");
   await drawWire("A", "Y", "in");
   await driver.wait(async () => (await findAll(wireElement("Y", "in"))).length === 1, 3000, "the second wire from A reaches Y");
@@ -450,7 +437,6 @@ for (const connection of ["click", "reverse", "drag", "keyboard"]) {
     else if (connection === "keyboard") {
       await driver.executeScript("arguments[0].focus()", await find(pin("A", "out")));
       await type(Key.ENTER);
-      // Tab reaches OUT1's body, then its input pin in the canvas's DOM order.
       await type(Key.TAB, Key.TAB);
       assert.equal(await (await driver.switchTo().activeElement()).getAttribute("data-pin"), "in", "Tab reaches OUT1's body, then its input pin");
       await type(Key.ENTER);
@@ -492,7 +478,6 @@ test("Firefox resolves a press between two close pins to the nearer one at any z
   for (const zoomOuts of [0, 2]) {
     for (let step = 0; step < zoomOuts; step++) await (await find('[aria-label="Zoom out"]')).click();
     const zoom = await zoomPercent(find);
-    // Both XOR inputs carry a wire, so a press on either picks that wire's end up.
     assert.equal(await pressBetween(0.35), "XOR.a", `at ${zoom}%, a press nearer XOR.a picks up its wire`);
     assert.equal(await pressBetween(0.65), "XOR.b", `at ${zoom}%, a press nearer XOR.b picks up its wire`);
   }
@@ -504,7 +489,6 @@ test("Firefox selects a wire clicked beside a pin, and still starts a wire from 
   assert.equal(await zoomPercent(find), 82);
   const { dotCenter, pressedPin, click, cancel } = pinTargets(driver);
 
-  // The wire from B meets XOR.b from the left. A click on it 9 px from the pin is a click on the wire.
   const b = await dotCenter("XOR", "b");
   const onWire = { x: Math.round(b.x - PIN_TARGET_REACH), y: Math.round(b.y) };
   assert.equal(await driver.executeScript(`
@@ -517,7 +501,6 @@ test("Firefox selects a wire clicked beside a pin, and still starts a wire from 
   assert.equal((await findAll(".editor-pin[data-anchor]")).length, 0);
   await driver.actions().sendKeys(Key.ESCAPE).perform();
 
-  // Above A's output is empty canvas, so a press there 9 px from the pin still starts a wire from it.
   const a = await dotCenter("A", "out");
   await click({ x: a.x, y: a.y - PIN_TARGET_REACH });
   assert.equal(await pressedPin(), "A.out", "empty canvas 9 px from the pin starts a wire from it");

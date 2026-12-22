@@ -1,25 +1,17 @@
-/** A part someone can place from the dock or the library. INPUT and OUTPUT take their width while being placed. */
 export type PartKind = "INPUT" | "OUTPUT" | "AND" | "OR" | "XOR" | "NOT" | "NAND" | "NOR" | "SPLIT" | "JOIN" | "LOW"
   | "CLOCK" | "DFF";
 
 export interface Part {
   kind: PartKind;
   label: string;
-  /** Other words people search for, such as "bus" for an input or output. */
   aliases: string;
-  /** What the part does, for parts whose symbol does not say. */
   hint?: string;
-  /** A 24-unit stroke drawing of the symbol. */
   icon: string;
 }
 
 const part = (kind: PartKind, label: string, icon: string, aliases = "", hint?: string): Part =>
   ({ kind, label, icon, aliases, hint });
 
-/**
- * One inventory for the dock and the library. Each part appears once. Buses are inputs and outputs with a width, so
- * there is no separate bus input or output.
- */
 export const inventory: { id: string; name: string; parts: Part[] }[] = [
   { id: "ports", name: "Inputs & outputs", parts: [
     part("INPUT", "Input", "M3 5h13v14H3z M16 12h6 M8 12h3", "bus multibit multi-bit source pin switch"),
@@ -50,16 +42,13 @@ export const inventory: { id: string; name: string; parts: Part[] }[] = [
 
 export const parts = inventory.flatMap(({ parts }) => parts);
 
-/** The part a kind names. Every kind has one. */
 export const partOf = (kind: PartKind) => parts.find((part) => part.kind === kind)!;
 
-/** The quick picker's own order, with the letter that places each part. */
 export const quickParts: [kind: Exclude<PartKind, "SPLIT" | "JOIN" | "LOW">, key: string][] = [
   ["INPUT", "I"], ["XOR", "X"], ["AND", "A"], ["OUTPUT", "O"], ["CLOCK", "C"], ["DFF", "D"], ["NOT", "N"], ["OR", "R"],
   ["NAND", "B"], ["NOR", "V"],
 ];
 
-/** The dock's two menus, which open their parts above the dock. */
 export const dockMenus = {
   gates: { label: "Gates", name: "Logic gates", parts: inventory[1].parts, icon: inventory[1].parts[0].icon },
   wiring: { label: "Wiring", name: "Wiring", parts: inventory[2].parts,
@@ -67,7 +56,6 @@ export const dockMenus = {
 } as const;
 export type DockMenu = keyof typeof dockMenus;
 
-/** Whether a part matches a search: a word of its name, group, or aliases starts with the query. */
 export function partMatches(part: Part, group: string, query: string) {
   const normalize = (text: string) => text.toLowerCase().replace(/[- ]/g, "");
   const wanted = normalize(query.trim());

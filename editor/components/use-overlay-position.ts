@@ -4,7 +4,6 @@ import { useEditorView } from "./editor-context";
 
 export type OverlayPlacement = (size: Size, project: (point: Point) => Point) => Point;
 
-/** Project the anchor, keeping form controls and their offsets in screen pixels. */
 export function useOverlayPosition(ref: RefObject<HTMLElement | null>, place: OverlayPlacement | undefined) {
   const { workspace: { camera }, viewport } = useEditorView();
   useLayoutEffect(() => {

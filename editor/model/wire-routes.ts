@@ -1,17 +1,11 @@
 import type { Point } from "../shapes/pins";
 
-/**
- * The direction a wire leaves a pin in. Today every output faces right and every input faces left. A part turned a
- * quarter would turn its pins, so the router takes the facing as an input instead of assuming it.
- */
 export type Facing = "left" | "right" | "up" | "down";
 
-/** A pin a wire starts or ends on. */
 export interface RouteEnd extends Point { facing: Facing }
 
 export interface Box { x: number; y: number; width: number; height: number }
 
-/** One output pin and the input pins it drives, with the components a detour must clear. */
 export interface NetRequest {
   source: RouteEnd;
   sourceBox?: Box;
@@ -19,32 +13,22 @@ export interface NetRequest {
 }
 
 export interface RoutedNet {
-  /** Each target's route from the source pin: the corners of a line whose segments are horizontal or vertical. */
   paths: Map<string, Point[]>;
-  /** The points where the net's wires branch apart. A crossing with another net never appears here. */
   junctions: Point[];
 }
 
-/** Preferred straight run from a pin before the first turn. */
 export const ROUTE_STUB = 12;
-/** The distance between the vertical runs of two nets, where there is room, so neither seems to join the other. */
 export const TRACK_SPACING = 8;
-/** Runs of two nets closer than this read as one line. */
 const INDISTINCT_GAP = TRACK_SPACING / 2;
 
-/** What the router avoids, worst first: running through a body, sharing a line with another net, crossing a wire. */
 const COST = { obstacle: 16, overlap: 8, crossing: 1, crowding: 0.4, hugging: 0.3 } as const;
 const CELL = 64;
 
-interface Segment { x1: number; y1: number; x2: number; y2: number; /** The last search that visited it. */ seen?: number }
+interface Segment { x1: number; y1: number; x2: number; y2: number; seen?: number }
 const horizontal = ({ y1, y2 }: Segment) => y1 === y2;
 const segmentsOf = (points: readonly Point[]): Segment[] =>
   points.slice(1).map((point, index) => ({ x1: points[index].x, y1: points[index].y, x2: point.x, y2: point.y }));
 
-/**
- * The segments already routed, filed by the grid cells they pass through so a nearby search stays short. Routing runs
- * on every layout change, including each frame of a drag on the dense sheet, so searches allocate nothing.
- */
 class SegmentIndex {
   private cells = new Map<number, Segment[]>();
   private search = 0;
@@ -55,7 +39,6 @@ class SegmentIndex {
       else this.cells.set(key, [segment]);
     });
   }
-  /** Calls back once for each routed segment near one. */
   near(segment: Segment, visit: (other: Segment) => void) {
     const search = ++this.search;
     this.visitCells(segment, (key) => {
@@ -76,25 +59,18 @@ class SegmentIndex {
   }
 }
 
-/** How long an interval (a1, a2) shares with another, in either order of ends. Positive when they overlap. */
 const shared = (a1: number, a2: number, b1: number, b2: number) =>
   Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2));
 const overlaps = (a1: number, a2: number, b1: number, b2: number) => shared(a1, a2, b1, b2) > 0;
-/** Runs this long alongside another net cost one more overlap, so a run that cannot avoid one keeps it short. */
 const OVERLAP_LENGTH = 32;
 const between = (value: number, a: number, b: number) => Math.min(a, b) < value && value < Math.max(a, b);
 
-/** Whether a horizontal or vertical segment passes through a box's inside. Running along its edge does not count. */
 function entersBox(segment: Segment, box: Box) {
   const { x1, y1, x2, y2 } = segment;
   if (horizontal(segment)) return between(y1, box.y, box.y + box.height) && overlaps(x1, x2, box.x, box.x + box.width);
   return between(x1, box.x, box.x + box.width) && overlaps(y1, y2, box.y, box.y + box.height);
 }
 
-/**
- * How badly a new segment sits against one already routed: a crossing, or a run so close alongside that the two would
- * seem one line. A longer run alongside costs more.
- */
 function conflict(segment: Segment, other: Segment) {
   const flat = horizontal(segment);
   if (flat !== horizontal(other)) {
@@ -113,7 +89,6 @@ function conflict(segment: Segment, other: Segment) {
 const STEP: Record<Facing, Point> = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } };
 const stub = ({ x, y, facing }: RouteEnd, length = ROUTE_STUB): Point => ({ x: x + STEP[facing].x * length, y: y + STEP[facing].y * length });
 
-/** Drops repeated corners and corners that do not turn, so a route is as few segments as its shape needs. */
 function simplify(points: Point[]): Point[] {
   const result: Point[] = [];
   for (const { x, y } of points) {
@@ -127,16 +102,12 @@ function simplify(points: Point[]): Point[] {
   return result;
 }
 
-/** A source facing right that reaches a left-facing target ahead of it, with room for a vertical run between. */
 const isForward = (source: RouteEnd, end: RouteEnd) =>
   source.facing === "right" && end.facing === "left" && end.x - source.x >= 4;
 
-/** Allow a shorter first run when the usual stub would meet another pin's wire in a narrow gap. */
 const STUBS = [ROUTE_STUB, TRACK_SPACING, 2 * TRACK_SPACING, INDISTINCT_GAP];
-/** Only search for gaps within a component row of the two ends. */
 const DETOUR_REACH = 96;
 
-/** The cost of a route's segments against component bodies and the wires already routed. */
 function routeCost(segments: Segment[], obstacles: readonly Box[], placed: SegmentIndex, limit = Infinity) {
   let cost = 0;
   for (const segment of segments) {
@@ -148,7 +119,6 @@ function routeCost(segments: Segment[], obstacles: readonly Box[], placed: Segme
   return cost;
 }
 
-/** Leave both pins horizontally and look for a clear row between or just beyond the components. */
 function detour(
   source: RouteEnd, end: RouteEnd, sourceBox: Box | undefined, box: Box | undefined, obstacles: readonly Box[], placed: SegmentIndex,
 ): Point[] {
@@ -160,7 +130,6 @@ function detour(
   const bottom = Math.max(sourceBox ? sourceBox.y + sourceBox.height : source.y + 24, box ? box.y + box.height : end.y + 24);
   const across = obstacles.filter((other) => other.x < right && left < other.x + other.width
     && other.y < bottom + DETOUR_REACH && top - DETOUR_REACH < other.y + other.height);
-  // Consider gaps between parts too. Going above or below the entire stack can double a feedback wire's length.
   const outside = [top - ROUTE_STUB, bottom + ROUTE_STUB];
   const rows = new Set(outside);
   for (const other of across) {
@@ -172,7 +141,6 @@ function detour(
   const allRows = clear.length ? clear : outside;
   const route = (turn: number, out: number, into: number) =>
     [source, { x: out, y: source.y }, { x: out, y: turn }, { x: into, y: turn }, { x: into, y: end.y }, end];
-  // Stop scoring a candidate once it cannot beat the best route so far.
   const cheapest = (values: number[], pathFor: (value: number) => Point[]) => {
     let [best, bestCost] = [values[0], Infinity];
     for (const value of values) {
@@ -182,7 +150,6 @@ function detour(
     }
     return best;
   };
-  // Settle one coordinate at a time, then the row again, rather than trying every combination.
   let turn = cheapest(allRows, (row) => route(row, outs[0], ins[0]));
   const out = cheapest(outs, (x) => route(turn, x, ins[0]));
   const into = cheapest(ins, (x) => route(turn, out, x));
@@ -190,7 +157,6 @@ function detour(
   return route(turn, out, into);
 }
 
-/** Charge one crossing for each extra stub out and back, so a clear but distant row isn't always best. */
 function detourCost(points: Point[], obstacles: readonly Box[], placed: SegmentIndex, limit = Infinity) {
   const segments = segmentsOf(points);
   const start = points[0], end = points.at(-1)!;
@@ -202,7 +168,6 @@ function detourCost(points: Point[], obstacles: readonly Box[], placed: SegmentI
   return extra + routeCost(segments, obstacles, placed, limit - extra);
 }
 
-/** Joins two pins facing any way: straight out of each, then across with at most two more corners. */
 function connect(source: RouteEnd, end: RouteEnd): Point[] {
   const start = stub(source);
   const finish = stub(end);
@@ -218,7 +183,6 @@ function connect(source: RouteEnd, end: RouteEnd): Point[] {
   return [source, start, ...middle, finish, end];
 }
 
-/** The corners where a net's wires branch: points where its segments leave in three or four directions. */
 function junctionsOf(paths: Iterable<Point[]>): Point[] {
   const segments = [...paths].flatMap(segmentsOf);
   const corners = new Map<string, Point>();
@@ -246,13 +210,6 @@ function junctionsOf(paths: Iterable<Point[]>): Point[] {
   return junctions.sort((a, b) => a.x - b.x || a.y - b.y);
 }
 
-/**
- * Routes every net at right angles from pin positions alone. A net's wires to targets ahead of its source share one
- * vertical trunk, chosen to stay out of the obstacles (component bodies), off other nets' tracks, and across as few
- * other wires as it can, near the middle of the gap. Targets behind the source get a detour around both components.
- *
- * Nets are routed in order of their source pin, so each net's route depends on the circuit, not on the list order.
- */
 export function routeNets(nets: readonly NetRequest[], obstacles: readonly Box[]): RoutedNet[] {
   const placed = new SegmentIndex();
   const results: RoutedNet[] = new Array(nets.length);
@@ -267,7 +224,6 @@ export function routeNets(nets: readonly NetRequest[], obstacles: readonly Box[]
       const { trunk, nearby } = chooseTrunk(source, forward.map(({ end }) => end), obstacles, placed);
       for (const { key, end, box } of forward) {
         let points = zRoute(source, end, trunk);
-        // Try going around a body or another signal only when the shared trunk is costly.
         const cost = routeCost(segmentsOf(points), nearby, placed);
         if (cost >= COST.overlap) {
           const around = detour(source, end, net.sourceBox, box, obstacles, placed);
@@ -290,10 +246,8 @@ export function routeNets(nets: readonly NetRequest[], obstacles: readonly Box[]
 
 const zRoute = (source: Point, end: Point, x: number) => [source, { x, y: source.y }, { x, y: end.y }, end];
 
-/** The x of the vertical run shared by a net's wires to the targets ahead of its source, and the bodies near the net. */
 function chooseTrunk(source: RouteEnd, ends: RouteEnd[], obstacles: readonly Box[], placed: SegmentIndex): { trunk: number; nearby: Box[] } {
   const nearest = Math.min(...ends.map(({ x }) => x));
-  // In a narrow gap the trunk may come closer to a pin than a full stub, at a small cost.
   const reach = Math.min(INDISTINCT_GAP, Math.floor((nearest - source.x) / 2));
   const low = source.x + reach;
   const high = nearest - reach;
@@ -333,7 +287,6 @@ function chooseTrunk(source: RouteEnd, ends: RouteEnd[], obstacles: readonly Box
   return { trunk: best, nearby };
 }
 
-/** SVG path data for a route. */
 export function pathData(points: readonly Point[]): string {
   let d = `M ${points[0].x},${points[0].y}`;
   for (let index = 1; index < points.length; index++) {
@@ -343,7 +296,6 @@ export function pathData(points: readonly Point[]): string {
   return d;
 }
 
-/** The point halfway along a route's length. */
 export function routeMidpoint(points: readonly Point[]): Point {
   const lengths = points.slice(1).map((point, index) => Math.hypot(point.x - points[index].x, point.y - points[index].y));
   let remaining = lengths.reduce((total, length) => total + length, 0) / 2;

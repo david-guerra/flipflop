@@ -98,7 +98,6 @@ test("a stdio client can simulate and show a half adder", { timeout: 15_000 }, a
     assert.match(view.text, /<svg[\s>]/);
     assert.match(view.text, /data:application\/wasm;base64,AGFzbQ/);
     assert.doesNotMatch(view.text, /<script[^>]+src=/);
-    // The viewer stays dependency-free. These markers appear in every React and React DOM build.
     assert.doesNotMatch(view.text, /__reactFiber|react\.(transitional\.)?element/, "the viewer carries no React");
   } finally {
     await client.close();

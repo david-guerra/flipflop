@@ -7,7 +7,6 @@ import { extractCircuit, type Extraction } from "./extract-circuit";
 import { boxAround, placedFootprint } from "./layout";
 import type { Definitions } from "./subcircuit-pins";
 
-/** Parts written as "ID TYPE", with a bus width or saved circuit when needed, one below the other on the sheet. */
 function sheet(parts: string[], wires: string[]): Draft {
   const components = parts.map((text) => {
     const [id, type, detail] = text.split(" ");
@@ -43,7 +42,6 @@ function extract(draft: Draft, ids: string[], definitions: Definitions = {}): Ex
   return extraction;
 }
 
-/** The signal each pin of the new placement connects to in the parent, as "source > pin" or "pin > target". */
 function pinWiring({ placement, linkedTo }: Extraction) {
   return linkedTo("new").netlist.wires.flatMap(({ from, to }) =>
     to.component === placement ? [`${from.component}.${from.pin} > ${to.pin}`]
@@ -53,7 +51,6 @@ function pinWiring({ placement, linkedTo }: Extraction) {
 const ports = ({ circuit }: Extraction, type: string) =>
   circuit.netlist.components.filter((part) => part.type === type).map(({ id }) => id).sort();
 
-/** Every output for every combination of 0, 1 and X on the inputs, bit by bit. */
 function truthTable(netlist: AuthoringCircuit, definitions: Definitions) {
   const engine = createEngineCore();
   const resolution = { definitions: Object.fromEntries(Object.entries(definitions).map(([id, { netlist }]) => [id, netlist])) };
@@ -97,7 +94,7 @@ test.each<{ what: string; draft: Draft; ids: string[]; wiring: string[]; definit
     wiring: ["B.out > B", "Y > Y.in", "Y > far.b", "Z > Z.in", "src.out > IN1"],
   },
   {
-    what: "parts that feed the rest and are fed by it", // the placement alone looks like a loop
+    what: "parts that feed the rest and are fed by it",
     draft: sheet(["A INPUT", "B INPUT", "first XOR", "between NOT", "last AND", "Y OUTPUT"],
       ["A first.a", "B first.b", "first between", "between last.a", "A last.b", "last Y"]),
     ids: ["first", "last", "A", "B", "Y"],
@@ -126,7 +123,6 @@ test.each<{ what: string; draft: Draft; ids: string[]; wiring: string[]; definit
 test("pin names stay unique and valid beside parts and pins that already use them", () => {
   const long = "Q".repeat(32);
   const definitions = saved("named", sheet([`${long} OUTPUT`, "IN1 OUTPUT", "gate OUTPUT"], []));
-  // The first six signals come from placements, whose pins repeat each other and a chosen gate. The last has no name.
   const draft = sheet(["one SUBCIRCUIT named", "two SUBCIRCUIT named", "gate NAND", "IN1 NAND", "g3 NAND", "plain NOT", "g4 NOT", "OUT1 NOT", "Y OUTPUT"],
     [`one.${long} gate.a`, `two.${long} gate.b`, "one.IN1 IN1.a", "two.IN1 IN1.b", "one.gate g3.a", "two.gate g3.b", "plain g4",
       "gate OUT1", "OUT1 Y"]);
@@ -135,12 +131,10 @@ test("pin names stay unique and valid beside parts and pins that already use the
   expect(new Set(ids).size).toBe(ids.length);
   expect(ports(extraction, "INPUT"), "one for each signal that enters the selection").toHaveLength(7);
   expect(ports(extraction, "INPUT")).toContain(long);
-  // The engine checks each ID, and that no pin is driven twice.
   expect(() => createEngineCore().load(extraction.circuit.netlist, {}), "the engine accepts each ID and finds no pin driven twice").not.toThrow();
 });
 
 test("an input or output names its pin, chosen or not, and the other pins number around it", () => {
-  // OUT1 and IN1 are the editor's own default names, and `through` sits above the parts that carry them.
   const draft = sheet(["above NOT", "through NOT", "below NOT", "gate NOT", "IN1 INPUT", "Other OUTPUT", "OUT1 OUTPUT"],
     ["above through", "through below", "IN1 gate", "gate Other", "gate OUT1"]);
   const signals = (ids: string[]) => pinWiring(extract(draft, ids));
@@ -164,7 +158,6 @@ test("the new circuit and its placement stay on the sheet without parts on top o
   const ids = Array.from({ length: 8 }, (_, index) => `g${index}`);
   const draft = sheet(["A INPUT", ...ids.map((id) => `${id} NAND`), ...ids.map((id) => `${id}Out OUTPUT`)],
     ids.flatMap((id, index) => [`${index ? ids[index - 1] : "A"} ${id}.a`, `A ${id}.b`, `${id} ${id}Out`]));
-  // The gates touch the sheet's corner and stand closer together than their pins' own rows.
   ids.forEach((id, index) => draft.positions.set(id, { x: 12 + 160 * index, y: 48 }));
   const extraction = extract(draft, ids);
   const { circuit } = extraction;

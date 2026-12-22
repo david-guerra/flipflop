@@ -44,10 +44,6 @@ describe("the Hand tool", () => {
   });
 });
 
-/**
- * A scrolling canvas viewport as a browser lays it out. Scroll offsets snap to whole pixels, and a change of offset,
- * from a script or from the user, reaches listeners as a `scroll` event only when the browser next delivers events.
- */
 class FakeViewport extends EventTarget {
   scrollLeft = 0;
   scrollTop = 0;
@@ -58,7 +54,6 @@ class FakeViewport extends EventTarget {
   }
   scrollTo(x: number, y: number) { this.scrollToPixels(x, y); }
   scrollBy(x: number, y: number) { this.scrollToPixels(this.scrollLeft + x, this.scrollTop + y); }
-  /** A trackpad or scrollbar moving the view without going through the editor. */
   userScroll(x: number, y: number) { this.scrollToPixels(this.scrollLeft + x, this.scrollTop + y); }
   private scrollToPixels(x: number, y: number) {
     const left = Math.round(Math.max(0, x));
@@ -68,7 +63,6 @@ class FakeViewport extends EventTarget {
     this.scrollTop = top;
     this.scrolled = true;
   }
-  /** Delivers the pending scroll event, as the browser does before the next frame. */
   deliverScroll() {
     if (!this.scrolled) return;
     this.scrolled = false;
@@ -76,12 +70,9 @@ class FakeViewport extends EventTarget {
   }
 }
 
-/** A half adder's drawn bounds, as the SVG renderer reports them. */
 const halfAdder = { x: 40, y: 100, width: 600, height: 250 };
-/** The editor's controls floating over the top and bottom of a wide canvas. */
 const floatingControls = { top: 52, bottom: 96 };
 
-/** The drawn bounds of a sheet with nothing on it. */
 const emptySheet = { x: 0, y: 0, width: 0, height: 0 };
 
 function attachedView(width: number, height: number, drawn: { bounds: typeof halfAdder } = { bounds: halfAdder }) {
@@ -99,14 +90,12 @@ function attachedView(width: number, height: number, drawn: { bounds: typeof hal
   view.cover(floatingControls);
   view.attach(viewport as unknown as HTMLElement, renderer, () => undefined);
   viewport.deliverScroll();
-  /** The canvas changes size, as when a panel opens or the window or phone turns, and the browser reports it. */
   const resize = (nextWidth: number, nextHeight = viewport.clientHeight) => {
     viewport.clientWidth = nextWidth;
     viewport.clientHeight = nextHeight;
     for (const notify of observers) notify();
     viewport.deliverScroll();
   };
-  /** What pressing Fit would show at the current size. It leaves the view fitted, as pressing Fit does. */
   const fitNow = () => {
     view.restore();
     viewport.deliverScroll();
@@ -115,14 +104,12 @@ function attachedView(width: number, height: number, drawn: { bounds: typeof hal
   return { view, viewport, resize, fitNow };
 }
 
-/** Where drawn bounds appear on screen, relative to the viewport's top left corner. */
 function onScreen(view: CanvasView, viewport: FakeViewport, bounds: typeof halfAdder) {
   const from = view.toSurface({ x: bounds.x, y: bounds.y });
   const to = view.toSurface({ x: bounds.x + bounds.width, y: bounds.y + bounds.height });
   return { left: from.x - viewport.scrollLeft, top: from.y - viewport.scrollTop, right: to.x - viewport.scrollLeft, bottom: to.y - viewport.scrollTop };
 }
 
-/** The bounds show whole in the clear space between the controls floating over the view. */
 function expectInClearView(view: CanvasView, viewport: FakeViewport, bounds: typeof halfAdder, covered = floatingControls) {
   const shown = onScreen(view, viewport, bounds);
   expect(shown.left).toBeGreaterThanOrEqual(0);
@@ -131,7 +118,6 @@ function expectInClearView(view: CanvasView, viewport: FakeViewport, bounds: typ
   expect(shown.bottom).toBeLessThanOrEqual(viewport.clientHeight - covered.bottom);
 }
 
-/** Two framings show the same view when the zoom matches and the middle differs by under a screen pixel. */
 function expectSameView(actual: Framing, expected: Framing) {
   expect(actual.scale).toBeCloseTo(expected.scale, 3);
   expect(Math.abs(actual.center.x - expected.center.x) * expected.scale).toBeLessThan(1);
@@ -227,7 +213,6 @@ describe("refitting when the canvas changes size", () => {
   });
 
   test("a part placed on an empty sheet stays at 100% when a panel opens or closes", () => {
-    // A blank circuit opens at 100% with its origin in view. That is not a fit the next resize should redo.
     const drawn = { bounds: emptySheet };
     const { view, resize } = attachedView(1000, 700, drawn);
     expect(view.capture().scale).toBe(1);
@@ -239,8 +224,6 @@ describe("refitting when the canvas changes size", () => {
   });
 
   test("parts placed near the origin of a new circuit stay in view at 100% when the library opens", () => {
-    // The library narrows the canvas by about 246 px. Keeping the middle would hide the 123 px at the left, and the
-    // parts there with them, until the author pressed Fit.
     const drawn = { bounds: emptySheet };
     const { view, viewport, resize } = attachedView(1000, 700, drawn);
     const nearOrigin = { x: 20, y: 40, width: 100, height: 60 };
@@ -306,12 +289,10 @@ describe("refitting when the canvas changes size", () => {
     expectSameView(narrowed, fitFraming(wide, { width: 754, height: 700 }, floatingControls));
     expectInClearView(view, viewport, wide);
 
-    // Closing the library leaves room for a larger fit, but the view keeps the zoom it had rather than zooming in.
     resize(1000);
     expect(view.capture().scale).toBeLessThanOrEqual(narrowed.scale + 1e-9);
     expectInClearView(view, viewport, wide);
 
-    // It stays fitted, so a narrower canvas zooms out again to keep every part in view.
     resize(600);
     expect(view.capture().scale).toBeLessThan(narrowed.scale);
     expectSameView(view.capture(), fitFraming(wide, { width: 600, height: 700 }, floatingControls));
@@ -331,10 +312,8 @@ describe("refitting when the canvas changes size", () => {
 describe("returning to a circuit", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  /** The drawn bounds of another, much taller circuit, visited in between. */
   const register = { x: 0, y: 0, width: 500, height: 1800 };
 
-  /** Leaves the shown circuit for the register, and gives a way back to it, as reopening it or Back does. */
   function visitRegister({ view, viewport }: ReturnType<typeof attachedView>, drawn: { bounds: typeof halfAdder }) {
     const left = { bounds: drawn.bounds, framing: view.capture() };
     drawn.bounds = register;
@@ -400,7 +379,6 @@ describe("returning to a circuit", () => {
     resize(1280, 866);
     expect(view.capture().scale).toBe(1);
 
-    // It still refits: parts that outgrow a narrower canvas zoom out to stay in view.
     const wide = { x: 0, y: 0, width: 1600, height: 900 };
     drawn.bounds = wide;
     resize(600);
@@ -411,7 +389,6 @@ describe("returning to a circuit", () => {
 describe("a sheet opening over the bottom of the canvas", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  /** Signals open over a phone's canvas. */
   const signalsSheet = { top: 52, bottom: 420 };
   const cover = ({ view, viewport }: ReturnType<typeof attachedView>, covered: typeof floatingControls) => {
     view.cover(covered);
@@ -425,7 +402,6 @@ describe("a sheet opening over the bottom of the canvas", () => {
     cover(editor, signalsSheet);
     expectInClearView(view, viewport, halfAdder, signalsSheet);
     expectSameView(view.capture(), fitFraming(halfAdder, { width: 390, height: 792 }, signalsSheet));
-    // The refit is not a pan: turning to a shorter phone with the sheet open refits above it again.
     resize(360, 688);
     expectInClearView(view, viewport, halfAdder, signalsSheet);
     resize(390, 792);

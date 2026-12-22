@@ -30,7 +30,7 @@ export function createWorkspaceClient(code: string) {
     if (response.status === 401) {
       throw new Error("Set LOGIC_SIM_PAIRING_CODE to the current companion pairing code and restart the MCP server.");
     }
-    if (path === LEFT_OUT_PATH && response.status === 404) return [] as T; // An older companion can't report these.
+    if (path === LEFT_OUT_PATH && response.status === 404) return [] as T;
     if (!response.ok) {
       const { error, currentRevision } = await response.json() as { error: string; currentRevision?: string };
       if (response.status === 409 && typeof currentRevision === "string") throw new SaveConflict(currentRevision);

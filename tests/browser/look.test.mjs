@@ -14,7 +14,6 @@ for (const theme of ["light", "dark"]) {
     const { driver, find, place, value, type } = await openEditor(t, { theme });
     await place("CLOCK", "clock", 110, 150);
     const [playback, manualStep] = await Promise.all(["#clock-playback", "#step-clock"].map(find));
-    // A control's colors, border and opacity, and the contrast of its icon and label against what lies behind it.
     const look = (control) => driver.executeScript(`
       const channels = (color) => {
         const values = color.match(/[\\d.]+/g).map(Number);
@@ -35,14 +34,12 @@ for (const theme of ["light", "dark"]) {
       const { backgroundColor, color, opacity, borderTopStyle } = getComputedStyle(arguments[0]);
       return { backgroundColor, color, opacity, borderTopStyle, contrast: (light + 0.05) / (dark + 0.05) };
     `, control);
-    // Buttons animate between states, so wait for each look to settle.
     const expectLook = (control, matches, message) => driver.wait(async () => matches(await look(control)), 2000, message);
     const readable = 4.5;
 
     const paused = await look(playback);
     assert.equal(paused.opacity, "1");
     assert.ok(paused.contrast >= readable, `Play reads at ${paused.contrast.toFixed(1)}:1 while paused`);
-    // The shortcut moved from a visible key badge to the tooltip and the accessible shortcut.
     assert.equal(await playback.getAttribute("aria-keyshortcuts"), "P");
     assert.match(await playback.getAttribute("title"), /\bP\b/);
     assert.equal(await driver.executeScript("return arguments[0].querySelector('kbd')", playback), null);
@@ -68,7 +65,6 @@ const measurement = process.env.DENSE_SHEET_MEASURE;
 test("Firefox measures dense-sheet playback", { skip: !measurement, timeout: 120_000 }, async (t) => {
   assert.equal(measurement, "target", "the only measurement holds the target limits");
   const sheet = generateDenseSheet();
-  // Keep the largest component count and leave room for one eligible wire.
   const workload = { ...sheet, id: randomUUID(), netlist: { ...sheet.netlist, wires: sheet.netlist.wires.slice(0, -1) } };
   const directory = await writeDenseWorkspace(t, { Cap: sheet, Workload: workload });
   const editor = await openSharedEditor(t, directory, { browserZoom: true });
@@ -88,7 +84,6 @@ test("Firefox measures editing a dense sheet and the 4-bit CPU", { skip: !measur
   const cpu = await editor.readCircuit("4-bit CPU");
   for (const circuit of [{ id: sheet.id, name: "Dense sheet", part: "Clock1" }, { id: cpu.id, name: "4-bit CPU", part: "Clock" }]) {
     const timings = await measureEditing(t, editor, circuit);
-    // The same limits as for playback: 100 ms to answer a key, 33 ms between frames.
     for (const [interaction, limit] of Object.entries({ nudge: 100, "drag frame": 33 })) {
       const p95 = timings[interaction];
       assert.ok(p95 <= limit, `${circuit.name} ${interaction} p95 ${p95.toFixed(1)} ms exceeds ${limit} ms`);
@@ -197,12 +192,10 @@ test("Firefox draws the half adder's pins and leads where they were before pin t
   assert.deepEqual(drawn, expected);
 });
 
-/** Whether a color reads as warm, blue or neither. The ink and the sheet lean slightly blue. */
 function tone(color) {
   const [red, , blue] = Array.isArray(color) ? color : color.match(/[\d.]+/g).map(Number);
   return red - blue > 60 ? "warm" : blue - red > 60 ? "blue" : "neutral";
 }
-/** Page script: the straight stretches of every wire, in canvas units and in the order the wires are drawn. */
 const wireStretches = `
   const stretches = [...document.querySelectorAll(".editor-wires > [data-wire-to]")].flatMap((group, order) => {
     let at;
@@ -224,7 +217,6 @@ const wireStretches = `
   const passes = (stretch, point, reach) => Math.abs(stretch.offset - point[stretch.across]) < reach
     && point[stretch.along] > stretch.start - reach && point[stretch.along] < stretch.end + reach;
 `;
-/** Brings a point of the canvas to the middle of the view and reads the colors drawn at offsets from it along each axis. */
 async function colorsAround(driver, at, offsets) {
   await driver.executeScript(`
     const scroller = document.querySelector("#canvas-scroll");
@@ -259,7 +251,6 @@ for (const theme of ["light", "dark"]) {
     const { driver, findAll, click, reopen, setValue } = await openSharedEditor(t, cpu, { theme, largeSheet: true, library: false });
     await reopen(JSON.parse(await readFile(new URL("4-bit ALU.json", cpu), "utf8")).id);
 
-    // Nothing is set yet, so every signal that depends on an input is unknown.
     const unknown = await driver.executeScript(`
       const read = (selector, property) => [...document.querySelectorAll(selector)].map((element) => getComputedStyle(element)[property]);
       const lines = '.editor-wires > :is([data-level="X"], [data-unknown]) > .wire-line, .fixed-lead[data-connected][data-unknown]';
@@ -282,7 +273,6 @@ for (const theme of ["light", "dark"]) {
     await driver.wait(async () => (await findAll('.editor-wires > [data-level="X"]')).length === 0, 5000, "every signal is known");
     while (await zoomPercent((selector) => driver.findElement(By.css(selector))) < 500) await click('[aria-label="Zoom in"]');
 
-    // Places that show one case, with no other wire within ten units, since a gap reaches a little beside its wire.
     const places = await driver.executeScript(wireStretches + `
       const alone = (point, ...except) => !stretches.some((other) => !except.includes(other) && passes(other, point, 10));
       const crossings = [], neighbors = [], shared = [], junctions = [];
@@ -356,7 +346,6 @@ for (const theme of ["light", "dark"]) {
 
   test(`Firefox makes a hovered, selected or explained wire stand out in ${theme} mode, also where another covers it`, { timeout: 60_000 }, async (t) => {
     const { driver, find, click, type, drawWire, value } = await openEditor(t, { theme, example: true });
-    // Drawn anew, B's wire to XOR lies over its wire to AND on the stretch they share.
     await focusWire(driver, await find(wireElement("XOR", "b")));
     await type(Key.ENTER, Key.DELETE);
     await drawWire("B", "XOR", "b");
@@ -440,7 +429,6 @@ for (const theme of ["light", "dark"]) {
 for (const theme of ["light", "dark"]) {
   test(`Firefox fills the main button with the action color and keeps it readable in ${theme} mode`, { timeout: 45_000 }, async (t) => {
     const { driver, find } = await openEditor(t, { theme, library: true });
-    // A pairing code enables Connect. The open library's dock button shows the action color.
     await showWorkspace(driver);
     await (await find("#pairing-code")).sendKeys("code");
     const connect = await find("#workspace-connect");

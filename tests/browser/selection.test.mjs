@@ -18,7 +18,6 @@ test("the context bar edits the selection: toggle, width, rename, and remove", {
     return bar.y + bar.height <= dock.y;
   };
 
-  // A's wires to Y and Z share a run up to the junction where Z's turns off, so click past it, on Y's own segment.
   const pastJunctionOnWireToY = await point(Math.round((174 + 366) / 2) + 48, 165);
   await driver.actions().move(pastJunctionOnWireToY).click().perform();
   assert.ok(await (await find("#selection-actions")).isDisplayed());
@@ -32,7 +31,6 @@ test("the context bar edits the selection: toggle, width, rename, and remove", {
 
   const inputBody = await find('[data-component="A"] .component-handle');
   await driver.actions().move({ origin: inputBody, x: -30, y: -30 }).click().perform();
-  // Inspect, Toggle and Rename keep their words. Duplicate and Delete are icons named for what they do.
   assert.deepEqual(await offered(), ["inspect", "toggle", "rename", "duplicate", "delete"]);
   assert.equal(await (await find('#selection-actions [data-action="duplicate"]')).getAccessibleName(), "Duplicate");
   assert.equal(await (await find('#selection-actions [data-action="delete"]')).getAccessibleName(), "Delete A");
@@ -54,7 +52,6 @@ test("the context bar edits the selection: toggle, width, rename, and remove", {
   assert.equal((await findAll('[data-component="Z"]')).length, 0);
   assert.equal((await findAll("[data-wire-to]")).length, 0, "removing a component removes its wires");
 
-  // An unwired output changes between one bit and a bus from the same bar, and undo takes the change back.
   await click('[data-component="Y"] .component-handle');
   await (await find('#selection-width option[value="4"]')).click();
   await driver.wait(async () => await value("Y") === "XXXX", 3000, "Y becomes a 4-bit output");
@@ -70,7 +67,6 @@ test("the context bar edits the selection: toggle, width, rename, and remove", {
 
 test("undo and redo reverse circuit edits from the keyboard and the top bar", { timeout: 90_000 }, async (t) => {
   const { driver, find, findAll, chord, place, drawWire, value } = await openEditor(t);
-  // Engine answers arrive from a worker, so checks of simulated results wait for them.
   const eventually = (check, message) => driver.wait(check, 2_000, message);
   const position = () => find('[data-component="Y"]').then((group) => group.getAttribute("transform"));
   await place("INPUT", "", 120, 165);
@@ -98,7 +94,6 @@ test("undo and redo reverse circuit edits from the keyboard and the top bar", { 
   assert.match(await (await find("#shortcuts")).getText(), /Undo \/ redo/);
 });
 
-/** A component's origin from its transform. */
 const originOf = async (find, id) => (await (await find(`[data-component="${id}"]`)).getAttribute("transform")).match(/-?[\d.]+/g).map(Number);
 
 test("Firefox selects parts by box, Shift-click and select all, and moves them together", { timeout: 90_000 }, async (t) => {
@@ -106,7 +101,6 @@ test("Firefox selects parts by box, Shift-click and select all, and moves them t
   const handle = (id) => find(`[data-component="${id}"] .component-handle`);
   const eventually = (check, message) => driver.wait(check, 2_000, message);
 
-  // From the gap below B, between the inputs and the gates, up into A's label.
   const [ax, ay] = await originOf(find, "A");
   const [, by] = await originOf(find, "B");
   const start = await point(ax + 150, by + 60);
@@ -151,7 +145,6 @@ test("Firefox selects parts by box, Shift-click and select all, and moves them t
   await chord("z", Key.CONTROL);
   await eventually(async () => (await findAll("[data-wire-to]")).length === 6, "one undo restores the parts and their wires");
 
-  // Neither the Hand tool nor a held Space selects.
   await type(Key.ESCAPE);
   await type("h");
   await driver.actions().move(start).press().move({ ...end, duration: 250 }).release().perform();
@@ -263,7 +256,6 @@ test("Firefox aligns, spaces and fits a selection from the bar above the dock", 
   assert.equal(spaced[1][0] - spaced[0][0], spaced[2][0] - spaced[1][0], "equal space between neighbours");
   assert.deepEqual([spaced[0], spaced[2]], [placed[0], placed[2]], "the outermost parts stay");
 
-  // Fit selection frames the selected parts. F still frames the whole circuit.
   const zoom = async () => parseInt(await (await find('[aria-label="Reset zoom to 100%"]')).getText(), 10);
   const fitted = await zoom();
   for (let step = 0; step < 3; step++) await click('[aria-label="Zoom out"]');
@@ -285,7 +277,6 @@ test("Firefox lines a dragged part up with guides, lets Alt drag freely, and und
   const handle = await find('[data-component="Carry"] .component-handle');
   const placed = await originOf(find, "Carry");
   assert.deepEqual(placed, [440, 192]);
-  // Carry's pin row lands 3 below the top row's pin rows and edges, 60 left of Sum's edges and clear of the gates' edges.
   const topPinRow = 96;
   const shift = async () => {
     const [from, to] = [await point(440, 192), await point(380, topPinRow + 3)];
@@ -297,7 +288,6 @@ test("Firefox lines a dragged part up with guides, lets Alt drag freely, and und
   await driver.actions().move(start).press().move({ ...end, duration: 200 }).perform();
   const shown = await guides();
   assert.ok(shown.length >= 1, "a guide shows while the part lines up");
-  // The top row's pin rows and top edges all sit 3 away, and a pin row wins, so a wire to the part would run straight.
   assert.ok(shown.some((d) => { const [, y1, , y2] = d.match(/-?[\d.]+/g).map(Number); return y1 === topPinRow && y2 === topPinRow; }),
     `a guide runs along the pin row the part snaps to: ${shown}`);
   await driver.actions().release().perform();

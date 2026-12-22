@@ -22,7 +22,6 @@ function columns(circuit: Circuit): Component[][] {
   const ranks = new Map(circuit.components.map(({ id, type }) => [id, type === "DFF" ? 1 : 0]));
   const kinds = new Map(circuit.components.map(({ id, type }) => [id, type]));
   const forward = circuit.wires.filter(({ to }) => kinds.get(to.component) !== "DFF");
-  // Combinational paths settle in at most one pass per node in any wire order.
   for (const _ of circuit.components) {
     let changed = false;
     for (const { from, to } of forward) {
@@ -111,7 +110,6 @@ export function mountDiagram(root: SVGSVGElement, circuit: Circuit) {
   root.replaceChildren(routes, symbols);
 
   const columnIndex = new Map(lanes.flatMap((lane, index) => lane.map(({ id }) => [id, index] as const)));
-  // Long and backward wires use tracks above the symbols. Disjoint paths can share a track.
   const occupiedTracks: { left: number; right: number }[][] = [];
   const wireTracks = circuit.wires.map(({ from, to }) => {
     const source = columnIndex.get(from.component)!;

@@ -39,7 +39,6 @@ test("Firefox pans with one finger and pinches with two at phone width without e
   assert.ok(distance(await centerOf(await handle("XOR")), spread) < 4, "the circuit around the fingers stays under them");
   assert.equal(await canUndo(), false, "pinching leaves the circuit unedited");
 
-  // A pinch that starts on a part or a pin zooms without moving the part or starting a wire.
   await find('[aria-label="Fit circuit"]').then((fit) => fit.click());
   const and = await find('[data-component="AND"]');
   const placed = await and.getAttribute("transform");
@@ -56,7 +55,6 @@ test("Firefox pans with one finger and pinches with two at phone width without e
   assert.equal((await findAll("[data-wire-to]")).length, wires);
   assert.equal(await canUndo(), false, "pinches leave the circuit unedited");
 
-  // A tap on a pin leaves the wire waiting. Fingers on empty canvas still pan, and a tap there offers parts to end the wire.
   const circuit = await find("#circuit");
   await (await find('[aria-label="Fit circuit"]')).click();
   let below = { x: canvas.x + canvas.width / 2, y: dock.y - 30 };
@@ -64,8 +62,6 @@ test("Firefox pans with one finger and pinches with two at phone width without e
     "circuit", "the spot below the fitted circuit is empty canvas");
   await tap(await find('[data-component="XOR"] [data-pin="out"]'));
   await driver.wait(async () => await circuit.getAttribute("data-wiring") !== null, 2000, "a tap on a pin starts a wire");
-  // Pending-wire guidance now occupies the region immediately above the dock.
-  // Pan on actual empty canvas, keeping both gesture endpoints clear of controls.
   below = await driver.executeScript(`
     const canvas = document.querySelector('#canvas-scroll').getBoundingClientRect();
     const context = document.querySelector('#context-bar').getBoundingClientRect();
@@ -92,7 +88,6 @@ test("Firefox pans with one finger and pinches with two at phone width without e
   assert.equal((await findAll("[data-wire-to]")).length, wires);
   assert.equal(await canUndo(), false);
 
-  // One finger on a part still drags it.
   const from = await centerOf(await handle("AND"));
   await swipe(from, { x: from.x, y: from.y + 60 });
   await driver.wait(async () => await and.getAttribute("transform") !== placed, 2000, "one finger drags a part");
@@ -115,7 +110,6 @@ test("Firefox completes the half-adder walkthrough with touch at phone width", {
   const dockInput = await find('#dock [data-dock="INPUT"]');
   const { y: dockTop } = await dockInput.getRect();
 
-  // Signals opens over the canvas on a phone, with touch-sized live inputs.
   await tap(await find("#signals-toggle"));
   const signals = await find("#signals");
   await driver.wait(until.elementIsVisible(signals), 2000);
@@ -135,14 +129,12 @@ test("Firefox completes the half-adder walkthrough with touch at phone width", {
   assert.deepEqual(await smallTouchTargets(driver, "#selection-actions :is(button, select)"), []);
   assert.equal((await dockInput.getRect()).y, dockTop, "a longer or shorter status line leaves the dock under the finger");
 
-  // A finger on a wire beside a pin selects the wire instead of starting another.
   const xorA = await centerOf(await find('[data-component="XOR"] [data-pin="a"]'));
   await tap({ x: xorA.x - 12, y: xorA.y });
   await driver.wait(async () => await (await find(wireElement("XOR", "a"))).getAttribute("aria-pressed") === "true", 2000,
     "a tap on a wire near its pin selects the wire");
   assert.equal(await (await find("#circuit")).getAttribute("data-wiring"), null);
 
-  // The quick picker a double-click opens has touch-sized rows too.
   await driver.executeScript(`
     const { left, top, width } = arguments[0].getBoundingClientRect();
     arguments[1].dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: left + width / 2, clientY: top + 70 }));
@@ -152,7 +144,6 @@ test("Firefox completes the half-adder walkthrough with touch at phone width", {
   await driver.actions().sendKeys(Key.ESCAPE).perform();
   await driver.wait(until.elementIsNotVisible(await find("#component-picker")), 2000);
 
-  // A tap outside the library sheet only closes it.
   const libraryButton = await find('#dock [data-dock="library"]');
   await tap(libraryButton);
   const library = await find('aside[aria-label="Library"]');
@@ -162,7 +153,6 @@ test("Firefox completes the half-adder walkthrough with touch at phone width", {
   await driver.wait(until.elementIsNotVisible(library), 2000, "a tap outside closes the sheet");
   assert.equal(await zoom(), scale, "the tap that closes the sheet leaves the zoom alone");
 
-  // The library opens as a sheet from the dock and closes before the part is placed.
   await tap(libraryButton);
   await driver.wait(until.elementIsVisible(library), 2000, "Library opens the sheet");
   assert.equal(await inViewport(driver, library), true);
@@ -182,7 +172,6 @@ test("Firefox completes the half-adder walkthrough with touch at phone width", {
   await driver.actions().sendKeys("Probe", Key.ENTER).perform();
   await find('[data-component="Probe"]');
 
-  // A finger beside a pin, away from the part's body, still starts and ends the wire there.
   const from = await centerOf(await find('[data-component="XOR"] [data-pin="out"]'));
   const to = await centerOf(await find('[data-component="Probe"] [data-pin="in"]'));
   await swipe({ x: from.x + 6, y: from.y + 8 }, { x: to.x - 8, y: to.y - 7 });
@@ -202,7 +191,6 @@ test("Firefox completes the half-adder walkthrough with touch at phone width", {
   await tap(redo);
   await driver.wait(async () => await value("Probe") === "1", 3000, "redo replays the wired Probe");
 
-  // Panning the circuit away leaves Fit to bring every part back.
   await swipe({ x: canvas.x + 40, y: dockTop - 40 }, { x: canvas.x + 40, y: canvas.y + 60 });
   await tap(await find('[aria-label="Fit circuit"]'));
   await driver.wait(async () => {
@@ -235,7 +223,6 @@ test("Firefox places a bus and runs a clock from the library sheet at phone widt
   await driver.wait(until.elementIsNotVisible(library), 2000, "Escape closes the sheet");
   assert.equal(await (await driver.switchTo().activeElement()).getAttribute("data-dock"), "library", "focus returns to Library");
 
-  // One Input, with its width chosen while placing.
   await tap(libraryButton);
   await placeFromSheet("#choice-INPUT", { x: canvas.x + 100, y: canvas.y + 120 }, 4);
   assert.equal((await findAll('[data-component] [data-pin][data-width="4"]')).length, 1, "a 4-bit input is placed");
@@ -248,7 +235,6 @@ test("Firefox places a bus and runs a clock from the library sheet at phone widt
   for (const group of ['[role="group"][aria-label="Canvas navigation"]', '[role="group"][aria-label="Simulation"]', "#dock"]) {
     assert.equal(await inViewport(driver, await find(group)), true, `${group} stays in view`);
   }
-  // The quick picker opens on top of the controls floating in either corner.
   for (const [across, controls] of [[0.1, "Canvas navigation"], [0.9, "Simulation"]]) {
     await driver.executeScript(`
       const { left, top, width } = arguments[0].getBoundingClientRect();
@@ -264,7 +250,6 @@ test("Firefox places a bus and runs a clock from the library sheet at phone widt
   await tap(await find("#step-clock"));
   await driver.wait(async () => await clock.getText() !== before, 3000, "Step clock steps the clock");
 
-  // A narrow Signals sheet still has room for three choices per bit and playback controls.
   await tap(await find('[data-component]:has([data-pin][data-width="4"]) .component-handle'));
   await tap(await find("#signals-toggle"));
   await resize(320, 680);
@@ -319,7 +304,6 @@ test("Firefox keeps the desktop library choice and the circuit through phone wid
   const status = await (await find('header [role="status"]')).getText();
   const xor = await (await find('[data-component="XOR"]')).getAttribute("transform");
 
-  // The desktop library starts closed. Opening and closing it is the author's choice, which narrowing keeps.
   assert.equal(await search.isDisplayed(), false, "the library starts closed at desktop width");
   await libraryButton.click();
   await driver.wait(until.elementIsVisible(library), 2000, "Library opens the desktop sidebar");
@@ -360,7 +344,6 @@ test("Firefox keeps naming in view when an on-screen keyboard shortens a phone's
   await tap({ x: canvas.x + canvas.width / 2, y: bar.y - 50 });
   const name = await find("#component-id");
   await driver.wait(until.elementIsVisible(name), 2000);
-  // A phone keyboard covers about 300 px. Browsers that resize the page for it shorten the layout viewport.
   const keyboardHeight = 300;
   await resize(390, 844 - keyboardHeight);
   await driver.wait(async () => await inViewport(driver, name), 2000, "the name field moves above the keyboard");
@@ -391,7 +374,6 @@ test("Firefox selects with a held finger at phone width and still pans with one 
   assert.match(await (await find("#selection-count")).getText(), /^\d+ selected$/);
   assert.ok(bar.x >= 0 && bar.x + bar.width <= 390, "the bar for several parts fits a phone");
 
-  // The bar for the selection now covers the spot below the circuit, so pan from clear canvas at the top.
   const controls = await (await find('[aria-label="Canvas navigation"]')).getRect();
   const above = { x: canvas.x + canvas.width / 2, y: (controls.y + controls.height + a.y) / 2 };
   assert.equal(await emptyAt(driver, above), true, "the spot above the fitted circuit is empty canvas");
@@ -407,7 +389,6 @@ test("Firefox branches from a wire with a finger at phone width and ends it on a
   const dock = await (await find("#dock")).getRect();
   const below = { x: canvas.x + canvas.width / 2, y: dock.y - 40 };
   assert.equal(await emptyAt(driver, below), true, "the spot below the fitted circuit is empty canvas");
-  // Past the junction where A's wires part, so the finger lands on the wire to XOR alone.
   let onA;
   for (const fraction of [0.85, 0.75, 0.65, 0.95]) {
     onA = await alongWire(driver, wireElement("XOR", "a"), fraction);
@@ -452,7 +433,6 @@ test("the phone title menu uses touch targets, dismisses outside and returns key
 });
 
 test("Firefox leaves room for saved circuits beside unsaved drafts on a phone", { timeout: 60_000 }, async (t) => {
-  // The selected circuit's pins fill a few lines below the list, as a real circuit's do.
   const ids = Array.from({ length: 8 }, (_, index) => `data${index}`);
   const busy = { ...smallCircuit("busy"), netlist: { components: ids.map((id) => ({ id, type: "INPUT", initial: 0 })), wires: [] },
     positions: Object.fromEntries(ids.map((id, index) => [id, { x: 120, y: 120 + index * 60 }])) };
@@ -557,7 +537,6 @@ for (const theme of ['light', 'dark']) test(`context actions remain reachable on
   assert.equal(await fitsPhoneWidth(driver), true);
   await tap(cancel);
   await driver.wait(until.elementIsNotVisible(bar), 2000, 'Cancel ends the pending wire');
-  // Short landscape retains a scrollable bar rather than pushing actions outside the drawing.
   await resize(740, 360);
   await driver.executeScript("document.querySelector('[data-component=\"XOR\"] .component-handle').focus({preventScroll:true})");
   await driver.actions().sendKeys(Key.ENTER).perform();
@@ -571,7 +550,6 @@ test("Firefox gives each pin a target that does not shrink when a phone zooms ou
   const { dotCenter, pressedPin, click, cancel } = pinTargets(driver);
   const reachesAbove = async (id, name) => {
     const dot = await dotCenter(id, name);
-    // Above an input's output pin is empty canvas: no wire, lead or body.
     await click({ x: dot.x, y: dot.y - PIN_TARGET_REACH });
     const pressed = await pressedPin();
     if (pressed) await cancel();
@@ -590,7 +568,6 @@ test("Firefox lets a finger reach an input pin through the end of the wire that 
   const { driver, tap } = await openPhoneEditor(t);
   const { dotCenter, pressedPin } = pinTargets(driver);
   const a = await dotCenter("XOR", "a");
-  // The wire from A meets XOR.a from the left. This point is on that wire, inside the pin's target.
   await tap({ x: a.x - 8, y: a.y });
   await driver.wait(async () => await pressedPin() === "XOR.a", 2000, "the tap picks up the wire's end at XOR.a instead of selecting the wire");
 });
@@ -651,7 +628,6 @@ test("Firefox fits the half adder above the open Signals sheet on a phone, unles
     assert.ok(samePlace((await boxes()).parts, before.parts), `closing Signals fits the whole canvas again (${width} px)`);
   }
 
-  // Once the author pans, the view is theirs.
   await swipe({ x: 180, y: 220 }, { x: 150, y: 190 });
   await settle();
   const panned = await boxes();
@@ -666,7 +642,6 @@ test("Firefox fits the half adder above the open Signals sheet on a phone, unles
   assert.equal(await zoomPercent(find), zoom);
 });
 
-/** The selection bar's rows, as the names of the controls on each. */
 const selectionBarRows = (driver) => driver.executeScript(`
   const rows = [];
   for (const control of document.querySelectorAll("#selection-actions :is(button, select, input)")) {
@@ -720,7 +695,6 @@ test("Firefox keeps a gate's selection bar to one row on a phone, and never leav
     await keys(Key.ESCAPE);
   }
 
-  // A longer name shortens to fit. It does not push the actions onto a second row.
   await rename("XOR", "NAND2");
   await rename("AND", "CarryFromTheLowerHalfAdder");
   for (const [width, height] of phones) {
@@ -732,10 +706,6 @@ test("Firefox keeps a gate's selection bar to one row on a phone, and never leav
   }
 });
 
-/**
- * Opens a copy of a folder of circuits at phone size from a paired companion. openSharedEditor cannot, because a
- * Firefox window does not get as narrow as a phone.
- */
 async function openPhoneWorkspace(t, source) {
   const workspace = await mkdtemp(join(tmpdir(), "logic-sim-phone-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
@@ -749,7 +719,6 @@ async function openPhoneWorkspace(t, source) {
   await closeWorkspace(driver);
   return phone;
 }
-/** The example 4-bit CPU, open at phone size. */
 async function openPhoneCpu(t) {
   const example = new URL("../../examples/4-bit-cpu/", import.meta.url);
   const phone = await openPhoneWorkspace(t, example);

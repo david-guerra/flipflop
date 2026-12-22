@@ -13,5 +13,4 @@ export interface WorkspaceInfo extends WorkspaceIdentity {
   placementCounts: true;
 }
 
-/** Its own route, so `/circuits` stays the plain list older editors expect. An older companion answers 404. */
 export const LEFT_OUT_PATH = "/circuits/left-out";

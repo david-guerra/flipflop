@@ -1,13 +1,5 @@
 @import "tailwindcss";
 
-/*
- * The editor's tokens: blue-gray neutral surfaces, ink for the drawing, and one action blue kept for the main button,
- * selection, focus, and other interaction states. Signals read through line weight, dashes, and 0/1/X labels; tone is a second cue.
- * The Tailwind theme and the circuit renderer both read these properties.
- *
- * Contrast (WCAG 2.2) against the sheet, light / dark: ink 13.3 / 14.9, low wire 3.9 / 6.2 (3.2 / 4.2 on the selection
- * halo), unknown 5.8 / 8.4, action 5.5 / 7.3, muted text 5.8 / 8.2.
- */
 :root {
   color-scheme: light dark;
   --ink: #242d40;
@@ -18,15 +10,12 @@
   --line: #dae0e9;
   --line-strong: #c4ccd9;
   --surface: #fff;
-  /* The paper the circuit is drawn on, a shade off the surrounding surfaces. */
   --sheet: #fafbfd;
   --chrome: #f6f8fb;
   --hover: #f0f3f8;
   --grid: #d5dce7;
-  /* The one accent: the main button, selection, keyboard focus, the active tool, and pins a wire can reach. */
   --action: #245edb;
   --action-tint: #eaf1ff;
-  /* Behind a hovered or selected wire. Light enough that a low wire on it keeps 3:1. */
   --halo: #d9e6ff;
   --high: var(--ink);
   --low: #727f95;
@@ -63,7 +52,6 @@
   }
 }
 
-/* shadcn/ui's semantic colors, mapped onto the tokens. Destructive actions stay neutral. Focus rings take the accent. */
 @theme inline {
   --color-background: var(--surface);
   --color-foreground: var(--ink);
@@ -104,11 +92,9 @@
   :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 }
 
-/* Only the SVG background uses these. Inheriting them restyles the whole drawing on every zoom step. */
 @property --spacing-grid { syntax: "<length>"; inherits: false; initial-value: 24px; }
 @property --grid-position { syntax: "<length>+"; inherits: false; initial-value: 0px 0px; }
 
-/* The dotted grid on the sheet. Space before the canvas origin, where nothing can be placed, has no dots. */
 #circuit {
   background-color: var(--sheet);
   background-image:
@@ -122,13 +108,10 @@
 .signal-unknown { color: var(--unknown-text); }
 .report-error { color: var(--error-text); }
 
-/* Each signal level's tone, for the canvas and the legend alike. Line weight and dashes carry the level too. */
 [data-level="0"] { --signal: var(--low); }
 [data-level="1"] { --signal: var(--high); }
-/* Dashes mark an unknown wire. The warm tone stays with the X itself, so a sheet with unset inputs doesn't look broken. */
 [data-level="X"] { --signal: var(--ink); }
 
-/* Signal legend strokes, drawn the same way as wires. */
 .legend path { stroke: var(--signal); stroke-width: 1.4; }
 .legend [data-level="1"] path { stroke-width: 2.8; }
 .legend [data-level="X"] path { stroke-dasharray: 5 3.5; }
@@ -142,10 +125,8 @@
   text-align: center;
   background: var(--line);
 }
-/* A 1 fills with ink, as a high output does on the canvas. */
 .signal-bits[data-level="1"] { background: var(--ink); color: var(--surface); }
 
-/* A finger needs about 44 px, so on a phone a control grows to at least that, whatever its desktop size. */
 @utility touch-target {
   @media (width < 40rem) {
     min-width: 2.75rem;
@@ -153,7 +134,6 @@
   }
 }
 
-/* The History tab's timing view: a 1 runs high and a 0 low, an X dashes across the middle, and a bus shows its bits. */
 .wave { display: block; width: 100%; height: auto; overflow: visible; }
 .wave-cursor { fill: var(--action-tint); }
 .wave-line { fill: none; stroke: var(--ink); stroke-width: 1.6; }

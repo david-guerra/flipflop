@@ -1,4 +1,3 @@
-// Write a saved circuit to stdout so it can be placed in any circuit workspace.
 const tiles = 32;
 const components = [];
 const wires = [];
@@ -36,7 +35,6 @@ for (let tile = 1; tile <= tiles; tile++) {
   for (const [bit, source] of [clock, flip, invert, xor, and, or].entries()) {
     wire(source, join, `bit${bit}`, source === flip ? "q" : "out");
   }
-  // The unwired high bit gives each tile a visible eligible target for a wire gesture.
   wire(join, result, "in");
 }
 

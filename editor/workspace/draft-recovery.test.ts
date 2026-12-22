@@ -26,7 +26,6 @@ afterEach(() => vi.unstubAllGlobals());
 const cpu = { id: "cpu", name: "CPU", revision: "a", workspaceId: "workspace" };
 const program = { id: "program", name: "CPU Program", revision: "b", workspaceId: "workspace" };
 
-/** Contents recognizable by the ID of their one input. */
 function contents(id: string, definitions: DefinitionContext["definitions"] = {}): { draft: Draft } & DefinitionContext {
   return {
     draft: { netlist: { components: [{ id, type: "INPUT", initial: 0 }], wires: [] }, positions: new Map([[id, { x: 120, y: 160 }]]) },
@@ -37,7 +36,6 @@ const partsOf = ({ draft }: RecoveredDraft) => draft.netlist.components.map(({ i
 const parts = () => readStoredDrafts().flatMap(partsOf).sort();
 const bases = () => readStoredDrafts().map(({ base }) => base);
 
-/** An entry as the editor stored conflicts before ordinary drafts were kept: without a `conflict` field. */
 const oldEntry = (base: object, id: string) => JSON.stringify({
   base, netlist: contents(id).draft.netlist, positions: { [id]: { x: 120, y: 160 } },
 });

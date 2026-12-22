@@ -5,11 +5,6 @@ import type { Draft } from "./circuit-edits";
 import type { Point } from "./layout";
 import type { Definitions } from "./subcircuit-pins";
 
-/**
- * A gate's footprint spans 108 across from its origin, its first input pin, and from 43 above it to 45 below. Its
- * edges and middle sit at x + 0, 54, 108 and y - 43, + 1, + 45. An INPUT's output row and an OUTPUT's input row sit at
- * its origin's y, and an XOR's inputs 9 above and below it.
- */
 function sheet(...parts: [AuthoringComponent, Point][]): Draft {
   return {
     netlist: { components: parts.map(([part]) => part), wires: [] },
@@ -30,7 +25,6 @@ describe("lining up a dragged part", () => {
     const { origin, guides } = alignmentFor(draft, {}, ["moving"])("moving", { x: 104, y: 300 }, REACH);
 
     expect(origin).toEqual({ x: 100, y: 300 });
-    // From 12 above the still part's top edge to 12 below the moving part's bottom edge.
     expect(guides).toEqual([{ from: { x: 100, y: 100 - GATE.above - GUIDE_OVERHANG }, to: { x: 100, y: 300 + GATE.below + GUIDE_OVERHANG } }]);
   });
 
@@ -38,7 +32,6 @@ describe("lining up a dragged part", () => {
     const definitions: Definitions = {
       wide: { name: "Wide", revision: "saved", netlist: { components: [{ id: "in", type: "INPUT" }, { id: "out", type: "OUTPUT" }], wires: [] } },
     };
-    // The placement is 204 wide, so its middle is at 100 + 102 = 202. The gate's middle is 54 past its origin.
     const draft = sheet([{ id: "block", type: "SUBCIRCUIT", circuitId: "wide" }, { x: 100, y: 100 }], [gate("moving"), { x: 0, y: 0 }]);
 
     const { origin, guides } = alignmentFor(draft, definitions, ["moving"])("moving", { x: 145, y: 300 }, REACH);
@@ -51,7 +44,6 @@ describe("lining up a dragged part", () => {
   test("an input row meets another part's output row, so the wire between them runs straight", () => {
     const draft = sheet([{ id: "A", type: "INPUT", initial: 0 }, { x: 100, y: 100 }], [gate("xor", "XOR"), { x: 0, y: 0 }]);
 
-    // xor.a, 9 above the origin, comes within 3 of A's output row. Its edges are 12 away.
     const { origin, guides } = alignmentFor(draft, {}, ["xor"])("xor", { x: 300, y: 112 }, REACH);
 
     expect(origin).toEqual({ x: 300, y: 100 + XOR_INPUT_ABOVE_ORIGIN });
@@ -62,14 +54,12 @@ describe("lining up a dragged part", () => {
   test("of lines equally near, a pin row wins over an edge", () => {
     const draft = sheet([{ id: "A", type: "INPUT", initial: 0 }, { x: 100, y: 100 }], [gate("xor", "XOR"), { x: 0, y: 0 }]);
 
-    // At 104.5, xor.a is 4.5 below A's output row, and the gate's top, middle and bottom are 4.5 below A's.
     const { origin } = alignmentFor(draft, {}, ["xor"])("xor", { x: 300, y: 104.5 }, REACH);
 
     expect(origin.y, "the pin rows and the edges are all 4.5 apart").toBe(100 + XOR_INPUT_ABOVE_ORIGIN);
   });
 
   test("a pin row lines up before a nearer part's edge that is just as near", () => {
-    // Both sit 3 away: the nearer Output's top edge, and the farther Input's output row against the dragged input row.
     const draft = sheet(
       [{ id: "near", type: "OUTPUT" }, { x: 300, y: 100 }], [{ id: "A", type: "INPUT", initial: 0 }, { x: 0, y: 100 }],
       [{ id: "moving", type: "OUTPUT" }, { x: 0, y: 0 }],
@@ -78,7 +68,6 @@ describe("lining up a dragged part", () => {
     const { origin, guides } = alignmentFor(draft, {}, ["moving"])("moving", { x: 350, y: 103 }, REACH);
 
     expect(origin, "the row and the edge are both 3 away").toEqual({ x: 350, y: 100 });
-    // The guide runs along the row the wire from A would take, across A and the dragged part.
     expect(guides).toEqual([{ from: { x: -GUIDE_OVERHANG, y: 100 }, to: { x: 350 + GATE.width + GUIDE_OVERHANG, y: 100 } }]);
   });
 

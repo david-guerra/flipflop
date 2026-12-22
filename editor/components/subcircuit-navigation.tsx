@@ -6,7 +6,6 @@ import { useEditor, useEditorView } from "./editor-context";
 import { Button } from "./ui/button";
 import { WorkspaceIcon } from "./workspace-icon";
 
-/** The last two ancestors fit on a wide header. The full path is also in the circuit menu. */
 export function CircuitBreadcrumbs({ path }: { path: DialogRef }) {
   const { workspace: { parents, back, companion } } = useEditorView();
   if (!parents.length) return null;
@@ -37,7 +36,6 @@ export function CircuitBreadcrumbs({ path }: { path: DialogRef }) {
 
 const barAction = "gap-1 px-1.5 text-xs font-medium text-action has-[>svg]:px-1.5 max-sm:h-11";
 
-/** The path identifies a particular placement. Usage counts refer to the shared saved circuit. */
 export function SubcircuitNavigation({ path, usage }: { path: DialogRef; usage: DialogRef }) {
   const { workspace: { active, navigationError, parents, placement, back, companion } } = useEditorView();
   const placements = active.placements ?? [];
@@ -89,7 +87,6 @@ export function SubcircuitNavigation({ path, usage }: { path: DialogRef; usage: 
   );
 }
 
-/** Whether the open circuit reads what its placement receives. After a local change, one button brings that back. */
 function PlacementInputs({ placement }: { placement: string }) {
   const { model } = useEditorView();
   const following = useEditor(followsParentInputs);
@@ -103,14 +100,12 @@ function PlacementInputs({ placement }: { placement: string }) {
   );
 }
 
-/** Offers to edit only the placement the author followed, by giving it a saved copy of this circuit. */
 function MakeIndependent() {
   const { workspace: { active, companion, isActiveDirty, makeIndependent, nameForCopy, parents } } = useEditorView();
   const [suggested, setSuggested] = useState<string>();
   const name = draftName(active);
   const { draft, placement } = parents.at(-1)!;
   const parent = draftName(draft);
-  /** The placement of the parent, when the path goes further up. */
   const above = parents.at(-2)?.placement;
   return (
     <>

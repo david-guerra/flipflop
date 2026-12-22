@@ -6,7 +6,6 @@ import { WorkspaceIcon } from "./workspace-icon";
 
 const keys = (...names: string[]) => names.map((name, index) => <Fragment key={name}>{index > 0 && " "}<Kbd>{name}</Kbd></Fragment>);
 
-/** What each shortcut does and how to reach it. Every entry works in the editor today. */
 const shortcuts: [string, ReactNode][] = [
   ["Select several", <>Drag a box or <Kbd>Shift</Kbd>-click</>],
   ["Select on touch", "Hold, then drag a box"],
@@ -39,7 +38,6 @@ const shortcuts: [string, ReactNode][] = [
   ["Show these shortcuts", keys("?")],
 ];
 
-/** How the canvas draws each signal level: heavy for 1, thin for 0, dashed for X. */
 const levels = [["1", "1 High"], ["0", "0 Low"], ["X", "X Unknown"]] as const;
 
 function ShortcutList() {
@@ -55,7 +53,6 @@ function ShortcutList() {
   );
 }
 
-/** The editing shortcuts in a dialog. Esc, Close, or a press outside it closes it. */
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {

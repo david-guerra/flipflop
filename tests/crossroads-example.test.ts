@@ -10,10 +10,8 @@ const LAMPS = [
   ...FIELDS.flatMap((field) => [`E${field}`, `S${field}`]),
   "Red", "Yellow", "Green", "Red_2", "Yellow_2", "Green_2",
 ];
-/** The lights of the street whose turn it is, for each tick of the turn. */
 const TURN = [["Red", "Yellow"], ["Green"], ["Green"], ["Green"], ["Green"], ["Green"], ["Yellow"], ["Red"]];
 
-/** Every output at a tick from 0 to 15. The across street goes first, and the other street waits at red on field 0. */
 function outputsAt(tick: number) {
   const time = tick % 8;
   const acrossTurn = tick < 8;
@@ -50,7 +48,6 @@ test("the crossroads example gives each street its turn and starts over after 16
     rootId: circuit.id,
     definitions: Object.fromEntries(Object.entries(definitions).map(([id, { netlist }]) => [id, netlist])),
   });
-  // Odd steps are rising edges and advance one tick. Step 31 is back at tick 0, and step 33 at tick 1.
   for (let step = 0; step <= 33; step++) {
     if (step > 0) ({ signals } = engine.stepClock());
     const risingEdges = Math.ceil(step / 2);

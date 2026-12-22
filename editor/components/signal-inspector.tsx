@@ -15,11 +15,9 @@ const kinds: Partial<Record<AuthoringComponent["type"], string>> = {
   INPUT: "Input", OUTPUT: "Output", CLOCK: "Clock", DFF: "D flip-flop", LOW: "Constant 0", SPLIT: "Split", JOIN: "Join",
 };
 
-/** The selection to inspect: one component or wire, while nothing else is under way. */
 const inspected = ({ selection, interaction }: EditorState) =>
   interaction.kind === "idle" && selection?.kind !== "components" ? selection : undefined;
 
-/** What the selected component or wire is, and the signals it offers. */
 function describe(selection: Selection | undefined, draft: Draft, definitions: Definitions) {
   if (!selection || selection.kind === "components") return;
   if (selection.kind === "wire") {
@@ -33,7 +31,6 @@ function describe(selection: Selection | undefined, draft: Draft, definitions: D
   return { title: part.id, kind, part, wire: undefined, signals: signalsOf(part, definitions) };
 }
 
-/** Both tabs follow the same output when the user chooses one on a splitter or linked circuit. */
 export function useSignalSelection() {
   const selection = useEditor(inspected);
   const draft = useEditor((state) => state.draft);
@@ -44,14 +41,12 @@ export function useSignalSelection() {
   return { subject, signal, choose };
 }
 
-/** The live value, bit controls and explanation for the selected component or wire. */
 export function SignalInspector({ subject, signal, choose }: ReturnType<typeof useSignalSelection>) {
   const { model, workspace: { camera } } = useEditorView();
   const draft = useEditor((state) => state.draft);
   const definitions = useEditor((state) => state.definitions);
   const levels = useEditor((state) => state.levels);
   const unavailable = useEditor((state) => Boolean(state.simulationProblem || state.simulationError));
-  // Topology changes only with the drawing or selection, never with clock playback.
   const connections = useMemo(() => {
     if (!subject) return [];
     if (subject.wire) return [
@@ -84,7 +79,6 @@ export function SignalInspector({ subject, signal, choose }: ReturnType<typeof u
             <button key={pinKey(candidate)} type="button" aria-pressed={candidate === signal}
               onClick={() => {
                 choose(candidate);
-                // An open explanation moves to the chosen output.
                 if (model.getState().explaining) model.explain(candidate);
               }}
               className="touch-target flex min-h-7 items-center gap-2 rounded-md px-2 text-left hover:bg-accent aria-pressed:bg-action-tint">
@@ -123,7 +117,6 @@ export function SignalInspector({ subject, signal, choose }: ReturnType<typeof u
   );
 }
 
-/** Sets each bit of an input to 0, 1, or X, from bit 0 on the right. A single-bit input has one row. */
 function BitEditor({ id, value }: { id: string; value: string }) {
   const { model } = useEditorView();
   const unavailable = !/^[01X]+$/.test(value);
@@ -154,7 +147,6 @@ function BitEditor({ id, value }: { id: string; value: string }) {
   );
 }
 
-/** A flip-flop's D, CLK, and Q now, and the D its last rising clock edge stored in Q, even if D has moved on. */
 function FlipFlop({ id, q }: { id: string; q: string }) {
   const sample = useEditor((state) => state.history.samples.get(id));
   const wires = useEditor((state) => state.draft.netlist.wires);
@@ -173,7 +165,6 @@ function FlipFlop({ id, q }: { id: string; q: string }) {
   );
 }
 
-/** "Why this value?": the readings that settle the signal, while the canvas dims everything else. */
 function Why({ signal, onToggle }: { signal: SignalRef; onToggle(open: boolean): void }) {
   const explanation = useEditor((state) => (sameSignal(state.explaining, signal) ? explanationOf(state) : undefined));
   const open = Boolean(explanation);

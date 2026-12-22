@@ -41,7 +41,6 @@ impl InspectableNetlist {
         let netlist = ResolvedNetlist {
             root: self.root,
             root_id: self.root_id,
-            // A malformed definition must not prevent inspection of the other branches.
             definitions: self
                 .definitions
                 .into_iter()
@@ -55,13 +54,12 @@ impl InspectableNetlist {
         let mut problems = compiler.problems.unwrap();
         match expanded {
             Ok(_) => problems.extend(crate::netlist::cycle_problems(&compiler.nodes)),
-            Err(error) => problems.push(error), // Expansion stops at the size limit.
+            Err(error) => problems.push(error),
         }
         problems
     }
 }
 
-/// A flat circuit is one sheet of primitives with nothing saved to place.
 impl From<Netlist> for ResolvedNetlist {
     fn from(netlist: Netlist) -> Self {
         Self {
@@ -230,7 +228,6 @@ impl ResolvedNetlist {
         let index = self.root.wires.len();
         validate_sheet_size(self.root.components.len(), index + 1)?;
         let mut compiler = self.compiler(None);
-        // Include the prospective root wire in the same expanded budget as the existing wires.
         compiler.wires = 1;
         let parts = compiler.expand(&self.root)?;
         validate_gate_order(&compiler.nodes)?;
@@ -383,7 +380,6 @@ impl<'a> Compiler<'a> {
             .connect_wire(parts, "", index, wire)?
             .expect("strict compilation reports invalid wires as errors");
         let result = crate::netlist::validate_gate_order(&self.nodes);
-        // Every candidate starts with the same connections, including after a cycle rejection.
         for target in targets {
             self.nodes[target].sources[slot] = None;
         }
@@ -479,7 +475,6 @@ impl<'a> Compiler<'a> {
                         node.id
                     ));
                 }
-                // A boundary input takes the parent's value, including X when unconnected.
                 Kind::Input | Kind::Output => {
                     node.kind = Kind::PassThrough;
                     node.initial = Signal::Unknown;

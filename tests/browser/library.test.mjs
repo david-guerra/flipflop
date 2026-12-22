@@ -28,7 +28,6 @@ test("the offline component library filters by name and type and places one name
   assert.doesNotMatch(await (await find("aside")).getText(), /Inputs & outputs|Logic gates/i);
   await type(Key.ESCAPE);
   assert.equal(await search.getAttribute("value"), "", "Esc clears a search before it closes the library");
-  // Words start matches, so "or" never finds "outputs" or "memory", and a bus is an input or output with a width.
   await type("Or");
   assert.deepEqual(await results(), ["OR"], "a search matches the start of a word, so not outputs or memory");
   await type(Key.ESCAPE, "bUs");
@@ -112,7 +111,6 @@ for (const theme of ["light", "dark"]) {
       await type("a");
       assert.equal(await (await active()).getAttribute("aria-label"), "Find a component", "A finds a component");
     }
-    // Arrow keys move between the library's tabs and keep focus on the tab.
     await driver.executeScript("document.getElementById('library-tab-components').focus()");
     await type(Key.ARROW_RIGHT);
     assert.equal(await (await active()).getAttribute("id"), "library-tab-saved");
@@ -179,7 +177,6 @@ test("the library names files it left out, keeps the other circuits usable and c
   });
   const torn = "WideCombinationalSignalSelectorWithNamedPorts";
   const good = ["Good", "Good 2", "Good 3", "Good 4"];
-  // The first circuit is selected, and its pins fill a few lines below the list, as a real circuit's do.
   await writeFile(join(workspace, "Good.json"), contents("Kept", ...Array.from({ length: 8 }, (_, index) => `data${index}`)));
   for (const name of good.slice(1)) await writeFile(join(workspace, `${name}.json`), contents("Other"));
   await writeFile(join(workspace, "Twin.json"), contents("Twin"));
@@ -207,7 +204,6 @@ test("the library names files it left out, keeps the other circuits usable and c
   assert.match(text, /Twin copy\.json[\s\S]*same circuit as[\s\S]*Twin\.json/i);
   assert.ok(await driver.executeScript("return arguments[0].scrollWidth <= arguments[0].clientWidth", notice), "long file names wrap");
 
-  // However many there are, a phone's sheet keeps its buttons in reach. The files come last in the list that scrolls.
   const many = Array.from({ length: 30 }, (_, index) => `torn ${index + 10}.json`);
   await Promise.all(many.map((name) => writeFile(join(workspace, name), "{")));
   await resize(390, 740);
@@ -309,7 +305,6 @@ test("Firefox opens the latest saved revision of the circuit already open, unles
   await driver.wait(until.elementLocated(By.css('[data-action="open-saved"]:enabled')), 3000);
   await driver.findElement(By.css('header button[aria-label="Redo"]')).click();
   await driver.wait(async () => await placeOf(find, "firstIn") === moved, 3000);
-  // A saved revision that takes the draft's changes away needs the row's Discard, which asks first.
   await discardListed(driver, "first");
   await driver.wait(async () => await placeOf(find, "firstIn") !== moved, 5000);
   await expectIdentity(find, "first", "Saved");
@@ -366,7 +361,6 @@ test("Firefox lists what another program did to the folder while the library was
   await writeFile(join(workspace, "first.json"), JSON.stringify({ ...changed, revision: randomUUID() }));
   await writeFile(join(workspace, "added.json"), JSON.stringify(smallCircuit("added")));
   await rm(join(workspace, "second.json"));
-  // The library opens again on the tab it was closed on.
   await click('#dock [data-dock="library"]');
   await driver.wait(until.elementIsVisible(library), 2000);
   await expectListed(["added", "first"], "the added circuit is there and the deleted one is gone");

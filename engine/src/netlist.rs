@@ -44,7 +44,6 @@ impl From<Signal> for SignalValue {
     }
 }
 
-/// A named value in an authored circuit. Bus strings put the most significant bit first.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum CircuitValue {
@@ -224,7 +223,6 @@ impl Compiled {
             && self.nodes.iter().all(|node| {
                 other_nodes.get(&node.id).is_some_and(|candidate| {
                     node.kind == candidate.kind
-                        // The caller supplies live root inputs when compiling for Refresh.
                         && (node.kind == Kind::Input || node.initial == candidate.initial)
                         && node.sources.map(|source| source.map(|i| &self.nodes[i].id))
                             == candidate.sources.map(|source| source.map(|i| &other.nodes[i].id))
@@ -328,7 +326,6 @@ pub(crate) fn cycle_problems(nodes: &[ComponentNode]) -> Vec<String> {
         if remaining[start] == 0 {
             continue;
         }
-        // A node downstream of an existing cycle can still be rewired without adding feedback.
         visited.fill(false);
         visited[start] = true;
         pending.push(start);

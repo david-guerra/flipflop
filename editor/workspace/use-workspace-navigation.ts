@@ -14,17 +14,13 @@ export type DraftKey = string | typeof unverifiedDraft | undefined;
 
 interface DraftMetadata {
   circuitId?: string;
-  /** The draft as last saved or opened. A draft restored after a reload has none, so it stays unsaved work. */
   baseline?: Draft;
   exampleNetlist?: Draft["netlist"];
   saved?: SavedCircuitBase;
   conflict?: RecoveryBase;
-  /** The saved circuit this draft started from, which is no longer in the workspace. */
   missing?: SavedCircuitBase;
   name: string;
-  /** Whether the browser stored the draft's latest changes, or refused them. Unset while nothing is stored. */
   stored?: boolean;
-  /** The half adder link opened this untitled draft instead of a fresh example. */
   heldExample?: boolean;
   placements?: DirectPlacements[];
 }
@@ -35,24 +31,16 @@ interface InactiveDraft {
   definitions: DefinitionContext["definitions"];
 }
 
-/** Every draft the tab holds. */
 interface Drafts {
   active: DraftMetadata;
-  /** The drafts with unsaved work that are not open. */
   inactive: ReadonlyMap<DraftKey, InactiveDraft>;
 }
 
-/** What the editor found when the page loaded. */
 export interface Startup {
-  /** The workspace this tab's stored drafts belong to. */
   workspaceId?: string;
-  /** The stored draft that is open. */
   restored?: RecoveredDraft;
-  /** The other stored drafts. */
   recoveries: RecoveredDraft[];
-  /** The half adder example is open. */
   example?: boolean;
-  /** The half adder link opened the stored untitled draft instead. */
   heldExample?: boolean;
   error?: string;
 }
@@ -61,7 +49,6 @@ interface PendingView {
   framing?: Framing;
   focused?: HTMLElement | SVGElement;
   focusInput?: string;
-  /** The same drawing stays on screen, so its view stays as it is. */
   keepView?: boolean;
 }
 
@@ -75,7 +62,6 @@ function draftKey(draft: DraftMetadata): DraftKey {
 }
 
 function recoveredMetadata({ base, conflict, name, example }: RecoveredDraft): DraftMetadata {
-  // Without a workspace, nothing shows which folder the base circuit was in, so the draft can't be saved to it.
   const saved = base?.workspaceId && !conflict ? { ...base, workspaceId: base.workspaceId } : undefined;
   return {
     circuitId: base?.workspaceId && base.id, name, saved, conflict: saved ? undefined : base, stored: true,
@@ -83,32 +69,26 @@ function recoveredMetadata({ base, conflict, name, example }: RecoveredDraft): D
   };
 }
 
-/** The saved circuit a draft started from. An untitled draft has none. */
 function baseOf({ conflict, saved, missing }: DraftMetadata) {
   return conflict ?? saved ?? missing;
 }
 
-/** Removes the stored copy of a draft that was saved or discarded. */
 function forgetDraft(draft: DraftMetadata) {
   if (draft.stored !== undefined) clearStoredDraft(baseOf(draft));
 }
 
-/** Whether the draft started from a known saved circuit, which discarding it can go back to while that circuit exists. */
 export function hasSavedRevision({ saved, conflict }: DraftMetadata) {
   return Boolean(saved || conflict?.workspaceId);
 }
 
-/** What the editor calls a draft: its saved circuit's name. A name typed for a first save counts once that save succeeds. */
 export function draftName({ saved, conflict, missing, exampleNetlist }: DraftMetadata) {
   return (saved ?? conflict ?? missing)?.name ?? (exampleNetlist ? "Half adder" : "Untitled circuit");
 }
 
-/** The drafts that no listed circuit stands for, such as an untitled one. */
 export function draftsWithoutRow(inactive: Drafts["inactive"], circuits: SavedCircuitSummary[]) {
   return Array.from(inactive).filter(([, { draft }]) => !circuits.some(({ id }) => id === draft.circuitId));
 }
 
-/** Tells the rows of those drafts apart. */
 export const rowKey = (key: DraftKey) => typeof key === "string" ? key : key ? "unverified" : "untitled";
 
 export function summary({ name, circuit: { id, revision } }: SavedCircuitEntry) {
@@ -157,7 +137,6 @@ export function useWorkspaceNavigation(
   const [camera] = useState(() => new CanvasView(viewport));
   const [companion, setCompanion] = useState<CompanionClient>();
   const workspaceId = useRef(startup.workspaceId);
-  /** What the library asks of the workspace dialog. */
   const workspaceDialog = useRef<{ connect(): void; discard(key: DraftKey): void }>(undefined);
   const [savedGeneration, setSavedGeneration] = useState(0);
   const [drafts, showDrafts] = useState<Drafts>(() => ({
@@ -172,19 +151,13 @@ export function useWorkspaceNavigation(
       }];
     })),
   }));
-  /** The drafts as of now, which an edit may need before React shows them. */
   const latest = useRef(drafts);
   const { active, inactive: inactiveDrafts } = drafts;
   const [parents, setParents] = useState<{ draft: DraftMetadata; placement: string }[]>([]);
   const [pending, setPending] = useState<string>();
   const [navigationError, setNavigationError] = useState(startup.error);
   const [canvasView, setCanvasView] = useState<PendingView>();
-  /**
-   * The pan and zoom each browser draft had when the editor last left it, kept while the tab stays in this circuit
-   * workspace. A draft without one fits its circuit when it opens. Views are never saved or recovered.
-   */
   const draftFramings = useRef(new Map<DraftKey, Framing>());
-  /** The model has another draft than `latest` says, until the drafts change. */
   const changingDraft = useRef(false);
   const navigating = useRef(false);
 
@@ -212,7 +185,6 @@ export function useWorkspaceNavigation(
     updateDrafts({ active: typeof next === "function" ? next(latest.current.active) : next });
   }
 
-  /** Stores one draft while it has unsaved work, and removes its stored copy once it has none. */
   function keepStored(metadata: DraftMetadata, draft: Draft, definitions: DefinitionContext["definitions"]): DraftMetadata {
     let stored: boolean | undefined;
     if (draftIsDirty(metadata, draft) && (draftKey(metadata) !== undefined || draft.netlist.components.length > 0)) {
@@ -224,7 +196,6 @@ export function useWorkspaceNavigation(
     return stored === metadata.stored ? metadata : { ...metadata, stored };
   }
 
-  /** Stores the open draft, and those the browser refused before. With `all`, stores every draft again. */
   function storeDrafts(all = false) {
     const { draft, definitions } = model.getState();
     const active = keepStored(latest.current.active, draft, definitions);
@@ -238,7 +209,6 @@ export function useWorkspaceNavigation(
     if (active !== latest.current.active || inactive !== latest.current.inactive) latest.current = { active, inactive };
   }
 
-  // Drafts are stored as the author edits, so a page that crashes keeps them too. A drag is stored where it ends.
   useLayoutEffect(() => {
     let { draft, definitions } = model.getState();
     return model.subscribe(() => {
@@ -251,7 +221,6 @@ export function useWorkspaceNavigation(
     });
   }, [model]);
 
-  /** Opens another draft in the model. The caller then says which one it is, and until then nothing is stored. */
   async function changeDraft(action: () => Promise<void>) {
     changingDraft.current = true;
     try {
@@ -262,13 +231,11 @@ export function useWorkspaceNavigation(
     }
   }
 
-  /** Makes the open draft an edit of the circuit it was just saved as. */
   function finishSave(next: DraftMetadata) {
     forgetDraft(latest.current.active);
     setActive(next);
   }
 
-  /** Associates the tab's drafts with the workspace the editor paired with. */
   function joinWorkspace(id: string) {
     workspaceId.current = id;
     updateDrafts({}, true);
@@ -285,7 +252,6 @@ export function useWorkspaceNavigation(
     setNavigationError(undefined);
   }
 
-  /** Keeps the active draft and its view so the editor can return to them. */
   async function captureActive(): Promise<InactiveDraft> {
     draftFramings.current.set(draftKey(active), camera.capture());
     const session = await model.captureDraft();
@@ -299,7 +265,6 @@ export function useWorkspaceNavigation(
     const keepPrevious = previousKey !== nextKey && draftIsDirty(previous.draft, previous.session.draft);
     const inactive = new Map(latest.current.inactive);
     const replaced = previousKey === nextKey ? previous : inactive.get(nextKey);
-    // A draft that is only reopened keeps its stored copy.
     if (replaced && next.stored === undefined) forgetDraft(replaced.draft);
     if (keepPrevious) inactive.set(previousKey, previous);
     inactive.delete(nextKey);
@@ -315,7 +280,6 @@ export function useWorkspaceNavigation(
       const { conflict, circuitId } = retained.draft;
       const resolve = client && (!conflict || conflict.workspaceId === client.workspaceId)
         ? client.resolveSubcircuits : async () => retained.definitions;
-      // Only a list loaded now shows that the saved circuit was deleted. Without one, the draft stays tied to it.
       const circuits = retained.draft.saved ? await client?.list().catch(() => undefined) : undefined;
       const missing = circuits !== undefined && !circuits.some(({ id }) => id === circuitId);
       await changeDraft(() => model.reopenDraft(retained.session, resolve, circuitId));
@@ -327,7 +291,6 @@ export function useWorkspaceNavigation(
       await changeDraft(() => model.openDraft(draft, context, openLatest));
       activateDraft(savedDraft(entry, client, model.getState().draft), previous);
     }
-    // The latest saved revision replaces the discarded draft where it was open, and opens fitted.
     if (openLatest) draftFramings.current.delete(key);
     else setParents([]);
     setNavigationError(undefined);
@@ -338,7 +301,6 @@ export function useWorkspaceNavigation(
     return draftKey(active) === undefined ? isActiveDirty() : inactiveDrafts.has(undefined);
   }
 
-  /** Replaces only the single untitled slot after its explicit discard confirmation. */
   async function startNewDraft(discardUntitled = false) {
     await model.settleRename();
     if (hasDirtyUntitled() && !discardUntitled) return false;
@@ -352,7 +314,6 @@ export function useWorkspaceNavigation(
     return true;
   }
 
-  /** Discards one draft. The open one goes back to its last saved revision with `goBack`, or else to an untitled circuit. */
   async function discardDraft(client: CompanionClient | undefined, key: DraftKey, goBack: boolean) {
     if (key === draftKey(active)) {
       if (goBack) return openFromCircuits(client, { key, openLatest: true });
@@ -363,7 +324,6 @@ export function useWorkspaceNavigation(
     const inactive = new Map(latest.current.inactive);
     const discarded = inactive.get(key);
     if (!discarded) return;
-    // Removing an ancestor abandons the whole path, including the worker's paused runs.
     if (parents.some(({ draft }) => draftKey(draft) === key)) {
       await model.clearParents();
       setParents([]);
@@ -374,7 +334,6 @@ export function useWorkspaceNavigation(
     updateDrafts({ inactive });
   }
 
-  /** A copy gets a new identity while the original dirty draft stays available. */
   async function activateCopy(entry: SavedCircuitEntry, client: CompanionClient) {
     const previous = await captureActive();
     const { definitions } = model.getState();
@@ -386,7 +345,6 @@ export function useWorkspaceNavigation(
     setCanvasView({ keepView: true });
   }
 
-  /** Runs a navigation that resolves to the view to show, or none to fit. A failure returns to the current view. */
   function navigate(message: string, action: () => Promise<Framing | undefined>, focusInput?: string) {
     if (navigating.current) return false;
     navigating.current = true;
@@ -409,7 +367,6 @@ export function useWorkspaceNavigation(
     return true;
   }
 
-  /** Opens a circuit from the library, which leaves the canvas in reach, so editing waits until it is open. */
   function openFromLibrary(target: DraftTarget, onOpened: () => void) {
     navigate("Opening circuit…", async () => {
       await openFromCircuits(companion, target);
@@ -455,7 +412,6 @@ export function useWorkspaceNavigation(
       }
       activateDraft(opened, previous);
       setParents((path) => [...path, { draft: previous.draft, placement: placement.id }]);
-      // Every placement of a saved circuit shares its draft, so they share its view too.
       return draftFramings.current.get(draftKey(opened));
     });
   }
@@ -474,13 +430,10 @@ export function useWorkspaceNavigation(
     navigate("Returning to parent circuit…", () => returnTo(companion, index));
   }
 
-  /** A free name for a copy of a saved circuit: "Lights copy", then "Lights copy 2". */
   async function nameForCopy(client: CompanionClient, name: string) {
     const [circuits, leftOut] = await Promise.all([client.list(), client.listLeftOut()]);
-    // A file the workspace can't read still holds its name.
     const taken = new Set([...circuits.map(({ name }) => name), ...leftOut.map(({ file }) => file.replace(/\.json$/i, ""))]
       .map((name) => name.toLowerCase()));
-    // A file renamed outside the editor may have a name that a new circuit can't, such as "Lights (1)".
     const allowed = name.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, " ").replace(/^[^\p{L}\p{N}]+/u, "");
     const base = `${allowed.slice(0, 70).trimEnd()} copy`.trimStart();
     let copy = base;
@@ -488,10 +441,6 @@ export function useWorkspaceNavigation(
     return copy;
   }
 
-  /**
-   * Gives the placement the author followed a copy of its circuit, so an edit stays out of the other placements. The
-   * copy takes the unsaved changes. The parent changes its link as one undo step, which saving the parent keeps.
-   */
   async function makeIndependent(client: CompanionClient, name: string) {
     await model.settleRename();
     const { draft: parent, placement } = parents.at(-1)!;
@@ -510,7 +459,6 @@ export function useWorkspaceNavigation(
     });
   }
 
-  /** Saves part of the open draft as a circuit of its own, then puts a placement of it in the draft. */
   async function saveExtraction(client: CompanionClient, name: string, { circuit, placement, linkedTo }: Extraction) {
     const { circuit: { id } } = await client.create(name, contentsOf(circuit));
     const definitions = await client.resolveSubcircuits([id], active.saved?.id);

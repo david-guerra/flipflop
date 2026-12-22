@@ -1,6 +1,5 @@
 import type { Draft } from "./circuit-edits";
 
-/** A fresh browser draft for the example, with ordinary editable components and wires. */
 export function createHalfAdderDraft(): Draft {
   return {
     netlist: {

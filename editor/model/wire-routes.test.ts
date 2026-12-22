@@ -7,7 +7,6 @@ import { pinLocation, routeKey, routeLayout, type Point } from "./layout";
 const out = (x: number, y: number): RouteEnd => ({ x, y, facing: "right" });
 const into = (x: number, y: number): RouteEnd => ({ x, y, facing: "left" });
 
-/** Every segment of a route runs horizontally or vertically. */
 function expectRightAngles(points: Point[]) {
   for (let index = 1; index < points.length; index++) {
     const [a, b] = [points[index - 1], points[index]];
@@ -15,7 +14,6 @@ function expectRightAngles(points: Point[]) {
   }
 }
 
-/** Whether a segment passes through a box's inside. Touching its edge does not count. */
 function enters([a, b]: [Point, Point], box: Box) {
   const [left, right] = [Math.min(a.x, b.x), Math.max(a.x, b.x)];
   const [top, bottom] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
@@ -24,7 +22,6 @@ function enters([a, b]: [Point, Point], box: Box) {
 }
 const segments = (points: Point[]) => points.slice(1).map((point, index): [Point, Point] => [points[index], point]);
 
-/** A crossing or a shared branch is fine. Different signals must not run along the same line. */
 function expectSeparateTracks(paths: { source: string; points: Point[] }[]) {
   const runs = paths.flatMap(({ source, points }) => segments(points).map(([a, b]) => {
     const vertical = a.x === b.x;
@@ -141,7 +138,6 @@ describe("routing several nets together", () => {
   });
 
   test("detours of different nets into one column of inputs keep apart", () => {
-    // Two gates stacked at x 100, each fed from a component further right, as in a counter's feedback.
     const gate = (y: number) => ({ x: 100, y: y - 22, width: 108, height: 44 });
     const source = (y: number) => ({ x: 400, y: y - 22, width: 108, height: 44 });
     const routed = routeNets([
@@ -183,7 +179,6 @@ describe("wiring on the saved CPU and ALU examples", () => {
     const length = segments(feedback).reduce((sum, [a, b]) => sum + Math.hypot(a.x - b.x, a.y - b.y), 0);
     const [start, end] = [feedback[0], feedback.at(-1)!];
     const direct = Math.abs(start.x - end.x) + Math.abs(start.y - end.y);
-    // Allow room to go around the parts at both ends, up to a round trip of one register row.
     expect(length - direct, "a detour around both ends takes at most a round trip of one register row").toBeLessThanOrEqual(2 * (positions.Acc1.y - positions.Acc0.y));
   });
 
@@ -191,7 +186,6 @@ describe("wiring on the saved CPU and ALU examples", () => {
     const { paths, positions } = sheet("4-bit ALU");
     for (let bit = 0; bit < 4; bit++) {
       const { x, y } = positions[`AndResult${bit}`];
-      // The central part of the ID above the gate, away from font-dependent edges.
       const label = { x: x + 32, y: y - 36, width: 44, height: 9 };
       const path = paths.get(`AddResult${bit}.out>Result${bit}.a`)!;
       expect(segments(path).some(segment => enters(segment, label)), `AndResult${bit}`).toBe(false);

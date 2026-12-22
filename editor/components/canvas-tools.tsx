@@ -5,10 +5,6 @@ import { canResetSimulation, canRunClock, hasClock } from "../model/editor-model
 import { useEditor, useEditorView } from "./editor-context";
 import { WorkspaceIcon } from "./workspace-icon";
 
-/**
- * A simulation button whose shortcut shows in its tooltip. While `unavailableReason` is set, the button stays focusable,
- * ignores presses, reads as dimmed and dashed, and shows the reason as its tooltip.
- */
 function SimulationButton({ shortcut, unavailableReason, title, onClick, className, children, ...props }:
   ComponentProps<typeof Button> & { shortcut: string; unavailableReason?: string }) {
   const unavailable = unavailableReason !== undefined;
@@ -23,10 +19,6 @@ function SimulationButton({ shortcut, unavailableReason, title, onClick, classNa
   );
 }
 
-/**
- * Clock controls for a circuit with a CLOCK, and Reset while the circuit has an input or clock to restore. A circuit
- * without a clock runs live, which the group says in words beside Reset.
- */
 export function SimulationControls({ className }: { className: string }) {
   const { model, showSignals } = useEditorView();
   const clocked = useEditor(hasClock);
@@ -73,10 +65,6 @@ const zoomButton = "inline-flex h-[27px] min-w-[27px] items-center justify-cente
   + "font-medium text-muted-foreground tabular-nums outline-none hover:bg-accent hover:text-foreground "
   + "focus-visible:outline-2 focus-visible:outline-ring max-sm:h-11 max-sm:min-w-11";
 
-/**
- * Canvas navigation: the Hand tool beside zoom and fit. The Hand tool pans on a press anywhere, even over a
- * component, without moving or toggling it. H turns it on or off, and Esc or V turns it off.
- */
 export function ZoomControls({ className }: { className: string }) {
   const { model, workspace: { camera } } = useEditorView();
   const scale = useSyncExternalStore(camera.subscribe, camera.zoomLevel);

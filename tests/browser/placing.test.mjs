@@ -296,7 +296,6 @@ test("the picker places components near the pointer and names them on the canvas
   assert.equal(await name.isDisplayed(), false);
   assert.equal((await findAll('[data-component="xor"]')).length, 1, "Escape keeps the current ID");
 
-  // Text goes in all at once, as a paste does.
   await driver.actions().doubleClick(await component("xor")).perform();
   await driver.executeScript("document.execCommand('insertText', false, 'g'.repeat(5000))");
   assert.equal(await name.getAttribute("value"), "g".repeat(32), "a paste stops at the longest name a part can have");
@@ -311,7 +310,6 @@ test("a name still being typed is kept when the next press starts another action
   await driver.actions().move(await point(120, 165)).doubleClick().perform();
   await click('#component-picker [data-place="INPUT"]');
   await type("Go");
-  // Until the name is committed, the component still has its default ID.
   await click('[data-component="A"] .switch-track');
   assert.ok(await exists("Go"), "pressing the switch keeps the typed name");
   assert.equal(await value("Go"), "1", "the same press toggles the input");
@@ -434,7 +432,6 @@ test("Firefox names and draws a part the same in the quick picker, the dock and 
   `);
   for (const [label, icon] of Object.entries(docked)) assert.equal(icon, library[label], `the dock's ${label}`);
 
-  // Opened near the top left, the picker shares its first rows with the zoom controls.
   await driver.actions().move(await point(40, 120)).doubleClick().perform();
   await driver.wait(until.elementIsVisible(await find("#component-picker")), 2000);
   assert.equal(await pickerOver(driver, "Canvas navigation"), "picker", "the picker opens on top of the zoom controls");
@@ -449,7 +446,6 @@ test("Firefox names and draws a part the same in the quick picker, the dock and 
     ["INPUT", "I"], ["XOR", "X"], ["AND", "A"], ["OUTPUT", "O"], ["CLOCK", "C"], ["DFF", "D"], ["NOT", "N"], ["OR", "R"],
     ["NAND", "B"], ["NOR", "V"], ["BUS_INPUT", null], ["BUS_OUTPUT", null], ["SPLIT", null], ["JOIN", null], ["LOW", null],
   ], "the picker keeps its order and letter keys");
-  // The library has no separate bus input or output: a width makes one from an Input or Output.
   const shared = picked.filter(({ kind }) => !kind.startsWith("BUS_"));
   assert.deepEqual(shared.map(({ label }) => label).sort(), Object.keys(library).sort());
   assert.deepEqual(shared.filter(({ label, icon }) => icon !== library[label]).map(({ label }) => label), [],

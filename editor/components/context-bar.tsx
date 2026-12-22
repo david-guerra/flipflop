@@ -22,7 +22,6 @@ function Dismiss({ label, onClick }: { label: string; onClick(): void }) {
   );
 }
 
-/** A dock menu's parts. Arrow keys move between them and Esc closes the menu. */
 function MenuChoices({ menu, onChoose, onClose }: {
   menu: DockMenu;
   onChoose(kind: PartKind, event: MouseEvent): void;
@@ -59,15 +58,10 @@ function MenuChoices({ menu, onChoose, onClose }: {
   );
 }
 
-/**
- * What the part being placed is called, its width where it has one, and how to place it. A placement started from
- * the keyboard takes focus to the width, and Enter there places the part where its preview waits.
- */
 function PlacementBar({ keyboard }: { keyboard: boolean }) {
   const { model } = useEditorView();
   const placing = useEditor((state) => state.interaction.kind === "placing" ? state.interaction : undefined);
   const select = useRef<HTMLSelectElement>(null);
-  /** Where the placement focused last started. A width change keeps the same start, and focus stays put. */
   const focusedFor = useRef<Point>(undefined);
   const start = placing?.at;
   useLayoutEffect(() => {
@@ -105,7 +99,6 @@ function PlacementBar({ keyboard }: { keyboard: boolean }) {
   );
 }
 
-/** How to place what waits on the pointer. Shift repeats a placement with a mouse. */
 function ToPlace() {
   return (
     <>
@@ -115,7 +108,6 @@ function ToPlace() {
   );
 }
 
-/** How many copied components wait to be placed, and how to place or cancel them. */
 function PasteBar() {
   const { model } = useEditorView();
   const count = useEditor((state) => state.interaction.kind === "pasting" ? state.interaction.bundle.components.length : 0);
@@ -129,15 +121,10 @@ function PasteBar() {
   );
 }
 
-/**
- * The parts that can end a wire released on empty canvas, at the wire's width: an Output or Input, a Split or Join for
- * a bus, and each saved circuit pin that fits. The chosen part arrives connected where the wire was released.
- */
 function AttachBar() {
   const { model, workspace: { companion } } = useEditorView();
   const attaching = useEditor((state) => state.interaction.kind === "attaching" ? state.interaction : undefined);
   const { circuits, rootId } = useSavedChoices(attaching?.at);
-  /** The saved circuits' definitions, for their pins, with the list they were resolved for. */
   const [resolved, setResolved] = useState<{ circuits: SavedCircuitSummary[]; definitions: Definitions }>();
   useEffect(() => {
     if (!companion || circuits.length === 0) return;
@@ -154,7 +141,6 @@ function AttachBar() {
   const savedPins = circuits.flatMap(({ id, name }) => {
     if (!Object.hasOwn(definitions, id)) return [];
     const side = pinsFor({ id: "", type: "SUBCIRCUIT", circuitId: id }, definitions[id]).filter((pin) => pin.direction !== direction);
-    // A circuit with one pin on that side needs only its name.
     return side.filter((pin) => pin.width === width)
       .map((pin) => ({ value: JSON.stringify([id, pin.id]), label: side.length > 1 ? `${name} · ${pin.id}` : name }));
   });
@@ -188,10 +174,6 @@ function AttachBar() {
   );
 }
 
-/**
- * The bar above the dock: a dock menu's parts, the part or copies being placed, the parts that can end a released
- * wire, or the selection's settings and actions. It shows one of them at a time and hides while it has nothing to show.
- */
 export function ContextBar({ menu, keyboardPlacement, onChoose, onCloseMenu }: {
   menu: DockMenu | undefined;
   keyboardPlacement: boolean;

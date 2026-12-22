@@ -26,7 +26,6 @@ async function place(kind: Kind, id: string | undefined, x: number, y: number) {
   await model.commitRename();
 }
 
-/** Drags a wire from a component's output pin to another component's input pin. */
 async function wire(source: string, target: string, input: string) {
   await model.startWiring({ component: source, pin: "out" }, "pointer");
   await model.finishWiring({ component: target, pin: input }, { x: 0, y: 0 });
@@ -444,7 +443,6 @@ describe("undo and redo", () => {
   });
 
   test("a move that ends where it started leaves nothing to undo", async () => {
-    // Placed against the top edge of the canvas, so moving it up changes nothing.
     await place("OUTPUT", "Y", 420, 0);
     const placed = positionOf("Y")!;
 
@@ -490,7 +488,6 @@ describe("a name still being typed when another action starts", () => {
     await model.place("INPUT");
     model.editName("Go");
 
-    // A press on the input's switch settles the name, then toggles the input it pressed, still named A.
     const settling = model.settleRename();
     const toggling = model.toggleInput("A");
     await Promise.all([settling, toggling]);
@@ -1472,7 +1469,6 @@ describe("copy, cut, paste and duplicate", () => {
     expect(draft.netlist.wires.slice(6)).toEqual([
       link("A2", "out", "xor2", "a"), link("B2", "out", "xor2", "b"), link("xor2", "out", "Sum2", "in"),
     ]);
-    // The copy keeps its shape, centered where it was placed.
     expect([positionOf("A2"), positionOf("B2"), positionOf("xor2"), positionOf("Sum2")], "centered where it was placed").toEqual([
       { x: 116, y: 516 }, { x: 116, y: 681 }, { x: 346, y: 516 }, { x: 576, y: 516 },
     ]);

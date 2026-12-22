@@ -20,7 +20,6 @@ test("Firefox runs and edits the half-adder example", { timeout: 45_000 }, async
     return [...document.querySelectorAll('[data-component="' + arguments[0] + '"] text')]
       .filter(label => label.getBoundingClientRect().width > 0).map(label => label.textContent);
   `, id);
-  // A gate shows its type only. Its value reads from the wire weight and the hover tip, not a digit beside it.
   assert.deepEqual(await gateLabels("XOR"), ["XOR"]);
   const header = await (await find("header")).getRect();
   assert.ok(header.height >= 48 && header.height <= 60);
@@ -37,7 +36,6 @@ test("Firefox runs and edits the half-adder example", { timeout: 45_000 }, async
   assert.match(await (await find("#signals")).getText(), /Turn on A and B/);
   await click('#signal-inputs [aria-label="Toggle input A"]');
   await expectOutputs("1", "0");
-  // Closing Signals gives the canvas its width back, with every part in view again.
   await click("#signals-toggle");
   assert.equal(await (await find('[data-component="A"] .node-value')).getText(), "1");
   for (const [input, sum, carry] of [["B", "0", "1"], ["A", "1", "0"]]) {

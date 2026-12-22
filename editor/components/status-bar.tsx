@@ -1,10 +1,6 @@
 import { statusText } from "../model/editor-model";
 import { useEditor } from "./editor-context";
 
-/**
- * The editor's status, read out to screen readers. Sighted authors read the same state from the canvas, so the footer
- * shows only a problem: a paused simulation or a failed command.
- */
 export function StatusBar() {
   const status = useEditor(statusText);
   const failed = useEditor(({ simulationProblem, simulationError, announcement }) =>

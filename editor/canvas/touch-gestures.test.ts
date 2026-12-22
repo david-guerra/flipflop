@@ -2,10 +2,8 @@ import { describe, expect, test } from "vitest";
 import type { Point } from "../model/layout";
 import { TouchGestures, type ViewStep } from "./touch-gestures";
 
-/** The editor's drag threshold, in pixels. */
 const TAP_SLOP = 4;
 
-/** Where the circuit shown at a screen point appears after the view scrolls, then zooms around the anchor. */
 function follow(at: Point, steps: (ViewStep | undefined)[]) {
   return steps.reduce((point, step) => {
     if (!step) return point;
@@ -61,7 +59,6 @@ describe("two fingers", () => {
     expect(touches.press(2, { x: 200, y: 200 }, "canvas")).toBe("pinch");
     expect([touches.handles(1), touches.handles(2)]).toEqual([true, true]);
 
-    // Spread to twice the distance while sliding down, one finger at a time as touch events arrive.
     const steps = [touches.move(1, { x: 50, y: 230 }), touches.move(2, { x: 250, y: 230 })];
 
     expectNear(follow({ x: 100, y: 200 }, steps), { x: 50, y: 230 });

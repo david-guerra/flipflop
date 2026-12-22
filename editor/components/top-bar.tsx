@@ -14,7 +14,6 @@ const menuButton = "h-auto min-h-9 w-full justify-start gap-2.5 whitespace-norma
 const hint = (key: string) => <kbd aria-hidden="true" className="ml-auto font-sans text-xs text-muted-foreground">{key}</kbd>;
 const rule = <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-border" />;
 
-/** Circuit actions stay together in the title menu; simulation and Signals keep their own positions. */
 export function TopBar({ simulation, signalsOpen, onToggleSignals, onOpenSaved, onShortcuts }: {
   simulation: boolean; signalsOpen: boolean; onToggleSignals(): void; onOpenSaved(): void; onShortcuts(): void;
 }) {
@@ -55,7 +54,6 @@ export function TopBar({ simulation, signalsOpen, onToggleSignals, onOpenSaved, 
             disabled={actions.busy} title="Load the latest saved subcircuit definitions"
             onClick={() => void model.refreshSubcircuits(companion.resolveSubcircuits, saved?.id)}><WorkspaceIcon name="refresh" size={16} />Refresh subcircuits</Button>}
         </CircuitMenu>
-        {/* The save state is read out here. Only a conflict shows on screen; a dirty draft shows as the dot by the name. */}
         <p role="status" className={active.conflict ? "min-w-0 truncate px-1 text-xs font-semibold text-[var(--error-text)]" : "sr-only"}>{status}</p>
         <Button variant="ghost" className={iconButton} aria-label="New circuit" title="New circuit" disabled={actions.busy} onClick={actions.newCircuit}>
           <WorkspaceIcon name="add" />
@@ -91,8 +89,6 @@ function CircuitMenu({ name, dirty, children }: { name: string; dirty: boolean; 
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
   return <div ref={root} className="relative min-w-0 shrink" onBlur={(event) => {
-    // Some browsers blur buttons before an inside pointer click without focusing its target.
-    // Outside pointer presses already dismiss the menu; only a known focus destination proves departure.
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }} onKeyDown={(event) => {
     if (event.key === "Escape" && open) { event.stopPropagation(); close(); }
@@ -115,7 +111,6 @@ function CircuitMenu({ name, dirty, children }: { name: string; dirty: boolean; 
     </Button>
     {open && <div id="circuit-menu" aria-label="Circuit actions" className="absolute top-full left-0 z-50 max-sm:fixed max-sm:top-[52px] max-sm:left-2 grid max-h-[calc(100dvh-64px)] w-60 max-w-[calc(100vw-16px)] overflow-auto rounded-lg border bg-popover p-1 shadow-float"
       onClick={(event) => {
-        // Return focus before the action opens a dialog so native modal focus restoration finds the title.
         if ((event.target as Element).closest("button,a")) close();
       }} onClickCapture={(event) => {
         if ((event.target as Element).closest("button,a")) trigger.current?.focus();

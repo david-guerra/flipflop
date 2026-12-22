@@ -18,7 +18,6 @@ export async function measureDensePlayback(t, { driver, click, type, value, reop
   ));
   const firefoxVersion = (await driver.getCapabilities()).get("browserVersion");
 
-  // The editor pads the sheet for panning. Compare the same circuit origin at 100% editor zoom.
   const showOrigin = `
     const scroller = document.querySelector('#canvas-scroll');
     const origin = new DOMPoint(0, 0).matrixTransform(document.querySelector('#circuit').getScreenCTM());
@@ -178,7 +177,6 @@ export async function measureDensePlayback(t, { driver, click, type, value, reop
       requestAnimationFrame(frame);
     });
   `, zoomUpdates);
-  // Drive Firefox's continuous visual zoom from the content process while keeping page zoom fixed.
   await inBrowserChrome(() => driver.executeScript(`
     const browser = window.browsingContext.topChromeWindow.gBrowser.selectedBrowser;
     browser.messageManager.loadFrameScript('data:application/javascript,' + encodeURIComponent(arguments[0]), false);
@@ -239,10 +237,6 @@ export async function measureDensePlayback(t, { driver, click, type, value, reop
   return results;
 }
 
-/**
- * Times edits of one part of an open saved circuit: 40 keyboard nudges, then 6 pointer drags. It watches only what the
- * author sees, the part's place and the animation frames, so any build can be compared.
- */
 export async function measureEditing(t, { driver, find, click, type, reopen }, { id, name, part }) {
   await reopen(id);
   await click('[aria-label="Reset zoom to 100%"]');
@@ -262,8 +256,6 @@ export async function measureEditing(t, { driver, find, click, type, reopen }, {
     t.diagnostic(`${name} ${interaction} p95 ${results[interaction].toFixed(1)} ms, longest ${samples.at(-1).toFixed(1)} ms (${samples.length} samples)`);
   };
 
-  // From the key press through the first frame after one that finds the part in its new place, as for playback above.
-  // The frames of the next 300 ms show whether work put off until after the edit holds up the page.
   const nudges = [];
   const after = [];
   for (let sample = 0; sample < 40; sample++) {
@@ -292,7 +284,6 @@ export async function measureEditing(t, { driver, find, click, type, reopen }, {
   report("nudge", nudges, 40);
   report("longest frame after a nudge", after, 40);
 
-  // Every frame between the press and the release, then the longest frame while the drop settles.
   const drags = [];
   const drops = [];
   for (let drag = 0; drag < 6; drag++) {

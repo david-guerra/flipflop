@@ -17,43 +17,35 @@ import "./svg-renderer.css";
 interface DrawnPart {
   part: AuthoringComponent;
   definition?: CircuitDefinition;
-  /** The position last drawn, compared by identity to find moved components. */
   at: Point | undefined;
   group: SVGGElement;
   title: SVGTitleElement;
   label: SVGTextElement;
   value?: SVGTextElement;
-  /** The box or circle that fills with the component's value. */
   face?: SVGGElement;
   handle: SVGRectElement;
   toggle?: SVGGElement;
   toggleTitle?: SVGTitleElement;
   pinLayout: PinDescriptor[];
-  /** Each pin's focusable hit circle, and the smaller dot that shows whether it is connected and at what level. */
   pins: { descriptor: PinDescriptor; port: SVGCircleElement; dot: SVGCircleElement; lead?: SVGPathElement; title: SVGTitleElement }[];
 }
 
 interface DrawnWire {
   wire: AuthoringWire;
-  /** The path data last drawn, compared to skip wires whose route did not change. */
   d: string;
   label: string;
   group: SVGGElement;
   title: SVGTitleElement;
-  /** The sheet's color under the line. It parts crossing wires, and covers the same net's line on a stretch they share. */
   gap: SVGPathElement;
-  /** Drawn behind the line on hover, focus, and selection, so the line keeps its weight and dashes. */
   halo: SVGPathElement;
   line: SVGPathElement;
   hit: SVGPathElement;
-  /** A bus wire's slash and bit count, on its first straight run long enough to hold them. */
   slash?: { mark: SVGPathElement; count: SVGTextElement };
 }
 
 const kindName = (part: AuthoringComponent) => (part.type === "DFF" ? "D flip-flop" : part.type);
 const shortId = (id: string) => (id.length > 17 ? `${id.slice(0, 16)}…` : id);
 
-/** A static drawing for the Library and paste preview. No simulation, editing handles or focus targets. */
 export function drawPreview(
   root: SVGElement, netlist: Parameters<typeof routeLayout>[0], positions: ReadonlyMap<string, Point>, definitions: Definitions,
 ) {
@@ -74,13 +66,11 @@ export function drawPreview(
   }
 }
 
-/** A loose wire's right-angled path from a source point to a target point, such as the pointer while wiring. */
 function loosePath(start: Point, end: Point) {
   const [{ paths }] = routeNets([{ source: { ...start, facing: "right" }, targets: [{ key: "", end: { ...end, facing: "left" } }] }], []);
   return pathData(paths.get("")!);
 }
 
-/** Where a bus wire's slash goes: a little way along its first horizontal run that is long enough. */
 function slashPoint(points: Point[]): Point | undefined {
   for (let index = 1; index < points.length; index++) {
     const [from, to] = [points[index - 1], points[index]];
@@ -91,7 +81,6 @@ function slashPoint(points: Point[]): Point | undefined {
   return undefined;
 }
 
-/** Draws the circuit as SVG in `root`. Each component and wire is a focusable element the tests and screen readers use. */
 export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): CircuitRenderer {
   const wireLayer = svg("g", { class: "editor-wires" });
   const junctionLayer = svg("g", { class: "editor-junctions" });
@@ -109,23 +98,17 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
   const pending = svg("path", { class: "pending-wire" });
   const selectionBox = svg("rect", { class: "selection-box" });
   const guideLayer = svg("g", { class: "alignment-guides" });
-  /** The route of the wire picked up by one end, drawn faintly until the wiring ends. */
   let replaced: DrawnWire | undefined;
-  /** The copied components the preview shows while pasting. */
   let previewBundle: Extract<Interaction, { kind: "pasting" }>["bundle"] | undefined;
 
   let netlist: AuthoringCircuit = { components: [], wires: [] };
   let parts: DrawnPart[] = [];
   const partsById = new Map<string, DrawnPart>();
   let routes = new Map<string, DrawnWire>();
-  /** Each pin's dot and fixed lead, so a wire's encoding continues to the symbol body. */
   let signalMarks = new Map<string, SVGElement[]>();
-  /** The junction dots of each net, by its source pin. */
   const junctions = new Map<string, { at: string; circles: SVGCircleElement[] }>();
   let last: EditorState | undefined;
-  /** The explanation last drawn, whose parts and wires stay while the rest of the drawing fades. */
   let traced: Explanation | undefined;
-  // Keep the focus targets in the SVG. The margin gives Firefox time to reveal symbols as the viewport moves.
   const visibility = new IntersectionObserver((entries) => {
     for (const entry of entries) entry.target.toggleAttribute("data-offscreen", !entry.isIntersecting);
   }, { root: viewport, rootMargin: "64px" });
@@ -137,8 +120,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
       class: "component-handle", x: 8, y: HANDLE_TOP, width, height: bottom - HANDLE_TOP, rx: 6,
       tabindex: 0, role: "button", "aria-pressed": "false",
     });
-    // Keep the full drag target; only its visible outline hugs the symbol and label.
-    // DFF and subcircuit names sit higher than gate names; leave room above their glyphs.
     const outlineTop = part.type === "SUBCIRCUIT" ? HANDLE_TOP - 3 : part.type === "DFF" ? HANDLE_TOP - 1 : -38;
     const outline = svg("rect", {
       class: "component-outline", x: 12, y: outlineTop, width: width - 8,
@@ -148,7 +129,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     let toggle: SVGGElement | undefined;
     let toggleTitle: SVGTitleElement | undefined;
     if (part.type === "INPUT" && !("width" in part) && face) {
-      // The input's box is its switch. It sits above the drag handle, and a press that moves still drags the input.
       toggle = face;
       toggle.classList.add("input-switch");
       for (const [key, attribute] of Object.entries({ role: "switch", tabindex: "0", "aria-checked": "false", "aria-keyshortcuts": "Space T" })) {
@@ -181,14 +161,12 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     return drawn;
   }
 
-  /** Writes a component's ID into every label, so a renamed component keeps its elements and any pointer capture. */
   function writeId(drawn: DrawnPart, part: AuthoringComponent) {
     const { id } = part;
     drawn.part = part;
     drawn.group.dataset.component = id;
     drawn.title.textContent = `${id} (${drawn.definition?.name ?? kindName(part)})`;
     drawn.label.textContent = shortId(id);
-    // A gate shows its type inside, so an ID that only repeats the type, such as XOR or AND2, is left off.
     if (drawn.group.classList.contains("symbol-gate")) {
       drawn.label.style.display = id.toUpperCase().replace(/_?\d+$/, "") === part.type ? "none" : "";
     }
@@ -216,10 +194,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     return { wire, d: "", label, group, title, gap, halo, line, hit };
   }
 
-  /** Keep netlist order without detaching unchanged groups (and their focused pins or wires).
-   * append(...groups) first moves them through a DocumentFragment. In Chromium that fires focusout
-   * synchronously, letting inspection render again while the remaining symbols are detached.
-   */
   function orderGroups(layer: SVGGElement, groups: SVGGElement[]) {
     let next = layer.firstChild;
     for (const group of groups) {
@@ -228,7 +202,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     }
   }
 
-  /** Matches the drawn components and wires to a new netlist, keeping the elements of unchanged ones. */
   function reconcile(next: AuthoringCircuit, definitions: Definitions, paused: boolean) {
     const previous = netlist;
     const nextIds = new Set(next.components.map(({ id }) => id));
@@ -242,7 +215,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
       let drawn = partsById.get(part.id);
       if (!matches(drawn)) drawn = undefined;
       if (!drawn) {
-        // A component that left at the same index with the same type was renamed.
         const before = previous.components[index];
         const renamed = before && !nextIds.has(before.id) && before.type === part.type && partsById.get(before.id);
         if (renamed && matches(renamed)) drawn = renamed;
@@ -271,13 +243,11 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     for (const [key, route] of routes) if (!nextRoutes.has(key)) route.group.remove();
     routes = nextRoutes;
     orderGroups(wireLayer, [...routes.values()].map(({ group }) => group));
-    // An open pin shows a ring. A connected one shows a dot in its wire's tone.
     const connected = new Set(next.wires.flatMap(({ from, to }) => [pinKey(from), pinKey(to)]));
     signalMarks = new Map();
     for (const { part, pins } of parts) {
       for (const { descriptor, dot, lead } of pins) {
         const key = pinKey({ component: part.id, pin: descriptor.id });
-        // The lead ending at this pin carries the same visual encoding as its wire.
         if (lead) {
           lead.removeAttribute("data-level");
           lead.removeAttribute("data-unknown");
@@ -302,10 +272,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     return { x: x + offset.x, y: y + offset.y };
   }
 
-  /**
-   * Moves the components whose positions changed and redraws the wires whose routes changed. Routes come from the
-   * whole layout, since a net's trunk steps aside for its neighbours, so this runs on layout changes only.
-   */
   function reposition(draft: Draft, definitions: Definitions) {
     const { positions } = draft;
     for (const drawn of parts) {
@@ -326,7 +292,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     drawJunctions(routed);
   }
 
-  /** Marks a bus wire with a slash and its bit count. */
   function drawSlash(route: DrawnWire, points: Point[] | undefined) {
     const source = partsById.get(route.wire.from.component);
     const width = source?.pinLayout.find(({ id, direction }) => id === route.wire.from.pin && direction === "output")?.width ?? 1;
@@ -346,7 +311,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     route.group.insertBefore(route.slash.count, route.hit);
   }
 
-  /** Puts a dot wherever a net branches. Each dot takes its level from the net's wires when they are painted. */
   function drawJunctions(routed: WireRoutes) {
     for (const [net, drawn] of junctions) {
       if (routed.junctions.get(net)?.length) continue;
@@ -358,7 +322,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
       const at = points.map(({ x, y }) => `${x},${y}`).join(" ");
       const drawn = junctions.get(net);
       if (drawn?.at === at) continue;
-      // New dots take the level the net's wires were last painted with, since a move does not repaint.
       const level = drawn?.circles[0]?.dataset.level
         ?? [...routes.values()].find(({ wire }) => pinKey(wire.from) === net)?.group.dataset.level;
       for (const circle of drawn?.circles ?? []) circle.remove();
@@ -369,7 +332,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     }
   }
 
-  /** Writes signal levels into attributes only, so a simulation step never rebuilds or reroutes the drawing. */
   function paint(levels: Levels) {
     const drawnById = new Map(parts.map((drawn) => [drawn.part.id, drawn]));
     parts.forEach(({ part, value, face, toggle }) => {
@@ -410,10 +372,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     }
   }
 
-  /**
-   * Marks the parts, wires, junctions, and unconnected pins that settle an explained signal. The canvas fades the rest,
-   * and keeps showing live values.
-   */
   function drawTrace(explanation: Explanation | undefined) {
     const mark = (element: Element, cause: boolean) => {
       if (element.hasAttribute("data-cause") !== cause) element.toggleAttribute("data-cause", cause);
@@ -433,7 +391,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     for (const [net, { circles }] of junctions) for (const circle of circles) mark(circle, nets.has(net));
   }
 
-  /** Draws the placement mark, the wire being connected, and the pins it can reach. */
   function drawInteraction(interaction: Interaction, positions: Draft["positions"]) {
     if (interaction.kind === "placing") {
       preview.replaceChildren();
@@ -446,7 +403,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
       overlay.append(preview);
       movePreview(placementOrigin(interaction.part.type, interaction.at));
     } else if (interaction.kind === "pasting") {
-      // Pasting another copy keeps the same preview.
       if (interaction.bundle !== previewBundle) {
         preview.replaceChildren();
         drawPreview(preview, interaction.bundle, interaction.bundle.offsets, interaction.context.definitions);
@@ -474,7 +430,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
           "data-anchor": wiring !== undefined && key === pinKey(wiring.anchor) ? "" : undefined,
           "data-snapped": target && wiring?.snapped && pinKey(wiring.snapped.pin) === key ? "true" : undefined,
         };
-        // The dot carries the same marks as the pin, so its look never depends on a sibling's attributes.
         for (const element of [port, dot]) {
           for (const [name, mark] of Object.entries(marks)) {
             if (element.getAttribute(name) === (mark ?? null)) continue;
@@ -485,7 +440,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
       }
     }
     root.toggleAttribute("data-wiring", wiring !== undefined);
-    // A wire released on empty canvas stays drawn to where it was released while a part is chosen to end it.
     const loose = wiring ?? (interaction.kind === "attaching" ? interaction : undefined);
     if (!loose) {
       pending.remove();
@@ -493,7 +447,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     }
     const { anchor, direction } = loose;
     const start = (loose.kind === "wiring" && loose.start) || locate(anchor, positions);
-    // A valid target pulls the wire onto its pin. A rejected one leaves the wire on the pointer.
     const tip = loose.kind === "attaching" ? loose.at : loose.snapped?.reason === null ? locate(loose.snapped.pin, positions) : loose.end;
     pending.setAttribute("d", direction === "output" ? loosePath(start, tip) : loosePath(tip, start));
     overlay.append(pending);
@@ -548,7 +501,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     },
     contentBounds(ids) {
       if (!ids) return symbolLayer.getBBox();
-      // A group's box leaves out its own position.
       return boxAround(ids.flatMap((id) => {
         const drawn = partsById.get(id);
         if (!drawn?.at) return [];
@@ -578,7 +530,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
       }
       if (structure || selection !== last?.selection || interaction !== last?.interaction) drawPressed(selection, interaction);
       const explanation = explanationOf(state);
-      // Moves redraw junction dots, which then take the trace's marks again.
       if ((explanation || traced) && (explanation !== traced || structure || draft.positions !== last?.draft.positions)) drawTrace(explanation);
       last = state;
     },
@@ -595,8 +546,6 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
       else if (target.kind === "pin") {
         partsById.get(target.pin.component)?.pins.find(({ descriptor }) => descriptor.id === target.pin.pin)?.port.focus({ preventScroll: true });
       } else {
-        // Firefox can scroll to the SVG group origin when a new wire receives focus.
-        // Keep the endpoints where the user just connected them.
         const route = [...routes.values()].find(({ wire }) => wireKey(wire) === wireKey(target.wire));
         route?.group.focus({ preventScroll: true });
       }

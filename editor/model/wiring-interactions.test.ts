@@ -36,7 +36,6 @@ async function placeBus(kind: "INPUT" | "OUTPUT", id: string, width: number, x: 
   await model.commitRename();
 }
 
-/** Drags a new wire from a component's output pin to another component's input pin. */
 async function wire(source: string, target: string, input: string) {
   await model.startWiring(pin(source, "out"), "pointer");
   await model.finishWiring(pin(target, input), anywhere);
@@ -54,17 +53,12 @@ function attaching() {
   return interaction;
 }
 
-/** The engine's verdict on ending the pending wire at a pin, once it has answered. */
 async function verdict(component: string, name: string) {
   await model.settled();
   const target = wiring().targets.get(`${component}.${name}`);
   return target && (target.reason === null ? "compatible" : target.reason);
 }
 
-/**
- * Two inputs drive an XOR whose output drives Sum. Probe waits unconnected below Sum.
- * A.out sits at (174, 165), xor.a at (326, 156), xor.b at (326, 174), xor.out at (434, 165).
- */
 async function buildXor() {
   await place("INPUT", undefined, 120, 165);
   await place("INPUT", undefined, 120, 330);
@@ -139,7 +133,6 @@ describe("reconnecting a wire by one end", () => {
 
     expect(wiring()).toMatchObject({ anchor: pin("A", "out"), direction: "output", replaces: aToXor });
     expect(statusText(model.getState())).toMatch(/reconnect/i);
-    // The picked-up wire no longer counts, so its own pin is free again, while other driven inputs stay blocked.
     expect(await verdict("xor", "a"), "the picked-up wire no longer counts").toBe("compatible");
     expect(await verdict("Probe", "in")).toBe("compatible");
     expect(await verdict("xor", "b")).toContain("multiple drivers");
@@ -172,7 +165,6 @@ describe("reconnecting a wire by one end", () => {
 
     expect(model.getState().draft).toBe(draft);
     expect(model.getState().notice?.tone).not.toBe("error");
-    // The last step in the history is still the wire to Sum.
     await model.undo();
     expect(wires(), "the last undo step is still the wire to Sum").toEqual(draft.netlist.wires.slice(0, 2));
   });
@@ -195,7 +187,6 @@ describe("reconnecting a wire by one end", () => {
     const { draft } = model.getState();
     model.select({ kind: "wire", wire: wires()[0] });
 
-    // Picking up A's end of A → xor.a seeks a new driver for xor.a. NOT's output is fed by xor, so it would loop.
     await model.startWiring(pin("A", "out"), "pointer");
     expect(await verdict("invert", "out")).toContain("combinational cycle");
     await model.finishWiring(pin("invert", "out"), anywhere);
@@ -256,7 +247,6 @@ describe("reconnecting a wire by one end", () => {
   test("a second wire dragged from an output right after the first fans the signal out", async () => {
     await place("OUTPUT", "Echo", 650, 480);
     await place("OUTPUT", "Last", 650, 600);
-    // A finished wire becomes the selection, so A.out is then the selected wire's source pin.
     await wire("A", "Probe", "in");
     expect(model.getState().selection).toEqual({ kind: "wire", wire: link("A", "out", "Probe", "in") });
     await model.startWiring(pin("A", "out"), "pointer");
@@ -358,7 +348,6 @@ describe("ending a wire on a new part", () => {
     await model.attach({ type: "INPUT" });
 
     expect(model.getState().draft.netlist.components.at(-1)).toEqual({ id: "C", type: "INPUT", initial: 0 });
-    // The new input's output pin sits where the wire was released.
     expect(model.getState().draft.positions.get("C"), "its output pin sits where the wire was released").toEqual({ x: 420 - 108, y: 420 });
     expect(wires().at(-1)).toEqual(link("C", "out", "Probe", "in"));
     expect(model.signalOf("Probe")).toBe(0);
@@ -398,7 +387,6 @@ describe("ending a wire on a new part", () => {
     await model.attach({ type: "SUBCIRCUIT", circuitId: "pair", pin: "y", definitions: pair });
 
     expect(model.getState().draft.netlist.components.at(-1)).toEqual({ id: "SUBCIRCUIT1", type: "SUBCIRCUIT", circuitId: "pair" });
-    // Pin y is the second row of the placement, 18 below its origin.
     expect(model.getState().draft.positions.get("SUBCIRCUIT1"), "pin y, 18 below the origin, sits where the wire was released").toEqual({ x: 300, y: 402 });
     expect(wires().at(-1)).toEqual(link("A", "out", "SUBCIRCUIT1", "y"));
     expect(model.getState().definitions.pair).toBeDefined();
@@ -416,7 +404,6 @@ describe("ending a wire on a new part", () => {
 
     expect(wires().at(-1)).toEqual(link("SUBCIRCUIT1", "result", "Probe", "in"));
     expect(model.getState().draft.positions.get("SUBCIRCUIT1")).toEqual({ x: 520 - 204, y: 470 });
-    // The placement's own inputs are still unconnected, so Probe shows the unknown it now receives.
     expect(model.signalOf("Probe"), "the placement's own inputs are still unconnected").toBe("X");
   });
 });
@@ -478,7 +465,6 @@ describe("a part made from a bus wire", () => {
 });
 
 describe("undoing a layout change keeps the running simulation", () => {
-  /** A CLOCK drives a DFF whose inverted output feeds back to its input, so it toggles on each rising edge. */
   async function buildToggle() {
     await place("CLOCK", "clock", 110, 165);
     await place("DFF", "memory", 410, 165);

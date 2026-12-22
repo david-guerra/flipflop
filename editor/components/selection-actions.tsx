@@ -13,7 +13,6 @@ export const barButton = "h-[31px] gap-1.5 rounded-[7px] px-2.5 text-xs font-med
 const field = "touch-target h-7 rounded-md border border-input bg-background px-1 text-xs text-foreground";
 const rule = <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border max-sm:hidden" />;
 
-/** The widths an INPUT or OUTPUT can take, and the wider widths a SPLIT or JOIN can take. */
 export function widthChoices(type: string) {
   return Array.from({ length: 8 }, (_, index) => index + 1).filter((width) => width > 1 || type === "INPUT" || type === "OUTPUT");
 }
@@ -23,7 +22,6 @@ export const bits = (width: number) => `${width} bit${width === 1 ? "" : "s"}`;
 const iconButton = "touch-target size-[31px]";
 const toolbar = "flex max-w-full flex-wrap items-center justify-center gap-1.5 max-sm:gap-1";
 
-/** Delete and Clear selection, which every bar ends with. They wrap together, so × never has a row to itself. */
 function EndActions({ label, title }: { label: string; title: string }) {
   const { model } = useEditorView();
   return (
@@ -43,7 +41,6 @@ function EndActions({ label, title }: { label: string; title: string }) {
   );
 }
 
-/** Asks what to call the circuit made from the selection, listing the pins its placement will have. */
 function CreateCircuit({ ids }: { ids: readonly string[] }) {
   const { model, workspace: { companion, saveExtraction, workspaceDialog } } = useEditorView();
   const [extraction, setExtraction] = useState<Extraction | string>();
@@ -79,7 +76,6 @@ function CreateCircuit({ ids }: { ids: readonly string[] }) {
   );
 }
 
-/** Arranges, copies, frames, reuses, or removes several selected components together. */
 function SeveralSelected({ ids }: { ids: readonly string[] }) {
   const view = useEditorView();
   const { model, workspace: { camera } } = view;
@@ -116,11 +112,6 @@ function SeveralSelected({ ids }: { ids: readonly string[] }) {
   );
 }
 
-/**
- * Edits the selection from the context bar while nothing else is under way. A component or wire shows its value,
- * width and initial signal, and the actions that rename, open, or remove it. A wired component shows its width with
- * the reason it cannot change. Several components show how many there are and the actions that work on all of them.
- */
 export function SelectionActions() {
   const selection = useEditor((state) => state.selection);
   if (selection?.kind === "components") return <SeveralSelected ids={selection.ids} />;
@@ -130,7 +121,6 @@ export function SelectionActions() {
 function OneSelected() {
   const view = useEditorView();
   const { model, showSignals, workspace: { companion, openSelectedSubcircuit } } = view;
-  // Reading the draft only while idle keeps this panel still during drags and wiring.
   const draft = useEditor((state) => (state.interaction.kind === "idle" && state.selection ? state.draft : undefined));
   const levels = useEditor((state) => state.levels);
   const selection = useEditor((state) => state.selection);

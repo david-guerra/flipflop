@@ -4,19 +4,15 @@ import type { CircuitEngine, Levels, RefreshResult } from "./circuit-engine";
 
 type SimulatorHandle = ReturnType<typeof createSimulator>;
 
-/** The engine's answers, computed synchronously. The worker and the in-page engine both serve these. */
 export type EngineCore = { [K in keyof Omit<CircuitEngine, "dispose">]: (...args: Parameters<CircuitEngine[K]>) =>
   Awaited<ReturnType<CircuitEngine[K]>> } & { dispose(): void };
 
-/** The engine's reason for an error, as the editor shows it. */
 export function reasonOf(error: unknown) {
-  // Engine messages number wires by index, which means little on a canvas.
   return explainWidthMismatch((error instanceof Error ? error.message : String(error)).replace(/^wire \d+: /, ""));
 }
 
 const bits = (count: string) => `${count} ${count === "1" ? "bit" : "bits"}`;
 
-/** Turns the engine's width check into a sentence that says which component resolves it. */
 function explainWidthMismatch(reason: string) {
   const match = /^width mismatch from (\S+) \((\d+) bits\) to (\S+) \((\d+) bits\)$/.exec(reason);
   if (!match) return reason;
@@ -29,7 +25,6 @@ function explainWidthMismatch(reason: string) {
 
 const levelsOf = ({ signals, pin_signals = {} }: AuthoredSnapshot): Levels => ({ signals, pins: pin_signals });
 
-/** Answers the engine's questions for the active circuit and retains paused parent runs. */
 export function createEngineCore(): EngineCore {
   let running: SimulatorHandle | undefined;
   const suspended: (typeof running)[] = [];
@@ -50,7 +45,6 @@ export function createEngineCore(): EngineCore {
   }
 
   function load(netlist: AuthoringCircuit, inputs: CircuitValues, resolution?: Resolution, preserveRun = false): RefreshResult {
-    // An empty canvas has nothing to simulate. Rust validates every nonempty netlist.
     if (netlist.components.length === 0) {
       running?.free();
       running = undefined;
@@ -58,7 +52,6 @@ export function createEngineCore(): EngineCore {
     }
     let candidate: SimulatorHandle | undefined;
     try {
-      // Carried inputs are already present when the simulator records its initial clock levels.
       const components = netlist.components.map((part): AuthoringComponent => {
         if (part.type !== "INPUT" || !Object.hasOwn(inputs, part.id)) return part;
         const initial = inputs[part.id];
@@ -116,10 +109,6 @@ export function createEngineCore(): EngineCore {
   };
 }
 
-/**
- * Serves an engine core on the page's own thread. Answers arrive on a later task, as they would from a worker,
- * so callers see the same ordering either way.
- */
 export function createLocalEngine(core: EngineCore): CircuitEngine {
   let queue = Promise.resolve();
   function call<T>(work: () => T): Promise<T> {

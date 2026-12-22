@@ -15,13 +15,11 @@ export function Bits({ value }: { value: string }) {
   );
 }
 
-/** A bus value as hexadecimal and decimal numbers, or the bits that are unknown. Nothing for a single bit. */
 export function BusNumbers({ value, className }: { value: string; className?: string }) {
   if (value.length < 2 || !/^[01X]+$/.test(value)) return null;
   return <span className={cn("bus-numbers font-sans text-[11px] text-muted-foreground", className)}>{busNumbers(value)}</span>;
 }
 
-/** Pins a signal to watch it in Live and History, or unpins it. */
 export function PinButton({ signal, name }: { signal: SignalRef; name: string }) {
   const { model } = useEditorView();
   const pinned = useEditor((state) => state.pinned.some((candidate) => sameSignal(candidate, signal)));

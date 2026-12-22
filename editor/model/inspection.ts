@@ -4,10 +4,6 @@ import { definitionOf, pinsFor } from "./subcircuit-pins";
 
 const bits = (width: number) => `${width} bit${width === 1 ? "" : "s"}`;
 
-/**
- * A pin or wire in words: its name, direction, width, and live value, such as "xor.a · input · 1 bit · 1". An input
- * pin carries the value of the wire that drives it, or reads "unconnected". Undefined once the pin or wire is gone.
- */
 export function describeInspection(state: EditorState, target: Inspection["target"]): string | undefined {
   const { draft, definitions, levels } = state;
   const { wires } = draft.netlist;

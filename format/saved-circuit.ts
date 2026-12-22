@@ -25,7 +25,6 @@ export interface SavedCircuitSummary {
   revision: string;
 }
 
-/** A file in the circuit workspace that holds no usable circuit, with the reason in words for the author. */
 export interface LeftOutFile {
   file: string;
   reason: string;

@@ -10,7 +10,6 @@ import "./editor.css";
 
 const reasonOf = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-/** Whether the page was opened from a link or an address, not by a reload or by going back to it. */
 function openedAnew() {
   const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
   return navigation?.type === "navigate";
@@ -19,12 +18,10 @@ function openedAnew() {
 async function mountEditor() {
   const model = createEditorModel(createWorkerEngine());
   const stored = readStoredDrafts();
-  // Keep the tab associated with its original workspace, even if it opens the example first.
   const workspaceId = stored.find((draft) => draft.workspaceId)?.workspaceId;
   const drafts = stored.filter((draft) => !draft.workspaceId || draft.workspaceId === workspaceId);
   const asksForExample = new URLSearchParams(location.search).get("example") === "half-adder";
   const followedLink = asksForExample && openedAnew();
-  // The example is an untitled draft, so it gives way to a stored one. A reload also returns to the draft that was open.
   const candidates = asksForExample ? drafts.filter(({ base, open }) => !base || (open && !followedLink)) : drafts;
   const startup: Startup = { workspaceId, recoveries: [] };
   for (const draft of candidates) {
@@ -48,7 +45,6 @@ async function mountEditor() {
     }
   }
   const { restored } = startup;
-  // There is one untitled draft at a time, so one that can't be opened is listed only beside a saved circuit's draft.
   startup.recoveries = drafts.filter((draft) => draft !== restored && (draft.base || restored?.base));
   rememberOpenDraft(restored ? restored.base : null);
 

@@ -3,10 +3,6 @@ import { describeInspection } from "../model/inspection";
 import { useEditor } from "./editor-context";
 import { useOverlayPosition } from "./use-overlay-position";
 
-/**
- * The pin or wire the pointer or keyboard focus rests on: its name, direction, width, and live value. It shows only
- * while nothing else is under way, above the pin or where the pointer met the wire.
- */
 export function InspectionTip() {
   const tip = useRef<HTMLParagraphElement>(null);
   const inspected = useEditor((state) => (state.interaction.kind === "idle" ? state.inspected : undefined));

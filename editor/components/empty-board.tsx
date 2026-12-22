@@ -6,7 +6,6 @@ import { WorkspaceIcon } from "./workspace-icon";
 
 const and = partOf("AND");
 
-/** What a blank draft says: start from a part in the dock, or try the half adder. */
 export function EmptyBoard() {
   const view = useEditorView();
   const canTryExample = view.workspace.canOpenHalfAdder(useEditor(pristineBlankDraft));

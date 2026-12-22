@@ -88,7 +88,6 @@ test("workspace identity survives restart and rejects a browser save to a copied
   assert.deepEqual(await (await request(path)).json(), original);
   assert.equal((await request(path, "PUT", draft, copyId)).status, 200);
 
-  // Replacing the directory on disk must not let a running companion write under its old identity.
   const moved = join(directory, "moved");
   await rename(copy, moved);
   await cp(workspace, copy, { recursive: true });
@@ -435,7 +434,6 @@ test("placement choices exclude indirect recursion and nested stateful circuits"
   const clock = await saveCircuit(request, "clock", [{ id: "clock", type: "CLOCK" }]);
   const broken = circuitContents([placement("clock", clock.id)]);
   const brokenId = randomUUID();
-  // An external file edit can bypass the companion's save validation.
   await writeFile(join(workspace, "stateful-wrapper.json"), JSON.stringify({
     ...broken, id: brokenId, revision: randomUUID(), version: 2,
   }));
@@ -465,8 +463,6 @@ test("repeated nested placements count toward a saved dependent's expansion limi
   const parent = await saveCircuit(request, "parent", copies(4, leaf.id));
   const grandparent = await saveCircuit(request, "grandparent", copies(4, parent.id));
 
-  // Four copies of (4 placements + 4 × 62 inputs), plus four root placements, are 1,012 components.
-  // Adding a single input adds 16 expanded components and takes only the grandparent over the limit.
   const expandedLeaf = await request(`/circuits/${leaf.id}`, "PUT", {
     baseRevision: leaf.revision, ...circuitContents([...inputs, { id: "extra", type: "INPUT" }]),
   });
@@ -506,7 +502,6 @@ const listCircuits = async (request) => {
   return response.json();
 };
 
-/** Checks which files are reported, in order, and that each reason carries its meaning. */
 async function expectLeftOut(request, expected) {
   const response = await request("/circuits/left-out");
   assert.equal(response.status, 200, await response.clone().text());
@@ -595,7 +590,6 @@ test("circuit names use letters of any language, and a refused name says the rul
   assert.deepEqual((await readdir(workspace)).sort(), files);
 });
 
-/** Saves a circuit as it was opened, which must be refused for these reasons and without showing a circuit ID. */
 async function expectSaveRefused(request, circuit, ...reasons) {
   const reply = await saveAgain(request, circuit);
   assert.ok(reply.status >= 400, "the save is refused");
@@ -605,7 +599,6 @@ async function expectSaveRefused(request, circuit, ...reasons) {
 }
 const saveAgain = (request, { id, revision, netlist, positions }) =>
   request(`/circuits/${id}`, "PUT", { baseRevision: revision, netlist, positions });
-/** Ways a circuit's file can be damaged: cut short, emptied, or holding a wire to a part it doesn't have. */
 const damagedFiles = (circuit) => [JSON.stringify(circuit).slice(0, -20), "",
   JSON.stringify({ ...circuit, netlist: { ...circuit.netlist, wires: [wire("A", "missing", "A", "in")] } })];
 
@@ -665,7 +658,6 @@ test("a copied circuit file takes out only the circuit it copies until one copy 
   const { workspace, request } = await openWorkspace(t);
   const twin = await saveCircuit(request, "twin", halfAdder.components, halfAdder.wires);
   const other = await saveCircuit(request, "other", [{ id: "A", type: "INPUT" }]);
-  // Placing both ties an edit of the other circuit to a parent whose copied part is missing.
   const parent = await saveCircuit(request, "parent", [placement("adder", twin.id), placement("other", other.id)]);
   await copyFile(join(workspace, "twin.json"), join(workspace, "twin copy.json"));
   const bytes = await readFile(join(workspace, "twin.json"), "utf8");
@@ -717,7 +709,6 @@ test("a copied circuit file takes out only the circuit it copies until one copy 
 test("three files with one circuit ID name each other, and the last one left is available again", { timeout: 15_000 }, async (t) => {
   const { workspace, request } = await openWorkspace(t);
   const first = inputFile();
-  // Copies that were edited since still claim the same circuit.
   const files = { "first.json": first, "second.json": inputFile(first.id), "third.json": inputFile(first.id) };
   for (const [file, circuit] of Object.entries(files)) await writeFile(join(workspace, file), JSON.stringify(circuit));
   assert.deepEqual(await listCircuits(request), []);
