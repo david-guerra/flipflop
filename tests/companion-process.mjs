@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-const entry = fileURLToPath(new URL("../../dist/stdio.mjs", import.meta.url));
+const entry = fileURLToPath(new URL("../dist/stdio.mjs", import.meta.url));
 
 export async function startCompanion(t, workspace) {
   return (await launchCompanion(t, workspace)).code;

@@ -12,7 +12,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { Builder, By, Key, until } from "selenium-webdriver";
 import { Pointer } from "selenium-webdriver/lib/input.js";
 import firefox from "selenium-webdriver/firefox.js";
-import { launchCompanion, startCompanion } from "../../server/test/companion-process.mjs";
+import { launchCompanion, startCompanion } from "../companion-process.mjs";
 import { measureDensePlayback, measureEditing } from "./dense-measurement.mjs";
 
 const site = new URL("../../dist/site/", import.meta.url);
@@ -4664,7 +4664,7 @@ const denseTrace = ["X110011", "X101010", "X101101", "X000100"];
 const denseLimit = /a circuit needs 1–256 components and at most 512 wires/;
 
 function generateDenseSheet() {
-  const generator = fileURLToPath(new URL("../../examples/dense-sheet/generate.mjs", import.meta.url));
+  const generator = fileURLToPath(new URL("../dense-sheet.mjs", import.meta.url));
   return JSON.parse(execFileSync(process.execPath, [generator], { encoding: "utf8" }));
 }
 

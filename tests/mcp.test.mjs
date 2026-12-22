@@ -10,7 +10,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { startCompanion } from "./companion-process.mjs";
 
-const bundledEntry = fileURLToPath(new URL("../../dist/stdio.mjs", import.meta.url));
+const bundledEntry = fileURLToPath(new URL("../dist/stdio.mjs", import.meta.url));
 
 const halfAdder = {
   components: [

@@ -13,11 +13,11 @@
     "build:editor": "vite build --mode editor",
     "build:server": "node scripts/build-server.mjs",
     "build": "npm run build:wasm && npm run build:ui && npm run build:server && tsc --noEmit",
-    "test": "npm run build && vitest run && node --test --test-concurrency=1 server/test/*.test.mjs",
+    "test": "npm run build && vitest run && node --test --test-concurrency=1 tests/*.test.mjs",
     "test:unit": "npm run build:wasm && vitest run",
     "build:mcpb": "npm run build && node scripts/build-mcpb.mjs",
     "build:site": "npm run build:mcpb && npm run build:editor && node scripts/build-site.mjs",
-    "test:firefox": "npm run build:site && node --test ui/test/firefox.test.mjs"
+    "test:firefox": "npm run build:site && node --test tests/browser/firefox.test.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
