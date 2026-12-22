@@ -2,11 +2,11 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { realpath, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { ZodError } from "zod";
-import { CircuitSimulator, initSync } from "../../engine/pkg/engine.js";
-import wasm from "../../engine/pkg/engine_bg.wasm";
-import { COMPANION_HOST, COMPANION_PORT, COMPANION_URL, LEFT_OUT_PATH, WORKSPACE_HEADER, type WorkspaceInfo } from "./companion-protocol";
-import { MAX_CIRCUIT_BYTES } from "../../format/checks";
-import { openWorkspace, WorkspaceError } from "./circuit-workspace";
+import { CircuitSimulator, initSync } from "../engine/pkg/engine.js";
+import wasm from "../engine/pkg/engine_bg.wasm";
+import { COMPANION_HOST, COMPANION_PORT, COMPANION_URL, LEFT_OUT_PATH, WORKSPACE_HEADER, type WorkspaceInfo } from "./protocol";
+import { MAX_CIRCUIT_BYTES } from "../format/checks";
+import { openWorkspace, WorkspaceError } from "./workspace";
 
 const PAGES_ORIGIN = "https://david-guerra.github.io";
 

@@ -1,5 +1,5 @@
 import type { CircuitContents, LeftOutFile, ResolvedSavedCircuit, SavedCircuitEntry, SavedCircuitSummary } from "../../format/saved-circuit";
-import { COMPANION_URL, LEFT_OUT_PATH } from "./companion-protocol";
+import { COMPANION_URL, LEFT_OUT_PATH } from "../../companion/protocol";
 
 export class SaveConflict extends Error {
   constructor(readonly currentRevision: string) {

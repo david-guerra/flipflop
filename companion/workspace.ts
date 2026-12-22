@@ -3,9 +3,9 @@ import { constants } from "node:fs";
 import { link, mkdtemp, open, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { usesBusFormat, type AuthoringCircuit, type Circuit, type ResolvedCircuit } from "../../engine/types";
-import { circuitContents, MAX_CIRCUIT_BYTES, newCircuit, newerFormat, savedCircuit } from "../../format/checks";
-import type { CircuitDefinition, LeftOutFile, ResolvedSavedCircuit, SavedCircuit, SavedCircuitEntry } from "../../format/saved-circuit";
+import { usesBusFormat, type AuthoringCircuit, type Circuit, type ResolvedCircuit } from "../engine/types";
+import { circuitContents, MAX_CIRCUIT_BYTES, newCircuit, newerFormat, savedCircuit } from "../format/checks";
+import type { CircuitDefinition, LeftOutFile, ResolvedSavedCircuit, SavedCircuit, SavedCircuitEntry } from "../format/saved-circuit";
 
 const circuitUpdate = circuitContents.extend({ baseRevision: z.uuid() });
 const definitionRequest = z.strictObject({ circuitIds: z.array(z.string()), rootId: z.uuid().optional() });

@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { openWorkspace } from "../../../../server/src/circuit-workspace";
+import { openWorkspace } from "../../../../companion/workspace";
 import { createSimulator } from "../../../../engine/simulator";
 import { createEngineCore } from "./engine-core";
 
