@@ -1,5 +1,5 @@
 import type { AuthoringComponent, AuthoringWire } from "../../../../engine/types";
-import type { CircuitDefinition } from "../../../../server/src/companion-protocol";
+import type { CircuitDefinition } from "../../../../format/saved-circuit";
 import type { Point } from "../../circuit-pins";
 import { PINS, PORT_OUT } from "../../circuit-pins";
 import { findComponent, pinKey, wireKey, type Draft, type PinRef } from "./circuit-edits";

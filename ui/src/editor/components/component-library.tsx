@@ -1,7 +1,7 @@
 import {
   useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type AriaAttributes, type KeyboardEvent, type RefObject,
 } from "react";
-import type { LeftOutFile, ResolvedSavedCircuit, SavedCircuitSummary } from "../../../../server/src/companion-protocol";
+import type { LeftOutFile, ResolvedSavedCircuit, SavedCircuitSummary } from "../../../../format/saved-circuit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";

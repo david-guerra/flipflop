@@ -1,5 +1,5 @@
 import type { AuthoringComponent, AuthoringWire } from "../../../../engine/types";
-import type { CircuitDefinition } from "../../../../server/src/companion-protocol";
+import type { CircuitDefinition } from "../../../../format/saved-circuit";
 import { findComponent, type Draft } from "./circuit-edits";
 import { boxAround, clampOffset, placedFootprint, type Point } from "./layout";
 import type { Definitions } from "./subcircuit-pins";

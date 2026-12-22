@@ -1,5 +1,5 @@
 import type { AuthoringComponent, BusComponent, Component, SubcircuitPlacement } from "../../../../engine/types";
-import type { CircuitDefinition } from "../../../../server/src/companion-protocol";
+import type { CircuitDefinition } from "../../../../format/saved-circuit";
 import { PORT_OUT } from "../../circuit-pins";
 import { svg } from "../../circuit-svg";
 import { labelOffset } from "../model/layout";

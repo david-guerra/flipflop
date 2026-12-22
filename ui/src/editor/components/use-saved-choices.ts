@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SavedCircuitSummary } from "../../../../server/src/companion-protocol";
+import type { SavedCircuitSummary } from "../../../../format/saved-circuit";
 import type { Point } from "../model/layout";
 import type { Definitions } from "../model/subcircuit-pins";
 import { useEditor, useEditorView } from "./editor-context";

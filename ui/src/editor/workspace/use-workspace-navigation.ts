@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { DirectPlacements, ResolvedSavedCircuit, SavedCircuitEntry, SavedCircuitSummary } from "../../../../server/src/companion-protocol";
+import type { DirectPlacements, ResolvedSavedCircuit, SavedCircuitEntry, SavedCircuitSummary } from "../../../../format/saved-circuit";
 import { findComponent, relinkPlacement, type Draft } from "../model/circuit-edits";
 import type { DefinitionContext, DraftSession, EditorModel, EditorState } from "../model/editor-model";
 import type { Extraction } from "../model/extract-circuit";

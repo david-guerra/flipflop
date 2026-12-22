@@ -1,5 +1,5 @@
 import type { AuthoringCircuit } from "../../../../engine/types";
-import type { SavedCircuitSummary } from "../../../../server/src/companion-protocol";
+import type { SavedCircuitSummary } from "../../../../format/saved-circuit";
 import type { Draft } from "../model/circuit-edits";
 import type { DefinitionContext } from "../model/editor-model";
 import type { Point } from "../model/layout";

@@ -1,5 +1,5 @@
 import type { AuthoringCircuit, AuthoringComponent, AuthoringWire } from "../../../../engine/types";
-import type { CircuitDefinition } from "../../../../server/src/companion-protocol";
+import type { CircuitDefinition } from "../../../../format/saved-circuit";
 import { svg } from "../../circuit-svg";
 import type { Levels } from "../engine/circuit-engine";
 import { pinKey, wireKey, type Draft, type PinRef } from "../model/circuit-edits";

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
-import type { SavedCircuitSummary } from "../../../../server/src/companion-protocol";
+import type { SavedCircuitSummary } from "../../../../format/saved-circuit";
 import { attachTypes, componentCount, widthOf } from "../model/editor-model";
 import type { Point } from "../model/layout";
 import { pinsFor, type Definitions } from "../model/subcircuit-pins";

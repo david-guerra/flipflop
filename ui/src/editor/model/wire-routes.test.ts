@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { pathData, routeMidpoint, routeNets, TRACK_SPACING, type Box, type NetRequest, type RouteEnd } from "./wire-routes";
-import type { SavedCircuit } from "../../../../server/src/companion-protocol";
+import type { SavedCircuit } from "../../../../format/saved-circuit";
 import { pinKey } from "./circuit-edits";
 import { pinLocation, routeKey, routeLayout, type Point } from "./layout";
 

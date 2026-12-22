@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { SavedCircuitEntry, SavedCircuitSummary } from "../../../../server/src/companion-protocol";
+import type { SavedCircuitEntry, SavedCircuitSummary } from "../../../../format/saved-circuit";
 import { connectCompanion, PairingRefused, SaveConflict, type CompanionClient } from "../workspace/companion-client";
 import {
   detachSavedCircuit, draftName, hasSavedRevision, summary, type DraftKey,

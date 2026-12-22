@@ -1,5 +1,5 @@
 import type { AuthoringComponent, AuthoringWire } from "../../../../engine/types";
-import type { CircuitDefinition } from "../../../../server/src/companion-protocol";
+import type { CircuitDefinition } from "../../../../format/saved-circuit";
 import { PINS, PORT_OUT, pinY, type Point } from "../../circuit-pins";
 
 export type Definitions = Readonly<Record<string, CircuitDefinition>>;
