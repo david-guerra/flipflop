@@ -57,7 +57,7 @@ A proposed change based on a saved revision that has since been replaced.
 
 **Bus**
 
-A wire carrying several ordered signal bits between pins of the same width. Each bit can be `0`, `1`, or `X`.
+A wire carrying several ordered signal bits between pins of the same width. Each bit can be `0`, `1`, or `X`. Written out, the highest bit comes first and bit 0 is on the right.
 
 **Declared initial signal**
 

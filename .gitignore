@@ -1,5 +1,5 @@
 /target/
 /engine/pkg/
-/node_modules/
+/node_modules
 /dist/
 /local/

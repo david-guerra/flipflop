@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { extname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -84,7 +84,7 @@ function problemsIn(path) {
 }
 
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" })
-  .split("\0").filter((path) => path && existsSync(join(root, path)));
+  .split("\0").filter((path) => path && lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile());
 for (const path of new Set(files)) {
   for (const { line, message } of problemsIn(path)) {
     console.log(`${path}:${line} ${message}`);
