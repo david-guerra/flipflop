@@ -4,7 +4,7 @@ import { createSimulator } from "../../engine/simulator";
 import { mountDiagram } from "../../editor/shapes/svg";
 import "./styles.css";
 
-const app = new App({ name: "Logic Circuit Simulator", version: "0.1.0" });
+const app = new App({ name: "Flipflop", version: "0.1.0" });
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const view = document.querySelector<HTMLDivElement>("#view")!;
 const inputs = document.querySelector<HTMLDivElement>("#inputs")!;

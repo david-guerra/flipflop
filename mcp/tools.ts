@@ -7,7 +7,7 @@ import type { AuthoringCircuit, Circuit, CircuitValue, CircuitValues, Snapshot }
 import { createWorkspaceClient, SaveConflict } from "./companion-client";
 import { inspectCircuitSchema, replaceWireDriverSchema, showSchema, simulateSchema, testCircuitSchema } from "./schema";
 
-const VIEW_URI = "ui://logic-sim/index.html";
+const VIEW_URI = "ui://flipflop/index.html";
 const PIN_GUIDE = "Use out on INPUT, CLOCK, and gates, q on DFF, a and b on binary gates, in on NOT and OUTPUT, and d and clk on DFF. Set optional initial values on INPUT and DFF only. Signals are 0, 1, or \"X\".";
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 

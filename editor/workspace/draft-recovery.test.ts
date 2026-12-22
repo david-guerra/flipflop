@@ -161,6 +161,13 @@ describe("conflicts stored by older editors", () => {
   });
 });
 
+test("the draft an older editor had open comes back open", () => {
+  storage.set(oldConflictKey(program), oldEntry(program, "Conflict"));
+  storage.set("logic-sim-conflicting-draft-v2:untitled", JSON.stringify({ ...JSON.parse(oldEntry(cpu, "Untitled")), base: undefined }));
+  storage.set("logic-sim-open-draft", "logic-sim-conflicting-draft-v2:untitled");
+  expect(readStoredDrafts().map((recovered) => [...partsOf(recovered), recovered.open])).toEqual([["Untitled", true], ["Conflict", false]]);
+});
+
 test("an older conflict stored again comes back once, with its latest contents, and is cleared for good", () => {
   const unverified = { id: "old", name: "Old", revision: "z" };
   storage.set("logic-sim-conflicting-draft-v1", oldEntry(unverified, "Before"));

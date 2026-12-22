@@ -337,7 +337,7 @@ test("Firefox ends a released wire on a part that takes the wire's width, as one
 });
 
 test("Firefox ends a released wire on a chosen pin of a saved circuit from a paired companion", { timeout: 90_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-attach-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-attach-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const save = async (name, components, links) => {
     const wires = links.map(([source, output, target, input]) => ({

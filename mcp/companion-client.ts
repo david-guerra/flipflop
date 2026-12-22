@@ -28,7 +28,7 @@ export function createWorkspaceClient(code: string) {
       throw new Error("Could not reach the local companion. Check that it is running and try again.");
     }
     if (response.status === 401) {
-      throw new Error("Set LOGIC_SIM_PAIRING_CODE to the current companion pairing code and restart the MCP server.");
+      throw new Error("Set FLIPFLOP_PAIRING_CODE to the current companion pairing code and restart the MCP server.");
     }
     if (path === LEFT_OUT_PATH && response.status === 404) return [] as T;
     if (!response.ok) {

@@ -14,7 +14,7 @@ if (name !== pkg.name || version !== pkg.version) {
   throw new Error("The MCP bundle manifest and npm package must use the same name and version.");
 }
 
-const staging = await mkdtemp(join(tmpdir(), "logic-sim-mcpb-"));
+const staging = await mkdtemp(join(tmpdir(), "flipflop-mcpb-"));
 try {
   await mkdir(join(staging, "server"));
   await Promise.all([

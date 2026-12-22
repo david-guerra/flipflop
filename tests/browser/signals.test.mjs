@@ -16,7 +16,7 @@ import {
 
 for (const theme of ["light", "dark"]) {
   test(`Firefox keeps long signal lists keyboard accessible in ${theme} mode`, async t => {
-    const workspace = await mkdtemp(join(tmpdir(), "logic-sim-ports-"));
+    const workspace = await mkdtemp(join(tmpdir(), "flipflop-ports-"));
     t.after(() => rm(workspace, { recursive: true, force: true }));
     const components = Array.from({ length: 16 }, (_, i) => [
       { id: `AddressLine${i}`, type: "INPUT", initial: 0 },
@@ -242,10 +242,10 @@ test("Firefox runs the 2-bit counter from contextual simulation controls", { tim
 });
 
 test("the bundled MCP viewer toggles inputs and steps the clock in Firefox", { timeout: 90_000 }, async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "logic-sim-firefox-"));
-  const archive = fileURLToPath(new URL("logic-sim-on-steroids.mcpb", site));
+  const directory = await mkdtemp(join(tmpdir(), "flipflop-firefox-"));
+  const archive = fileURLToPath(new URL("flipflop.mcpb", site));
   const cli = fileURLToPath(new URL("./cli/cli.js", import.meta.resolve("@anthropic-ai/mcpb/cli")));
-  const client = new Client({ name: "logic-sim-firefox-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-firefox-test", version: "1.0.0" });
   t.after(async () => {
     try {
       await client.close();

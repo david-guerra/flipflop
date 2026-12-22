@@ -14,7 +14,7 @@ import firefox from "selenium-webdriver/firefox.js";
 import { launchCompanion } from "../companion-process.mjs";
 
 export const site = new URL("../../dist/site/", import.meta.url);
-const prefix = "/logic-sim-on-steroids/";
+const prefix = "/flipflop/";
 
 export async function openFirefox(t, { theme, browserZoom = false, largeSheet = false } = {}) {
   const options = new firefox.Options();
@@ -39,7 +39,7 @@ export async function servePages(t, { editorScript } = {}) {
     pages.set(path, pages.get(path).replace("<head>", `<head><script>${editorScript}</script>`));
   }
   pages.set(prefix, pages.get(`${prefix}index.html`));
-  const downloads = new Set(["logic-sim-on-steroids.tgz", "logic-sim-on-steroids.mcpb"]);
+  const downloads = new Set(["flipflop.tgz", "flipflop.mcpb"]);
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url, "http://localhost").pathname;
     const download = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : undefined;
@@ -291,7 +291,7 @@ export function counterReader({ driver, value }) {
 }
 
 export async function openSharedEditor(t, sourceWorkspace, options) {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-workspace-firefox-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-workspace-firefox-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   if (sourceWorkspace) await cp(sourceWorkspace, workspace, { recursive: true });
   const { code, stop: stopCompanion } = await launchCompanion(t, workspace);
@@ -341,11 +341,11 @@ export async function openSharedEditor(t, sourceWorkspace, options) {
     await driver.executeScript("arguments[0].focus(); arguments[0].select()", field);
     await field.sendKeys(value, Key.ENTER);
   };
-  const client = new Client({ name: "logic-sim-workspace-firefox", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-workspace-firefox", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: [fileURLToPath(new URL("../../dist/stdio.mjs", import.meta.url))], cwd: tmpdir(),
-    env: { LOGIC_SIM_PAIRING_CODE: code },
+    env: { FLIPFLOP_PAIRING_CODE: code },
   }));
   await connect();
   return { ...editor, workspace, code, stopCompanion, client, connect, save, reopen, readCircuit, placeSaved, wire, disconnect, setValue };
@@ -407,7 +407,7 @@ export function generateDenseSheet() {
 }
 
 export async function writeDenseWorkspace(t, circuits) {
-  const directory = await mkdtemp(join(tmpdir(), "logic-sim-dense-"));
+  const directory = await mkdtemp(join(tmpdir(), "flipflop-dense-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const [name, circuit] of Object.entries(circuits)) {
     await writeFile(join(directory, `${name}.json`), JSON.stringify(circuit));

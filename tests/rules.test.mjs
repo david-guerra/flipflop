@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -477,6 +477,15 @@ test("a file that git ignores is not checked", async (t) => {
   assert.deepEqual(new Set(checkRules(root).map(({ path }) => path)), new Set(Object.keys(files)));
   await writeFiles(root, { ".gitignore": "/local/\n", "editor/.gitignore": "built.css\n" });
   assert.deepEqual(checkRules(root), []);
+});
+
+test("a link to a folder does not stop the check", async (t) => {
+  const packages = await makeRepo(t, { "package/index.ts": "// why\n" });
+  const root = await makeRepo(t, { "kept.ts": "export const a = 1;\n" });
+  await symlink(packages, join(root, "node_modules"));
+  assert.deepEqual(checkRules(root), []);
+  await writeFiles(root, { "kept.ts": "// why\n" });
+  assert.deepEqual(places(checkRules(root)), ["kept.ts:1"]);
 });
 
 test("this repo follows its own rules", () => {

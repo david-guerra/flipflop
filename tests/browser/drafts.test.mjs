@@ -43,7 +43,7 @@ test("Firefox retains conflict recoveries behind an explicit half-adder launch",
 });
 
 test("Firefox reviews an older recovery draft and saves it only as a new circuit", { timeout: 90_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-legacy-recovery-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-legacy-recovery-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const original = {
     version: 1, id: randomUUID(), revision: randomUUID(),

@@ -707,7 +707,7 @@ test("Firefox keeps a gate's selection bar to one row on a phone, and never leav
 });
 
 async function openPhoneWorkspace(t, source) {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-phone-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-phone-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   await cp(source, workspace, { recursive: true });
   const code = await startCompanion(t, workspace);

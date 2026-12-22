@@ -32,20 +32,21 @@ const halfAdder = {
 };
 
 test("a stdio client can simulate and show a half adder", { timeout: 15_000 }, async () => {
-  const entry = process.env.LOGIC_SIM_ENTRY
-    ? resolve(process.env.LOGIC_SIM_ENTRY)
+  const entry = process.env.FLIPFLOP_ENTRY
+    ? resolve(process.env.FLIPFLOP_ENTRY)
     : bundledEntry;
-  const client = new Client({ name: "logic-sim-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-test", version: "1.0.0" });
   try {
     await client.connect(new StdioClientTransport({
       command: process.execPath, args: [entry], cwd: tmpdir(),
     }));
 
+    assert.equal(client.getServerVersion().name, "flipflop");
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map((tool) => tool.name).sort(), ["show_circuit", "simulate"]);
     const show = tools.find((tool) => tool.name === "show_circuit");
     const uri = show._meta.ui.resourceUri;
-    assert.equal(uri, "ui://logic-sim/index.html");
+    assert.equal(uri, "ui://flipflop/index.html");
     assert.ok(show.inputSchema.properties.circuit.properties.wires);
 
     const sim = await client.callTool({
@@ -105,7 +106,7 @@ test("a stdio client can simulate and show a half adder", { timeout: 15_000 }, a
 });
 
 test("stdio simulates a flat sheet at the component limit with every input set", { timeout: 15_000 }, async (t) => {
-  const client = new Client({ name: "logic-sim-flat-sheet-limit", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-flat-sheet-limit", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [bundledEntry], cwd: tmpdir() }));
 
@@ -127,7 +128,7 @@ test("stdio simulates a flat sheet at the component limit with every input set",
 });
 
 test("stdio lists, inspects, tests, and rewires a saved circuit after its file is renamed", { timeout: 15_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-mcp-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-mcp-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   const positions = Object.fromEntries(halfAdder.components.map(({ id }, index) => [id, { x: index * 100, y: 80 }]));
@@ -140,11 +141,11 @@ test("stdio lists, inspects, tests, and rewires a saved circuit after its file i
   const { circuit } = await saved.json();
   const { id, revision } = circuit;
 
-  const client = new Client({ name: "logic-sim-workspace-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-workspace-test", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: [bundledEntry], cwd: tmpdir(),
-    env: { LOGIC_SIM_PAIRING_CODE: code },
+    env: { FLIPFLOP_PAIRING_CODE: code },
   }));
 
   const listed = await client.callTool({ name: "list_circuits", arguments: {} });
@@ -249,16 +250,16 @@ test("stdio lists, inspects, tests, and rewires a saved circuit after its file i
 });
 
 async function connectWorkspaceClient(t, code) {
-  const client = new Client({ name: "logic-sim-list-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-list-test", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
-    command: process.execPath, args: [bundledEntry], cwd: tmpdir(), env: { LOGIC_SIM_PAIRING_CODE: code },
+    command: process.execPath, args: [bundledEntry], cwd: tmpdir(), env: { FLIPFLOP_PAIRING_CODE: code },
   }));
   return client;
 }
 
 test("list_circuits names the files left out beside the saved circuits", { timeout: 15_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-mcp-left-out-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-mcp-left-out-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const write = async (name) => {
     const circuit = {
@@ -317,7 +318,7 @@ test("list_circuits works with an older companion that cannot report files left 
 });
 
 test("stdio tests a linked circuit using the current saved child revision", { timeout: 15_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-mcp-linked-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-mcp-linked-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   async function save(netlist, options, id) {
@@ -340,10 +341,10 @@ test("stdio tests a linked circuit using the current saved child revision", { ti
     ],
   }, { name: "parent" });
 
-  const client = new Client({ name: "logic-sim-linked-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-linked-test", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
-    command: process.execPath, args: [bundledEntry], cwd: tmpdir(), env: { LOGIC_SIM_PAIRING_CODE: code },
+    command: process.execPath, args: [bundledEntry], cwd: tmpdir(), env: { FLIPFLOP_PAIRING_CODE: code },
   }));
   const inspect = () => client.callTool({ name: "inspect_circuit", arguments: { id: parent.id } });
   assert.deepEqual((await inspect()).structuredContent, { name: "parent", circuit: parent });
@@ -392,7 +393,7 @@ test("stdio tests a linked circuit using the current saved child revision", { ti
 });
 
 test("stdio saves and tests bus values by width", { timeout: 15_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-bus-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-bus-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   const netlist = {
@@ -409,11 +410,11 @@ test("stdio saves and tests bus values by width", { timeout: 15_000 }, async (t)
   const { circuit } = await response.json();
   assert.equal(circuit.version, 3);
 
-  const client = new Client({ name: "logic-sim-bus-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-bus-test", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: [bundledEntry], cwd: tmpdir(),
-    env: { LOGIC_SIM_PAIRING_CODE: code },
+    env: { FLIPFLOP_PAIRING_CODE: code },
   }));
   const { id } = circuit;
   const inspected = await client.callTool({ name: "inspect_circuit", arguments: { id } });

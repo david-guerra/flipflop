@@ -22,7 +22,7 @@ import {
 
 test("Firefox saves an edited example after consulting setup", { timeout: 45_000 }, async (t) => {
   const { driver, find, click, type } = await openEditor(t, { example: true });
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-first-save-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-first-save-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const existing = {
     version: 1, id: randomUUID(), revision: randomUUID(),
@@ -178,7 +178,7 @@ test("Firefox builds, steps, saves, and reopens a 2-bit counter that MCP can tes
   await click("#step-clock");
   await expectCount("101");
 
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-counter-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-counter-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   await showWorkspace(driver);
@@ -201,11 +201,11 @@ test("Firefox builds, steps, saves, and reopens a 2-bit counter that MCP can tes
     await expectInitial("0");
   }
 
-  const client = new Client({ name: "logic-sim-counter-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-counter-test", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: [fileURLToPath(new URL("../../dist/stdio.mjs", import.meta.url))], cwd: tmpdir(),
-    env: { LOGIC_SIM_PAIRING_CODE: code },
+    env: { FLIPFLOP_PAIRING_CODE: code },
   }));
   const inspected = await client.callTool({ name: "inspect_circuit", arguments: { id: saved.id } });
   assert.deepEqual(inspected.structuredContent, { name: "counter", circuit: saved });
@@ -233,8 +233,8 @@ test("Firefox builds, steps, saves, and reopens a 2-bit counter that MCP can tes
 });
 
 test("Firefox keeps the original draft and base revision when a copied workspace is offered", { timeout: 90_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-original-"));
-  const copy = await mkdtemp(join(tmpdir(), "logic-sim-copy-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-original-"));
+  const copy = await mkdtemp(join(tmpdir(), "flipflop-copy-"));
   t.after(() => Promise.all([workspace, copy].map((directory) => rm(directory, { recursive: true, force: true }))));
   const original = {
     version: 1, id: randomUUID(), revision: randomUUID(),
@@ -365,8 +365,8 @@ for (const missing of ["workspace identification", "placement counts"]) {
 }
 
 test("Firefox recovers two MCP save conflicts independently in their original workspace", { timeout: 90_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-recovery-"));
-  const copy = await mkdtemp(join(tmpdir(), "logic-sim-recovery-copy-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-recovery-"));
+  const copy = await mkdtemp(join(tmpdir(), "flipflop-recovery-copy-"));
   t.after(() => Promise.all([workspace, copy].map((directory) => rm(directory, { recursive: true, force: true }))));
   const makeCircuit = () => ({
     version: 1, id: randomUUID(), revision: randomUUID(),
@@ -381,11 +381,11 @@ test("Firefox recovers two MCP save conflicts independently in their original wo
     await writeFile(join(workspace, `${name}.json`), JSON.stringify(circuit));
   }
   let companion = await launchCompanion(t, workspace);
-  const mcp = new Client({ name: "logic-sim-recovery-test", version: "1.0.0" });
+  const mcp = new Client({ name: "flipflop-recovery-test", version: "1.0.0" });
   t.after(() => mcp.close());
   await mcp.connect(new StdioClientTransport({
     command: process.execPath, args: [fileURLToPath(new URL("../../dist/stdio.mjs", import.meta.url))], cwd: tmpdir(),
-    env: { LOGIC_SIM_PAIRING_CODE: companion.code },
+    env: { FLIPFLOP_PAIRING_CODE: companion.code },
   }));
   const { driver, find, findAll, click, type } = await openEditor(t);
   const button = (label) => workspaceButton(driver, label);
@@ -506,7 +506,7 @@ test("Firefox recovers two MCP save conflicts independently in their original wo
 });
 
 test("Firefox and stdio MCP recover competing edits to a saved half adder", { timeout: 90_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-firefox-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-firefox-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   const { driver, find, findAll, click, place, drawWire, value, point } = await openEditor(t);
@@ -572,11 +572,11 @@ test("Firefox and stdio MCP recover competing edits to a saved half adder", { ti
   assert.equal(await find('[data-component="and"]').then((gate) => gate.getAttribute("transform")), moved);
   assert.equal((await findAll("[data-wire-to]")).length, 6);
 
-  const client = new Client({ name: "logic-sim-firefox-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-firefox-test", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: [fileURLToPath(new URL("../../dist/stdio.mjs", import.meta.url))], cwd: tmpdir(),
-    env: { LOGIC_SIM_PAIRING_CODE: code },
+    env: { FLIPFLOP_PAIRING_CODE: code },
   }));
   const listed = await client.callTool({ name: "list_circuits", arguments: {} });
   assert.deepEqual(listed.structuredContent, { circuits: [{ id: first.id, name: "renamed", revision: updated.revision }] });
@@ -909,7 +909,7 @@ test("Firefox saves and steps the dense sheet and MCP applies the same sheet bou
 });
 
 test("header Save pairs a disconnected draft, names its first save, and shortcuts update its revision", { timeout: 60_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-header-save-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-header-save-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   const { driver, find, place, chord, type, drawWire } = await openEditor(t);

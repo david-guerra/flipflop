@@ -140,9 +140,10 @@ test("the home page links to its source, and both pages bring their own icon and
   const driver = await openFirefox(t);
   for (const page of ["", "editor.html"]) {
     await driver.get(url + page);
+    assert.equal(await driver.getTitle(), page ? "Circuit editor · Flipflop" : "Flipflop");
     if (page) await driver.wait(until.elementLocated(By.id("circuit")), 5000);
     else {
-      const [source, ...others] = await driver.findElements(By.css('a[href="https://github.com/david-guerra/logic-sim-on-steroids"]'));
+      const [source, ...others] = await driver.findElements(By.css('a[href="https://github.com/david-guerra/flipflop"]'));
       assert.ok(await source?.isDisplayed(), "the source is one click away");
       assert.equal(others.length, 0);
     }
@@ -176,7 +177,7 @@ test("Firefox starts the first-run flow from the home page at a narrow width", {
     })).then(finish, error => finish(String(error)));
   `);
   assert.deepEqual(files.map(({ file, available }) => [file, available]).sort(), [
-    ["logic-sim-on-steroids.mcpb", true], ["logic-sim-on-steroids.tgz", true],
+    ["flipflop.mcpb", true], ["flipflop.tgz", true],
   ]);
   await (await driver.findElement(By.linkText("Try a half adder"))).click();
   await driver.wait(async () => (await namedOutputs(driver))?.Sum === "0", 5000);

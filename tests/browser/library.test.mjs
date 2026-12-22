@@ -121,7 +121,7 @@ for (const theme of ["light", "dark"]) {
 }
 
 test("the library scrolls to long saved names and keeps built-ins available after a failed reload", async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-library-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-library-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const name = "WideCombinationalSignalSelectorWithNamedPorts";
   const id = randomUUID();
@@ -168,7 +168,7 @@ test("the library scrolls to long saved names and keeps built-ins available afte
 });
 
 test("the library names files it left out, keeps the other circuits usable and clears the notice on Reload", { timeout: 90_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-left-out-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-left-out-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const contents = (...ids) => JSON.stringify({
     version: 1, id: randomUUID(), revision: randomUUID(),

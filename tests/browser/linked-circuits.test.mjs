@@ -18,7 +18,7 @@ import {
 } from "./helpers.mjs";
 
 test("Firefox places a saved full adder and simulates its named pins", { timeout: 90_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-linked-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-linked-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const save = async (name, parts, links) => {
     const id = randomUUID();
@@ -134,7 +134,7 @@ test("Firefox places a saved full adder and simulates its named pins", { timeout
 });
 
 test("Firefox builds, refreshes, and reuses a linked 4-bit adder through MCP", { timeout: 120_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-ripple-adder-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-ripple-adder-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   const { driver, find, findAll, click, place, value, type, point } = await openEditor(t, { largeSheet: true });
@@ -258,11 +258,11 @@ test("Firefox builds, refreshes, and reuses a linked 4-bit adder through MCP", {
   assert.deepEqual(await routes(), wiring);
   assert.equal(await outputBits(), "00000");
 
-  const client = new Client({ name: "logic-sim-ripple-adder-test", version: "1.0.0" });
+  const client = new Client({ name: "flipflop-ripple-adder-test", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: [fileURLToPath(new URL("../../dist/stdio.mjs", import.meta.url))], cwd: tmpdir(),
-    env: { LOGIC_SIM_PAIRING_CODE: code },
+    env: { FLIPFLOP_PAIRING_CODE: code },
   }));
   const inspect = () => client.callTool({ name: "inspect_circuit", arguments: { id: saved.id } });
   const inspected = await inspect();
@@ -481,7 +481,7 @@ test("Firefox builds, refreshes, and reuses a linked 4-bit adder through MCP", {
 });
 
 test("Firefox opens a broken linked circuit and repairs stale wires individually", { timeout: 90_000 }, async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-repair-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-repair-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const childId = randomUUID();
   const parentId = randomUUID();

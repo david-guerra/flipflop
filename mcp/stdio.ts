@@ -9,7 +9,7 @@ const view = new URL("./index.html", import.meta.url);
 const [mode, workspace, ...extra] = process.argv.slice(2);
 if (mode === "companion") {
   if (!workspace || extra.length || workspace === "--help") {
-    console.error("Usage: logic-sim-on-steroids companion <circuit-workspace>");
+    console.error("Usage: flipflop companion <circuit-workspace>");
     process.exitCode = workspace === "--help" && extra.length === 0 ? 0 : 1;
   } else {
     try {
@@ -20,6 +20,6 @@ if (mode === "companion") {
     }
   }
 } else {
-  const pairingCode = process.env.LOGIC_SIM_PAIRING_CODE?.trim();
+  const pairingCode = process.env.FLIPFLOP_PAIRING_CODE?.trim();
   serveStdio(() => createServer(() => readFile(view, "utf8"), pairingCode));
 }

@@ -26,7 +26,7 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **One bad file never hides the others.** A file that can't be used is left out and named with the reason. When two files hold the same circuit, both are left out, because nothing says which one the author means.
 
-**Different versions of the editor and the companion work together.** A new companion feature gets its own route, and a missing route means an older companion. Drafts stored by an older editor still open.
+**Different versions of the editor and the companion work together.** A new companion feature gets its own route, and a missing route means an older companion. Drafts stored by an older editor still open. That is why the storage keys, the workspace header and the companion's temporary folders still say `logic-sim`, from the product's first name.
 
 **Every save names the revision it started from.** If the file has changed since, the save is refused, the file stays as it is, and the author keeps the draft to save as a copy. Nothing is merged automatically.
 

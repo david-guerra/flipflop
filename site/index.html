@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Draw and simulate logic circuits in your browser. Try a working half adder or open a blank circuit editor.">
-  <title>LogicSimOnSteroids</title>
+  <title>Flipflop</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234c7dea' stroke-width='2'%3E%3Cpath d='M7 5h5a7 7 0 0 1 0 14H7zM2 9h5m-5 6h5m12-3h3'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -121,8 +121,8 @@
   <main>
     <header class="hero">
       <div>
-        <h1>LogicSim<wbr>OnSteroids</h1>
-        <p>Draw and simulate logic circuits in your browser.</p>
+        <h1>Flipflop</h1>
+        <p>The agentic canvas for logic simulation. Draw a circuit in your browser and watch it run.</p>
         <div class="actions">
           <a class="action primary" href="./editor.html?example=half-adder">Try a half adder</a>
           <a class="action" href="./editor.html">Open blank editor</a>
@@ -150,21 +150,21 @@
     <nav class="guide-links" aria-label="Guides and source">
       <a href="#save-circuits">Save circuits to a folder</a>
       <a href="#mcp-setup">Use with an MCP client</a>
-      <a href="https://github.com/david-guerra/logic-sim-on-steroids">Source on GitHub</a>
+      <a href="https://github.com/david-guerra/flipflop">Source on GitHub</a>
     </nav>
 
     <section class="guide" id="save-circuits" aria-labelledby="save-circuits-heading">
       <h2 id="save-circuits-heading">Save circuits to a folder</h2>
       <p>Use desktop Firefox and Node.js 20.19 or later. A local companion connects the editor to the folder where you want to keep your circuits.</p>
       <ol>
-        <li><a href="./logic-sim-on-steroids.tgz" download>Download the companion package (.tgz)</a> and choose an existing folder for your circuits.</li>
+        <li><a href="./flipflop.tgz" download>Download the companion package (.tgz)</a> and choose an existing folder for your circuits.</li>
         <li>
           In the command below, replace the first path with the downloaded package’s full path and the second with your circuit folder’s full path. Run it in your terminal.
           <div class="code-heading">
             <h3>Start the companion</h3>
             <button type="button" data-copy="companion-command">Copy command</button>
           </div>
-          <pre><code id="companion-command">npx --yes "--package=/absolute/path/logic-sim-on-steroids.tgz" logic-sim-on-steroids companion "/absolute/path/to/circuits"</code></pre>
+          <pre><code id="companion-command">npx --yes "--package=/absolute/path/flipflop.tgz" flipflop companion "/absolute/path/to/circuits"</code></pre>
           <p class="copy-status" role="status"></p>
         </li>
         <li>In the editor, open the circuit title menu and select <strong>Circuit workspace</strong>, paste the pairing code from your terminal, and select <strong>Connect</strong>. Allow access to device apps and services if Firefox prompts you.</li>
@@ -180,23 +180,23 @@
         <details>
           <summary>Claude Desktop</summary>
           <div class="instructions">
-            <p><a href="./logic-sim-on-steroids.mcpb" download>Download the desktop extension (.mcpb)</a>.</p>
+            <p><a href="./flipflop.mcpb" download>Download the desktop extension (.mcpb)</a>.</p>
             <p>Open <strong>Settings → Desktop app → Extensions → Manage</strong>. Under <strong>Advanced settings</strong>, choose <strong>Install Extension…</strong> and select the downloaded file.</p>
           </div>
         </details>
         <details>
           <summary>Cursor</summary>
           <div class="instructions">
-            <p>With Node.js 20.19 or later, <a href="./logic-sim-on-steroids.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download.</p>
+            <p>With Node.js 20.19 or later, <a href="./flipflop.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download.</p>
             <div class="code-heading">
               <h3><code>.cursor/mcp.json</code></h3>
               <button type="button" data-copy="cursor">Copy Cursor JSON</button>
             </div>
             <pre><code id="cursor">{
   "mcpServers": {
-    "logic-sim": {
+    "flipflop": {
       "command": "npx",
-      "args": ["--yes", "--package=/absolute/path/logic-sim-on-steroids.tgz", "logic-sim-on-steroids"]
+      "args": ["--yes", "--package=/absolute/path/flipflop.tgz", "flipflop"]
     }
   }
 }</code></pre>
@@ -206,17 +206,17 @@
         <details>
           <summary>VS Code</summary>
           <div class="instructions">
-            <p>With Node.js 20.19 or later, <a href="./logic-sim-on-steroids.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download.</p>
+            <p>With Node.js 20.19 or later, <a href="./flipflop.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download.</p>
             <div class="code-heading">
               <h3><code>.vscode/mcp.json</code></h3>
               <button type="button" data-copy="vscode">Copy VS Code JSON</button>
             </div>
             <pre><code id="vscode">{
   "servers": {
-    "logic-sim": {
+    "flipflop": {
       "type": "stdio",
       "command": "npx",
-      "args": ["--yes", "--package=/absolute/path/logic-sim-on-steroids.tgz", "logic-sim-on-steroids"]
+      "args": ["--yes", "--package=/absolute/path/flipflop.tgz", "flipflop"]
     }
   }
 }</code></pre>
@@ -226,12 +226,12 @@
         <details>
           <summary>Claude Code</summary>
           <div class="instructions">
-            <p>With Node.js 20.19 or later, <a href="./logic-sim-on-steroids.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download. Claude Code shows text output.</p>
+            <p>With Node.js 20.19 or later, <a href="./flipflop.tgz" download>download the npm package (.tgz)</a>. Replace the example path with the full path to your download. Claude Code shows text output.</p>
             <div class="code-heading">
               <h3>Add the simulator in your terminal</h3>
               <button type="button" data-copy="claude-code">Copy command</button>
             </div>
-            <pre><code id="claude-code">claude mcp add --transport stdio logic-sim -- npx --yes "--package=/absolute/path/logic-sim-on-steroids.tgz" logic-sim-on-steroids</code></pre>
+            <pre><code id="claude-code">claude mcp add --transport stdio flipflop -- npx --yes "--package=/absolute/path/flipflop.tgz" flipflop</code></pre>
             <p class="copy-status" role="status"></p>
           </div>
         </details>
@@ -240,7 +240,7 @@
         <strong>Try after setup</strong>
         <blockquote>Build me a half adder and show it. Start both inputs at 0.</blockquote>
       </aside>
-      <p>To use the same circuit workspace with MCP, <a href="#save-circuits">start the companion</a>, set <code>LOGIC_SIM_PAIRING_CODE</code> to its pairing code in your client’s stdio server configuration, and restart the MCP server.</p>
+      <p>To use the same circuit workspace with MCP, <a href="#save-circuits">start the companion</a>, set <code>FLIPFLOP_PAIRING_CODE</code> to its pairing code in your client’s stdio server configuration, and restart the MCP server.</p>
     </section>
   </main>
 

@@ -1,11 +1,11 @@
 {
-  "name": "logic-sim-on-steroids",
+  "name": "flipflop",
   "version": "0.1.0",
-  "description": "Three-state logic circuit simulator and interactive MCP App",
+  "description": "The agentic canvas for logic simulation",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=20.19.0" },
-  "bin": { "logic-sim-on-steroids": "dist/stdio.mjs" },
+  "bin": { "flipflop": "dist/stdio.mjs" },
   "files": ["dist/stdio.mjs", "dist/index.html"],
   "scripts": {
     "build:engine": "wasm-pack build engine --target web --out-dir pkg --out-name engine --locked",

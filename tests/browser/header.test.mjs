@@ -16,7 +16,7 @@ for (const theme of ["light", "dark"]) {
     const driver = await openFirefox(t, { theme });
     await driver.get(url);
     const name = "LongCircuit".repeat(7);
-    const workspace = await mkdtemp(join(tmpdir(), "logic-sim-header-"));
+    const workspace = await mkdtemp(join(tmpdir(), "flipflop-header-"));
     t.after(() => rm(workspace, { recursive: true, force: true }));
     const code = await startCompanion(t, workspace);
     const frame = await driver.executeScript(`
@@ -131,7 +131,7 @@ test("clock actions stay separate from navigation across compact and intermediat
 });
 
 test("a linked clocked CPU keeps its long name and workspace actions within intermediate headers", { timeout: 45_000 }, async (t) => {
-  const source = await mkdtemp(join(tmpdir(), "logic-sim-header-cpu-"));
+  const source = await mkdtemp(join(tmpdir(), "flipflop-header-cpu-"));
   t.after(() => rm(source, { recursive: true, force: true }));
   await cp(new URL("../../examples/4-bit-cpu/", import.meta.url), source, { recursive: true });
   const name = ("Long CPU circuit name " + "continued ".repeat(9)).trim();

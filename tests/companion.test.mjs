@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { on } from "node:events";
+import { watch } from "node:fs";
 import { chmod, copyFile, cp, mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,7 +25,7 @@ const positions = {
 };
 
 async function openWorkspace(t) {
-  const workspace = await mkdtemp(join(tmpdir(), "logic-sim-circuits-"));
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-circuits-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));
   const code = await startCompanion(t, workspace);
   const { workspaceId } = await (await fetch(`${url}/workspace`, { headers: { authorization: `Bearer ${code}` } })).json();
@@ -40,7 +42,7 @@ async function openWorkspace(t) {
 }
 
 test("workspace identity survives restart and rejects a browser save to a copied workspace", { timeout: 15_000 }, async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "logic-sim-workspace-identity-"));
+  const directory = await mkdtemp(join(tmpdir(), "flipflop-workspace-identity-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const workspace = join(directory, "original");
   const copy = join(directory, "copy");
@@ -178,6 +180,19 @@ test("a program that reads the folder during saves finds one whole file per circ
   const taken = await request("/circuits", "POST", { name: "half-adder", netlist: halfAdder, positions });
   assert.equal(taken.status, 409);
   assert.deepEqual(await readdir(workspace), ["half-adder.json"], "a refused save leaves nothing behind");
+});
+
+test("a save prepares its file in a hidden folder that keeps the product's first name", { timeout: 15_000 }, async (t) => {
+  const { workspace, request } = await openWorkspace(t);
+  const folder = watch(workspace);
+  t.after(() => folder.close());
+  const changes = on(folder, "change", { signal: t.signal });
+  await saveCircuit(request, "half-adder", halfAdder.components, halfAdder.wires);
+  for await (const [, name] of changes) {
+    if (!name.startsWith(".")) continue;
+    assert.match(name, /^\.logic-sim-/);
+    break;
+  }
 });
 
 test("the companion saves linked circuits and resolves one saved definition per ID", { timeout: 15_000 }, async (t) => {
