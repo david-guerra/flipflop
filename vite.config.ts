@@ -10,14 +10,14 @@ const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
 export default defineConfig(({ mode }) => {
   const editor = mode === "editor";
   return {
-    root: path(editor ? "ui" : "mcp/viewer"),
+    root: path(editor ? "editor" : "mcp/viewer"),
     plugins: editor ? [react(), tailwindcss(), viteSingleFile()] : [viteSingleFile()],
-    resolve: { alias: { "@": path("ui/src/editor") } },
+    resolve: { alias: { "@": path("editor") } },
     assetsInclude: ["**/*.wasm"],
     build: {
       outDir: path("dist"),
       emptyOutDir: false,
-      rollupOptions: editor ? { input: path("ui/editor.html") } : undefined,
+      rollupOptions: editor ? { input: path("editor/editor.html") } : undefined,
     },
   };
 });

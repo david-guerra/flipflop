@@ -5,7 +5,7 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "ui/src/editor/editor.css",
+    "css": "editor/editor.css",
     "baseColor": "neutral",
     "cssVariables": true,
     "prefix": ""

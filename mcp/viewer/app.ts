@@ -1,7 +1,7 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 import type { Circuit, Signal, Signals, Snapshot } from "../../engine/types";
 import { createSimulator } from "../../engine/simulator";
-import { mountDiagram } from "../../ui/src/circuit-svg";
+import { mountDiagram } from "../../editor/shapes/svg";
 import "./styles.css";
 
 const app = new App({ name: "Logic Circuit Simulator", version: "0.1.0" });
