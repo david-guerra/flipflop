@@ -17,7 +17,7 @@
     "test:unit": "npm run build:wasm && vitest run",
     "build:mcpb": "npm run build && node scripts/build-mcpb.mjs",
     "build:site": "npm run build:mcpb && npm run build:editor && node scripts/build-site.mjs",
-    "test:firefox": "npm run build:site && node --test tests/browser/firefox.test.mjs"
+    "test:firefox": "npm run build:site && node --test --test-concurrency=1 tests/browser/*.test.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",

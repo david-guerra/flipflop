@@ -35,7 +35,7 @@ jobs:
       - run: npm run build:site
       - run: npx vitest run
       - run: node --test --test-concurrency=1 tests/*.test.mjs
-      - run: node --test tests/browser/firefox.test.mjs
+      - run: node --test --test-concurrency=1 tests/browser/*.test.mjs
         env:
           MOZ_HEADLESS: "1"
       # Keep the site the suites just passed on. A pull request's ref is never main, so it uploads and publishes nothing.
