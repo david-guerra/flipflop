@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 
 await build({
-  entryPoints: ["server/src/stdio.ts"],
+  entryPoints: ["mcp/stdio.ts"],
   outfile: "dist/stdio.mjs",
   bundle: true,
   format: "esm",

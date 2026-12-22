@@ -1,9 +1,9 @@
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
-import metadata from "../../package.json";
-import { CircuitSimulator, initSync } from "../../engine/pkg/engine.js";
-import wasm from "../../engine/pkg/engine_bg.wasm";
-import type { AuthoringCircuit, Circuit, CircuitValue, CircuitValues, Snapshot } from "../../engine/types";
+import metadata from "../package.json";
+import { CircuitSimulator, initSync } from "../engine/pkg/engine.js";
+import wasm from "../engine/pkg/engine_bg.wasm";
+import type { AuthoringCircuit, Circuit, CircuitValue, CircuitValues, Snapshot } from "../engine/types";
 import { createWorkspaceClient, SaveConflict } from "./companion-client";
 import { inspectCircuitSchema, replaceWireDriverSchema, showSchema, simulateSchema, testCircuitSchema } from "./schema";
 

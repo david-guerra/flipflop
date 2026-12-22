@@ -4,18 +4,20 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
+const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+
 // Two single-file pages: the MCP viewer (the default) and the browser editor. Only the editor uses React and Tailwind.
 export default defineConfig(({ mode }) => {
   const editor = mode === "editor";
   return {
-    root: fileURLToPath(new URL(".", import.meta.url)),
+    root: path(editor ? "ui" : "mcp/viewer"),
     plugins: editor ? [react(), tailwindcss(), viteSingleFile()] : [viteSingleFile()],
-    resolve: { alias: { "@": fileURLToPath(new URL("src/editor", import.meta.url)) } },
+    resolve: { alias: { "@": path("ui/src/editor") } },
     assetsInclude: ["**/*.wasm"],
     build: {
-      outDir: fileURLToPath(new URL("../dist", import.meta.url)),
+      outDir: path("dist"),
       emptyOutDir: false,
-      rollupOptions: editor ? { input: fileURLToPath(new URL("editor.html", import.meta.url)) } : undefined,
+      rollupOptions: editor ? { input: path("ui/editor.html") } : undefined,
     },
   };
 });

@@ -9,8 +9,8 @@
   "files": ["dist/stdio.mjs", "dist/index.html"],
   "scripts": {
     "build:wasm": "wasm-pack build engine --target web --out-dir pkg --out-name engine --locked",
-    "build:ui": "vite build --config ui/vite.config.ts",
-    "build:editor": "vite build --config ui/vite.config.ts --mode editor",
+    "build:ui": "vite build",
+    "build:editor": "vite build --mode editor",
     "build:server": "node scripts/build-server.mjs",
     "build": "npm run build:wasm && npm run build:ui && npm run build:server && tsc --noEmit",
     "test": "npm run build && vitest run && node --test --test-concurrency=1 server/test/*.test.mjs",

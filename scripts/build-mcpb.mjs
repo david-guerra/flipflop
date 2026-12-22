@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const resolve = (path) => join(root, path);
 const cli = fileURLToPath(new URL("./cli/cli.js", import.meta.resolve("@anthropic-ai/mcpb/cli")));
-const manifest = "server/manifest.json";
+const manifest = "mcp/manifest.json";
 const pkg = JSON.parse(await readFile(resolve("package.json"), "utf8"));
 const { name, version } = JSON.parse(await readFile(resolve(manifest), "utf8"));
 if (name !== pkg.name || version !== pkg.version) {

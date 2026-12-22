@@ -1,6 +1,6 @@
 import { fromJsonSchema } from "@modelcontextprotocol/server";
-import netlist from "../../engine/circuit.schema.json";
-import type { AuthoringWire, Circuit, CircuitValues, Signals } from "../../engine/types";
+import netlist from "../engine/circuit.schema.json";
+import type { AuthoringWire, Circuit, CircuitValues, Signals } from "../engine/types";
 
 const circuit = {
   title: netlist.title,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { startCompanion } from "../../companion/companion";
+import { startCompanion } from "../companion/companion";
 import { createServer } from "./tools";
 
 const view = new URL("./index.html", import.meta.url);
