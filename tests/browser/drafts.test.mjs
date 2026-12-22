@@ -548,7 +548,7 @@ test("Firefox stops storing a draft once it is undone, emptied, replaced or save
   await expectIdentity(find, "second", "Unsaved changes");
   await reloadEditor(driver);
   await expectIdentity(find, "second", "Unsaved changes");
-  assert.equal(await placeOf(find, "secondIn"), original);
+  assert.equal(await placeOf(find, "secondIn"), original, "undoing past a save makes the older place the unsaved one");
   assert.notEqual(original, savedPlace);
 });
 
@@ -1290,7 +1290,8 @@ test("Firefox brings a whole draft back when a name is half typed or a part is m
   await reloadWhileNaming("Sink", "Half");
   const finished = await drawnCircuit(driver);
   const name = "Half" in finished.parts ? "Half" : "Sink";
-  assert.deepEqual(finished, { parts: { Source: before.parts.Source, [name]: before.parts.Sink }, wires: [`Source.out → ${name}.in`] });
+  assert.deepEqual(finished, { parts: { Source: before.parts.Source, [name]: before.parts.Sink }, wires: [`Source.out → ${name}.in`] },
+    "with the typed name or the old one, the part, its place and its wire agree");
 
   const { x, y } = await centerOf(await find(`[data-component="${name}"] .component-handle`));
   await driver.actions().move({ x: Math.round(x), y: Math.round(y) }).press()

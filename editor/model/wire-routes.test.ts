@@ -184,7 +184,7 @@ describe("wiring on the saved CPU and ALU examples", () => {
     const [start, end] = [feedback[0], feedback.at(-1)!];
     const direct = Math.abs(start.x - end.x) + Math.abs(start.y - end.y);
     // Allow room to go around the parts at both ends, up to a round trip of one register row.
-    expect(length - direct).toBeLessThanOrEqual(2 * (positions.Acc1.y - positions.Acc0.y));
+    expect(length - direct, "a detour around both ends takes at most a round trip of one register row").toBeLessThanOrEqual(2 * (positions.Acc1.y - positions.Acc0.y));
   });
 
   test("each sum wire clears the AndResult gate's ID on its way to the OR gate", () => {

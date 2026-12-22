@@ -424,7 +424,7 @@ test("Firefox fans a signal out when two wires are drawn from the same output in
   await place("OUTPUT", "Y", 420, 330);
   await drawWire("A", "X", "in");
   // The wire just drawn is selected, and A.out is its source pin.
-  assert.equal(await (await find(wireElement("X", "in"))).getAttribute("aria-pressed"), "true");
+  assert.equal(await (await find(wireElement("X", "in"))).getAttribute("aria-pressed"), "true", "the wire just drawn is selected");
   await drawWire("A", "Y", "in");
   await driver.wait(async () => (await findAll(wireElement("Y", "in"))).length === 1, 3000, "the second wire from A reaches Y");
   assert.equal((await findAll(wireElement("X", "in"))).length, 1, "the first wire stays");
@@ -452,7 +452,7 @@ for (const connection of ["click", "reverse", "drag", "keyboard"]) {
       await type(Key.ENTER);
       // Tab reaches OUT1's body, then its input pin in the canvas's DOM order.
       await type(Key.TAB, Key.TAB);
-      assert.equal(await (await driver.switchTo().activeElement()).getAttribute("data-pin"), "in");
+      assert.equal(await (await driver.switchTo().activeElement()).getAttribute("data-pin"), "in", "Tab reaches OUT1's body, then its input pin");
       await type(Key.ENTER);
     } else {
       const pins = [pin("A", "out"), pin("OUT1", "in")];
@@ -520,6 +520,6 @@ test("Firefox selects a wire clicked beside a pin, and still starts a wire from 
   // Above A's output is empty canvas, so a press there 9 px from the pin still starts a wire from it.
   const a = await dotCenter("A", "out");
   await click({ x: a.x, y: a.y - PIN_TARGET_REACH });
-  assert.equal(await pressedPin(), "A.out");
+  assert.equal(await pressedPin(), "A.out", "empty canvas 9 px from the pin starts a wire from it");
   await cancel();
 });

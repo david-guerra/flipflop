@@ -53,8 +53,9 @@ test("the crossroads example gives each street its turn and starts over after 16
   // Odd steps are rising edges and advance one tick. Step 31 is back at tick 0, and step 33 at tick 1.
   for (let step = 0; step <= 33; step++) {
     if (step > 0) ({ signals } = engine.stepClock());
-    expect(Object.fromEntries(outputs.map((id) => [id, signals[id]])), `clock step ${step}`)
-      .toEqual(outputsAt(Math.ceil(step / 2) % 16));
+    const risingEdges = Math.ceil(step / 2);
+    expect(Object.fromEntries(outputs.map((id) => [id, signals[id]])), `clock step ${step}, tick ${risingEdges % 16}`)
+      .toEqual(outputsAt(risingEdges % 16));
   }
   engine.dispose();
 });

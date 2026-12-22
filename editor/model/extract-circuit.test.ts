@@ -133,10 +133,10 @@ test("pin names stay unique and valid beside parts and pins that already use the
   const extraction = extract(draft, ["gate", "IN1", "g3", "g4", "OUT1"], definitions);
   const ids = extraction.circuit.netlist.components.map(({ id }) => id);
   expect(new Set(ids).size).toBe(ids.length);
-  expect(ports(extraction, "INPUT")).toHaveLength(7);
+  expect(ports(extraction, "INPUT"), "one for each signal that enters the selection").toHaveLength(7);
   expect(ports(extraction, "INPUT")).toContain(long);
   // The engine checks each ID, and that no pin is driven twice.
-  createEngineCore().load(extraction.circuit.netlist, {});
+  expect(() => createEngineCore().load(extraction.circuit.netlist, {}), "the engine accepts each ID and finds no pin driven twice").not.toThrow();
 });
 
 test("an input or output names its pin, chosen or not, and the other pins number around it", () => {

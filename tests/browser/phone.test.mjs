@@ -361,7 +361,8 @@ test("Firefox keeps naming in view when an on-screen keyboard shortens a phone's
   const name = await find("#component-id");
   await driver.wait(until.elementIsVisible(name), 2000);
   // A phone keyboard covers about 300 px. Browsers that resize the page for it shorten the layout viewport.
-  await resize(390, 544);
+  const keyboardHeight = 300;
+  await resize(390, 844 - keyboardHeight);
   await driver.wait(async () => await inViewport(driver, name), 2000, "the name field moves above the keyboard");
   for (const control of [TITLE_MENU, "#dock", '[aria-label="Fit circuit"]']) {
     assert.equal(await inViewport(driver, await find(control)), true, `${control} stays reachable`);
@@ -412,7 +413,7 @@ test("Firefox branches from a wire with a finger at phone width and ends it on a
     onA = await alongWire(driver, wireElement("XOR", "a"), fraction);
     if (onA.hits) break;
   }
-  assert.equal(onA.hits, true, "the finger lands on the wire from A");
+  assert.equal(onA.hits, true, "the finger lands on the wire to XOR, past the junction where A's wires part");
 
   await swipe(onA, below);
   const bar = await find("#context-bar");

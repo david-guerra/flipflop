@@ -19,8 +19,8 @@ test("the context bar edits the selection: toggle, width, rename, and remove", {
   };
 
   // A's wires to Y and Z share a run up to the junction where Z's turns off, so click past it, on Y's own segment.
-  const wireMiddle = await point(Math.round((174 + 366) / 2) + 48, 165);
-  await driver.actions().move(wireMiddle).click().perform();
+  const pastJunctionOnWireToY = await point(Math.round((174 + 366) / 2) + 48, 165);
+  await driver.actions().move(pastJunctionOnWireToY).click().perform();
   assert.ok(await (await find("#selection-actions")).isDisplayed());
   assert.equal(await sitsAboveDock(), true, "the selection's actions sit above the dock");
   assert.match(await (await find("#selection-actions")).getText(), /A\.out[\s\S]*Y\.in[\s\S]*0/);
@@ -286,8 +286,9 @@ test("Firefox lines a dragged part up with guides, lets Alt drag freely, and und
   const placed = await originOf(find, "Carry");
   assert.deepEqual(placed, [440, 192]);
   // Carry's pin row lands 3 below the top row's pin rows and edges, 60 left of Sum's edges and clear of the gates' edges.
+  const topPinRow = 96;
   const shift = async () => {
-    const [from, to] = [await point(440, 192), await point(380, 99)];
+    const [from, to] = [await point(440, 192), await point(380, topPinRow + 3)];
     const start = await centerOf(handle);
     return { start, end: { x: Math.round(start.x + to.x - from.x), y: Math.round(start.y + to.y - from.y) } };
   };
@@ -297,11 +298,11 @@ test("Firefox lines a dragged part up with guides, lets Alt drag freely, and und
   const shown = await guides();
   assert.ok(shown.length >= 1, "a guide shows while the part lines up");
   // The top row's pin rows and top edges all sit 3 away, and a pin row wins, so a wire to the part would run straight.
-  assert.ok(shown.some((d) => { const [, y1, , y2] = d.match(/-?[\d.]+/g).map(Number); return y1 === 96 && y2 === 96; }),
+  assert.ok(shown.some((d) => { const [, y1, , y2] = d.match(/-?[\d.]+/g).map(Number); return y1 === topPinRow && y2 === topPinRow; }),
     `a guide runs along the pin row the part snaps to: ${shown}`);
   await driver.actions().release().perform();
   const [x, y] = await originOf(find, "Carry");
-  assert.equal(y, 96, "the part snaps onto the row");
+  assert.equal(y, topPinRow, "the part snaps onto the row");
   assert.ok(Math.abs(x - 380) < 1.5, `the part keeps its own x: ${x}`);
   assert.equal((await findAll(".alignment-guides path")).length, 0, "the guides go once the part is dropped");
   await chord("z", Key.CONTROL);
@@ -312,7 +313,7 @@ test("Firefox lines a dragged part up with guides, lets Alt drag freely, and und
   assert.deepEqual(await guides(), [], "Alt hides the guides");
   await driver.actions().release().keyUp(Key.ALT).perform();
   const [, free] = await originOf(find, "Carry");
-  assert.ok(Math.abs(free - 99) < 1.5, `Alt drops the part where the pointer put it: ${free}`);
+  assert.ok(Math.abs(free - (topPinRow + 3)) < 1.5, `Alt drops the part where the pointer put it: ${free}`);
   await chord("z", Key.CONTROL);
   await eventually(async () => String(await originOf(find, "Carry")) === String(placed), "one undo puts the free move back");
 });

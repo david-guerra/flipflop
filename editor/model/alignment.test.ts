@@ -18,6 +18,9 @@ function sheet(...parts: [AuthoringComponent, Point][]): Draft {
 }
 
 const REACH = 7;
+const GATE = { width: 108, above: 43, below: 45 };
+const XOR_INPUT_ABOVE_ORIGIN = 9;
+const GUIDE_OVERHANG = 12;
 const gate = (id: string, type: "NOT" | "XOR" = "NOT"): AuthoringComponent => ({ id, type });
 
 describe("lining up a dragged part", () => {
@@ -28,7 +31,7 @@ describe("lining up a dragged part", () => {
 
     expect(origin).toEqual({ x: 100, y: 300 });
     // From 12 above the still part's top edge to 12 below the moving part's bottom edge.
-    expect(guides).toEqual([{ from: { x: 100, y: 45 }, to: { x: 100, y: 357 } }]);
+    expect(guides).toEqual([{ from: { x: 100, y: 100 - GATE.above - GUIDE_OVERHANG }, to: { x: 100, y: 300 + GATE.below + GUIDE_OVERHANG } }]);
   });
 
   test("its middles meet when the parts differ in width", () => {
@@ -42,7 +45,7 @@ describe("lining up a dragged part", () => {
 
     expect(origin).toEqual({ x: 148, y: 300 });
     expect(guides).toHaveLength(1);
-    expect(guides[0].from.x).toBe(202);
+    expect(guides[0].from.x, "the middle of the 204 wide placement").toBe(202);
   });
 
   test("an input row meets another part's output row, so the wire between them runs straight", () => {
@@ -51,7 +54,7 @@ describe("lining up a dragged part", () => {
     // xor.a, 9 above the origin, comes within 3 of A's output row. Its edges are 12 away.
     const { origin, guides } = alignmentFor(draft, {}, ["xor"])("xor", { x: 300, y: 112 }, REACH);
 
-    expect(origin).toEqual({ x: 300, y: 109 });
+    expect(origin).toEqual({ x: 300, y: 100 + XOR_INPUT_ABOVE_ORIGIN });
     expect(guides).toHaveLength(1);
     expect([guides[0].from.y, guides[0].to.y]).toEqual([100, 100]);
   });
@@ -62,7 +65,7 @@ describe("lining up a dragged part", () => {
     // At 104.5, xor.a is 4.5 below A's output row, and the gate's top, middle and bottom are 4.5 below A's.
     const { origin } = alignmentFor(draft, {}, ["xor"])("xor", { x: 300, y: 104.5 }, REACH);
 
-    expect(origin.y).toBe(109);
+    expect(origin.y, "the pin rows and the edges are all 4.5 apart").toBe(100 + XOR_INPUT_ABOVE_ORIGIN);
   });
 
   test("a pin row lines up before a nearer part's edge that is just as near", () => {
@@ -74,9 +77,9 @@ describe("lining up a dragged part", () => {
 
     const { origin, guides } = alignmentFor(draft, {}, ["moving"])("moving", { x: 350, y: 103 }, REACH);
 
-    expect(origin).toEqual({ x: 350, y: 100 });
+    expect(origin, "the row and the edge are both 3 away").toEqual({ x: 350, y: 100 });
     // The guide runs along the row the wire from A would take, across A and the dragged part.
-    expect(guides).toEqual([{ from: { x: -12, y: 100 }, to: { x: 470, y: 100 } }]);
+    expect(guides).toEqual([{ from: { x: -GUIDE_OVERHANG, y: 100 }, to: { x: 350 + GATE.width + GUIDE_OVERHANG, y: 100 } }]);
   });
 
   test("of parts equally near in line, the nearer one gives the guide", () => {
@@ -85,7 +88,7 @@ describe("lining up a dragged part", () => {
     const { origin, guides } = alignmentFor(draft, {}, ["moving"])("moving", { x: 103, y: 300 }, REACH);
 
     expect(origin.x).toBe(100);
-    expect(guides).toEqual([{ from: { x: 100, y: 45 }, to: { x: 100, y: 357 } }]);
+    expect(guides).toEqual([{ from: { x: 100, y: 100 - GATE.above - GUIDE_OVERHANG }, to: { x: 100, y: 300 + GATE.below + GUIDE_OVERHANG } }]);
   });
 
   test("both axes can line up at once, each with its own guide", () => {

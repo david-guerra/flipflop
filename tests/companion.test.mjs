@@ -93,7 +93,7 @@ test("workspace identity survives restart and rejects a browser save to a copied
   await rename(copy, moved);
   await cp(workspace, copy, { recursive: true });
   const replacementSave = await request(path, "PUT", draft, copyId);
-  assert.equal(replacementSave.status, 409);
+  assert.equal(replacementSave.status, 409, "a folder replaced on disk is not written under its old identity");
   assert.match((await replacementSave.json()).error, /restart the companion/i);
   assert.equal((await request("/workspace")).status, 409);
   assert.deepEqual(JSON.parse(await readFile(join(copy, "half-adder.json"), "utf8")), original.circuit);
@@ -470,7 +470,7 @@ test("repeated nested placements count toward a saved dependent's expansion limi
   const expandedLeaf = await request(`/circuits/${leaf.id}`, "PUT", {
     baseRevision: leaf.revision, ...circuitContents([...inputs, { id: "extra", type: "INPUT" }]),
   });
-  assert.equal(expandedLeaf.status, 400);
+  assert.equal(expandedLeaf.status, 400, "one more input is 16 more expanded components, on top of 1,012");
   assert.match((await expandedLeaf.json()).error, /Saved circuit grandparent: expanded circuit exceeds 1,024 components/);
   assert.deepEqual((await (await request(`/circuits/${leaf.id}`)).json()).circuit, leaf);
 

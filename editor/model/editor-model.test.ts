@@ -452,7 +452,7 @@ describe("undo and redo", () => {
     model.dragComponent("Y", placed);
     model.dropComponent();
     model.nudgeComponent("Y", { x: 0, y: -1 });
-    expect(positionOf("Y")).toEqual(placed);
+    expect(positionOf("Y"), "it already touches the top edge of the canvas").toEqual(placed);
 
     await model.undo();
     expect(ids()).toEqual([]);
@@ -1473,7 +1473,7 @@ describe("copy, cut, paste and duplicate", () => {
       link("A2", "out", "xor2", "a"), link("B2", "out", "xor2", "b"), link("xor2", "out", "Sum2", "in"),
     ]);
     // The copy keeps its shape, centered where it was placed.
-    expect([positionOf("A2"), positionOf("B2"), positionOf("xor2"), positionOf("Sum2")]).toEqual([
+    expect([positionOf("A2"), positionOf("B2"), positionOf("xor2"), positionOf("Sum2")], "centered where it was placed").toEqual([
       { x: 116, y: 516 }, { x: 116, y: 681 }, { x: 346, y: 516 }, { x: 576, y: 516 },
     ]);
     expect(interaction.kind).toBe("idle");

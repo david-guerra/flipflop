@@ -1310,7 +1310,7 @@ test("Firefox changes only the followed one of two placements in a nested parent
   await makeIndependent(driver);
   await type(Key.ENTER);
   await circuitOpened(driver, "middle");
-  await driver.wait(async () => await value("y") === "X", 3000, "the followed placement uses the changed copy");
+  await driver.wait(async () => await value("y") === "X", 3000, "the followed placement uses the changed copy, whose output lost its driver");
   assert.equal(await value("z"), "1", "the other one still passes on the 1 from the top");
   assert.equal(await pressSave(editor), "");
   const [file, ...others] = (await readdir(workspace)).filter((file) => !files.includes(file));

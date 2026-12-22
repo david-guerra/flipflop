@@ -126,9 +126,11 @@ test("Firefox keeps each draft's view and the selection within reach across a wi
   const canvasRect = async () => (await find("#canvas-scroll")).getRect();
   // A shrinking view keeps its middle. A selection near the left edge then comes only as close to the edge as it
   // was, and no closer than 48 px.
+  const CLEAR_SPACE = 48;
   const expectClearance = (id, before, wide, message) => driver.wait(async () => {
     const shrink = wide.width - (await canvasRect()).width;
-    return shrink > 0 && Math.abs(await clearance(id) - Math.max(before - shrink / 2, Math.min(48, before))) < 2;
+    const withMiddleKept = before - shrink / 2;
+    return shrink > 0 && Math.abs(await clearance(id) - Math.max(withMiddleKept, Math.min(CLEAR_SPACE, before))) < 2;
   }, 2000, message);
 
   // A fitted view refits when the window changes size. Once the author pans, the view is theirs: a resize keeps its

@@ -30,9 +30,9 @@ test("the offline component library filters by name and type and places one name
   assert.equal(await search.getAttribute("value"), "", "Esc clears a search before it closes the library");
   // Words start matches, so "or" never finds "outputs" or "memory", and a bus is an input or output with a width.
   await type("Or");
-  assert.deepEqual(await results(), ["OR"]);
+  assert.deepEqual(await results(), ["OR"], "a search matches the start of a word, so not outputs or memory");
   await type(Key.ESCAPE, "bUs");
-  assert.deepEqual(await results(), ["Input", "Output", "Split bus", "Join bus"]);
+  assert.deepEqual(await results(), ["Input", "Output", "Split bus", "Join bus"], "a bus is an input or output with a width");
   await type(Key.ARROW_DOWN, Key.ENTER);
   assert.equal(await (await driver.switchTo().activeElement()).getAttribute("id"), "component-id");
   assert.equal(await (await find("#component-id")).getAttribute("value"), "OUT1");

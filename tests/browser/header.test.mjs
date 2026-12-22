@@ -297,7 +297,7 @@ test("Firefox titles the circuit by name, marks unsaved changes with a dot and l
 
   // Signals is the reference's narrower panel with a segmented Live and History control.
   await showSignals(driver);
-  assert.equal((await (await find("#signals")).getRect()).width, 246);
+  assert.equal((await (await find("#signals")).getRect()).width, 246, "Signals is as wide as the library");
   assert.deepEqual(await Promise.all((await findAll('#signals [role="tab"]')).map((tab) => tab.getText())), ["Live", "History"]);
 });
 
