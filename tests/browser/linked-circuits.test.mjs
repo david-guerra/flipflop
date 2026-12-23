@@ -1307,6 +1307,55 @@ test("Firefox creates a reusable circuit from the whole half adder and undoes th
   assert.deepEqual(await readCircuit("Reusable"), child);
 });
 
+test("Firefox creates a circuit from a T flip-flop, steps it on the sheet's clock, opens it at the same moment and undoes it in one step", { timeout: 60_000 }, async (t) => {
+  const sheet = savedFlipFlop();
+  const editor = await openSharedEditor(t, await writeDenseWorkspace(t, { Sheet: sheet }), { library: false });
+  const { driver, find, click, value, reopen, readCircuit } = editor;
+  const { openPlacement, backTo } = circuitNavigation(editor);
+  const signals = async () => (await Promise.all(["T", "Clock", "Q"].map(value))).join("");
+  const clockIs = (level) => driver.wait(async () => await value("Clock") === level, 5000, `the clock is ${level}`);
+  const countFromReset = async () => {
+    await click("#reset-simulation");
+    await clockIs("0");
+    let seen = await value("Q");
+    for (const level of ["1", "0", "1", "0", "1"]) {
+      await click("#step-clock");
+      await clockIs(level);
+      seen += await value("Q");
+    }
+    return seen;
+  };
+  await reopen(sheet.id);
+  const before = await drawnCircuit(driver);
+  assert.equal(await countFromReset(), "011001");
+
+  await click('[data-component="Flip"] .component-handle');
+  await shiftClick(driver, await find('[data-component="Bit"] .component-handle'));
+  await click('[data-action="create-circuit"]');
+  assert.match(await (await find("dialog[open]")).getText(), /Inputs\s+T, Clock\s+Outputs\s+Q\s/);
+  await nameNewCircuit(driver, "Toggle");
+  await driver.wait(async () => (await drawnParts(driver)).length === 4, 5000, "the gate and the flip-flop become one placement");
+  const [placement, ...others] = (await drawnParts(driver)).filter((id) => !["T", "Clock", "Q"].includes(id));
+  assert.deepEqual(others, [], "the input, the clock and the output stay on the sheet");
+  await find(wireElement(placement, "Clock"));
+  await clockIs("0");
+  assert.equal(await signals(), "100", "the sheet starts over");
+  const { netlist } = await readCircuit("Toggle");
+  assert.deepEqual(netlist.components.filter(({ type }) => ["CLOCK", "DFF"].includes(type)),
+    [{ id: "Bit", type: "DFF", initial: 0 }, { id: "Clock", type: "CLOCK" }]);
+  assert.equal(await countFromReset(), "011001", "the placement counts like the loose parts");
+
+  await openPlacement(placement, "Toggle");
+  assert.match(await pathBar(find), new RegExp(`Values from ${placement}`));
+  assert.equal(await signals(), "111", "the new circuit opens at the sheet's moment");
+  await backTo(placement);
+  assert.equal(await signals(), "111");
+  await find('[aria-label="5 clock steps · Open History"]');
+  await undoEdit(driver);
+  await driver.wait(async () => (await drawnParts(driver)).length === 5, 3000);
+  assert.deepEqual(await drawnCircuit(driver), before);
+});
+
 async function refusedName(driver, name) {
   await nameNewCircuit(driver, name);
   return (await driver.wait(until.elementLocated(By.css('dialog[open] [role="alert"]')), 5000, `${name} is refused`)).getText();
