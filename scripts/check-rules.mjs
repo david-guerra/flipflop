@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { extname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { repoFiles } from "./repo-files.mjs";
 
 const root = process.argv[2] ?? fileURLToPath(new URL("../", import.meta.url));
 const documents = ["README.md", "AGENTS.md", "CLAUDE.md", "GLOSSARY.md", "DECISIONS.md"];
@@ -13,6 +13,11 @@ const mayImport = {
   companion: ["engine", "format"],
   mcp: ["engine", "format", "companion", "editor/shapes"],
 };
+const folders = [...Object.keys(mayImport), "scripts", "site", "tests"];
+const foldersWithPages = ["editor", "mcp", "site"];
+const filesWithoutRules = ["LICENSE", ".gitignore", "Cargo.lock"];
+const testThatRuns = /\.test\.ts$|^tests\/(browser\/)?[^/]+\.test\.mjs$/;
+const pathInMarkup = /(?<=["'(=\s])(?:\.{0,2}|@)\/[^\s"'()<>]+/g;
 
 const textOrComment = {
   ".css": /"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|url\([^"')]*\)|(?<comment>\/\*[^]*?\*\/)/g,
@@ -28,7 +33,7 @@ function commentsByPattern(text, pattern) {
 function parse(path, text) {
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const comments = new Set();
-  const imports = [];
+  const strings = [];
   function visit(node) {
     if (ts.isJsxText(node)) return;
     const children = node.getChildren();
@@ -36,14 +41,11 @@ function parse(path, text) {
       for (const { pos } of ts.getLeadingCommentRanges(text, node.pos) ?? []) comments.add(pos);
       for (const { pos } of ts.getTrailingCommentRanges(text, node.pos) ?? []) comments.add(pos);
     }
-    const target = node.moduleSpecifier
-      ?? (ts.isImportTypeNode(node) ? node.argument.literal : undefined)
-      ?? (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword ? node.arguments[0] : undefined);
-    if (target && ts.isStringLiteralLike(target)) imports.push({ at: target.getStart(), target: target.text });
+    if (ts.isStringLiteralLike(node)) strings.push({ at: node.getStart(), target: node.text });
     children.forEach(visit);
   }
   visit(source);
-  return { comments: [...comments], imports };
+  return { comments: [...comments], strings };
 }
 
 function commentsInMarkup(text) {
@@ -55,37 +57,63 @@ function commentsInMarkup(text) {
 
 function forbiddenImport(path, target) {
   const part = path.split("/")[0];
-  if (!Object.hasOwn(mayImport, part) || !/^(\.|@\/)/.test(target)) return;
+  if (!Object.hasOwn(mayImport, part) || !/^(\.|@?\/)/.test(target)) return;
   const file = target.replace(/\?.*$/, "").replace(/\.\w+$/, "");
-  const module = file.startsWith("@/") ? posix.join("editor", file.slice(2)) : posix.join(posix.dirname(path), file);
-  if (!module.includes("/")) return;
+  const from = file.startsWith("@/") ? "editor" : file.startsWith("/") ? "." : posix.dirname(path);
+  const module = posix.join(from, file.replace(/^@?\//, ""));
+  if (!folders.includes(module.split("/")[0])) return;
   if (![part, ...mayImport[part]].some((allowed) => module === allowed || module.startsWith(`${allowed}/`))) return module;
+}
+
+function forbiddenImports(path, targets) {
+  return targets.flatMap(({ at, target }) => {
+    const module = forbiddenImport(path, target);
+    return module ? [{ at, message: `${path.split("/")[0]} may not import ${module}` }] : [];
+  });
+}
+
+function pathsInMarkup(text) {
+  return [...text.matchAll(pathInMarkup)].map(({ index, 0: target }) => ({ at: index, target }));
+}
+
+function isPlainJson(text) {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function problemsInText(path, kind, text) {
+  const comment = (at) => ({ at, message: "comment: use a clearer name, a test, or an entry in DECISIONS.md" });
+  if ([".ts", ".tsx", ".mjs"].includes(kind)) {
+    const { comments, strings } = parse(path, text);
+    return [...comments.map(comment), ...forbiddenImports(path, strings)];
+  }
+  if ([".html", ".svg"].includes(kind)) return [...commentsInMarkup(text).map(comment), ...forbiddenImports(path, pathsInMarkup(text))];
+  if (kind === ".css") return [...commentsByPattern(text, textOrComment[kind]).map(comment), ...forbiddenImports(path, pathsInMarkup(text))];
+  if (kind === ".json") return isPlainJson(text) ? [] : [{ at: 0, message: "not plain JSON, which has no comments" }];
+  if (Object.hasOwn(textOrComment, kind)) return commentsByPattern(text, textOrComment[kind]).map(comment);
+  return [{ at: 0, message: "unknown kind of file: teach scripts/check-rules.mjs to read it, or keep it in local/" }];
+}
+
+function problemWithPlace(path, kind) {
+  if (kind === ".md" && !documents.includes(path)) return `only ${documents.join(", ")} may be Markdown`;
+  if (kind === ".html" && !foldersWithPages.includes(path.split("/")[0])) return `pages belong in ${foldersWithPages.join(", ")}; notes go in local/`;
+  if (/\.(test|spec)\.\w+$/.test(path) && !testThatRuns.test(path)) return "no command runs this test: name it *.test.ts, or put it in tests/ or tests/browser/ as *.test.mjs";
 }
 
 function problemsIn(path) {
   const kind = extname(path);
-  if (kind === ".md") return documents.includes(path) ? [] : [{ line: 1, message: `only ${documents.join(", ")} may be Markdown` }];
+  const misplaced = problemWithPlace(path, kind);
+  const found = misplaced ? [{ at: 0, message: misplaced }] : [];
+  if (kind === ".md" || filesWithoutRules.includes(path)) return found.map(({ message }) => ({ line: 1, message }));
   const text = readFileSync(join(root, path), "utf8");
-  const comment = (at) => ({ at, message: "comment: use a clearer name, a test, or an entry in DECISIONS.md" });
-  const found = [];
-  if ([".ts", ".tsx", ".mjs"].includes(kind)) {
-    const { comments, imports } = parse(path, text);
-    found.push(...comments.map(comment));
-    for (const { at, target } of imports) {
-      const module = forbiddenImport(path, target);
-      if (module) found.push({ at, message: `${path.split("/")[0]} may not import ${module}` });
-    }
-  } else if ([".html", ".svg"].includes(kind)) {
-    found.push(...commentsInMarkup(text).map(comment));
-  } else if (Object.hasOwn(textOrComment, kind)) {
-    found.push(...commentsByPattern(text, textOrComment[kind]).map(comment));
-  }
-  return found.map(({ at, message }) => ({ line: text.slice(0, at).split("\n").length, message }));
+  return [...found, ...problemsInText(path, kind, text)].map(({ at, message }) => ({ line: text.slice(0, at).split("\n").length, message }));
 }
 
-const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" })
-  .split("\0").filter((path) => path && lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile());
-for (const path of new Set(files)) {
+for (const path of repoFiles(root)) {
   for (const { line, message } of problemsIn(path)) {
     console.log(`${path}:${line} ${message}`);
     process.exitCode = 1;
