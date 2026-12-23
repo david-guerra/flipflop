@@ -26,18 +26,16 @@ pub struct ResolvedNetlist {
     definitions: HashMap<String, Sheet>,
 }
 
-#[cfg(target_arch = "wasm32")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct InspectableNetlist {
+pub struct InspectableNetlist {
     root: Sheet,
     root_id: Option<String>,
     definitions: HashMap<String, serde_json::Value>,
 }
 
-#[cfg(target_arch = "wasm32")]
 impl InspectableNetlist {
-    pub(crate) fn problems(self) -> Vec<String> {
+    pub fn problems(self) -> Vec<String> {
         let netlist = ResolvedNetlist {
             root: self.root,
             root_id: self.root_id,

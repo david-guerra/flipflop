@@ -12,7 +12,8 @@ const mayImport = {
   editor: ["engine", "format", "companion/protocol"],
   companion: ["engine", "format"],
   mcp: ["engine", "format", "companion", "editor/shapes"],
-  desktop: [],
+  storage: ["engine"],
+  desktop: ["storage"],
 };
 const folders = [...Object.keys(mayImport), "scripts", "site", "tests"];
 const foldersWithPages = ["editor", "mcp", "site"];
@@ -77,6 +78,10 @@ function pathsInMarkup(text) {
   return [...text.matchAll(pathInMarkup)].map(({ index, 0: target }) => ({ at: index, target }));
 }
 
+function pathsInCargo(text) {
+  return [...text.matchAll(/(?<=\bpath\s*=\s*["'])[^"']+/g)].map(({ index, 0: target }) => ({ at: index, target }));
+}
+
 function isPlainJson(text) {
   try {
     JSON.parse(text);
@@ -95,6 +100,7 @@ function problemsInText(path, kind, text) {
   if ([".html", ".svg"].includes(kind)) return [...commentsInMarkup(text).map(comment), ...forbiddenImports(path, pathsInMarkup(text))];
   if (kind === ".css") return [...commentsByPattern(text, textOrComment[kind]).map(comment), ...forbiddenImports(path, pathsInMarkup(text))];
   if (kind === ".json") return isPlainJson(text) ? [] : [{ at: 0, message: "not plain JSON, which has no comments" }];
+  if (kind === ".toml") return [...commentsByPattern(text, textOrComment[kind]).map(comment), ...forbiddenImports(path, pathsInCargo(text))];
   if (Object.hasOwn(textOrComment, kind)) return commentsByPattern(text, textOrComment[kind]).map(comment);
   return [{ at: 0, message: "unknown kind of file: teach scripts/check-rules.mjs to read it, or keep it in local/" }];
 }

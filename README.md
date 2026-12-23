@@ -28,7 +28,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
 
 Then open <http://127.0.0.1:8000>. `node dist/stdio.mjs companion <folder>` starts the companion.
 
-`npm run app` builds the editor as a Mac app and opens it. The app is new: it draws and simulates, but can't save to a folder yet.
+`npm run app` builds the editor as a Mac app and opens it. The app saves circuits to a folder you choose, without the companion. AI apps can't use it yet.
 
 | Command | What it does |
 | --- | --- |
@@ -36,7 +36,7 @@ Then open <http://127.0.0.1:8000>. `node dist/stdio.mjs companion <folder>` star
 | `npm test` | All of that, then the companion, MCP and Firefox tests, in about 5 minutes |
 | `npm run build && npm run test:app` | Builds the Mac app and tests it in its own window |
 
-Each part has its own folder: `engine` simulates, `format` defines a saved circuit, `editor` is the drawing app, `companion` saves files, `mcp` serves AI apps, `desktop` is the window of the Mac app, and `site` is the home page.
+Each part has its own folder: `engine` simulates, `format` defines a saved circuit, `editor` is the drawing app, `companion` saves files for the website, `mcp` serves AI apps, `desktop` is the window of the Mac app, `storage` reads and saves its circuits, and `site` is the home page.
 
 [AGENTS.md](AGENTS.md) has the rules for changes, [DECISIONS.md](DECISIONS.md) what is settled and why, and [GLOSSARY.md](GLOSSARY.md) the words we use.
 

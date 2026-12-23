@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { SavedCircuitEntry, SavedCircuitSummary } from "../../format/saved-circuit";
+import { chooseFolder, openLastFolder } from "../workspace/app-client";
 import { connectCompanion, PairingRefused, SaveConflict, type CompanionClient } from "../workspace/companion-client";
 import { inApp } from "../workspace/in-app";
 import {
@@ -24,6 +25,7 @@ export function WorkspaceDialog({ children }: { children(actions: {
   const [discarding, setDiscarding] = useState<{ key: DraftKey; saved: boolean }>();
   const nameField = useRef<HTMLInputElement>(null);
   const pairingField = useRef<HTMLInputElement>(null);
+  const folderButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const [purpose, setPurpose] = useState<"save" | "connect">();
   const [copying, setCopying] = useState(false);
@@ -82,7 +84,7 @@ export function WorkspaceDialog({ children }: { children(actions: {
 
   useLayoutEffect(() => {
     if (workspace.pending || !(purpose || feedback?.pairing)) return;
-    (pairingField.current ?? nameField.current ?? saveButton.current)?.focus();
+    (pairingField.current ?? folderButton.current ?? nameField.current ?? saveButton.current)?.focus();
   }, [purpose, workspace.pending, busy, companion, feedback]);
 
   useLayoutEffect(() => {
@@ -103,12 +105,13 @@ export function WorkspaceDialog({ children }: { children(actions: {
   }
 
   useLayoutEffect(() => {
-    workspace.workspaceDialog.current = { connect: () => show("connect"), discard: askToDiscard };
+    workspace.workspaceDialog.current = { connect: () => inApp ? connect(chooseFolder) : show("connect"), discard: askToDiscard };
     return () => { workspace.workspaceDialog.current = undefined; };
   });
 
   async function activateWorkspace(client: CompanionClient, switchingWorkspaces: boolean) {
     const available = await client.list();
+    await client.folder?.remember();
     if (switchingWorkspaces) {
       await workspace.resetWorkspace();
     } else if (saved && !conflict && !available.some(({ id }) => id === saved.id)) {
@@ -136,21 +139,27 @@ export function WorkspaceDialog({ children }: { children(actions: {
     setOpeningLatest(false);
   }
 
-  function connect() {
+  function connect(open: () => Promise<CompanionClient | undefined>) {
     void perform(async () => {
-      const client = await connectCompanion(pairingCode.trim(), disconnect);
+      const client = await open();
+      if (!client) return;
       const switchingWorkspaces = workspaceId.current !== undefined && workspaceId.current !== client.workspaceId;
       if (switchingWorkspaces) {
         await model.settleRename();
         if (workspace.isActiveDirty() || inactiveDrafts.size > 0) {
           setPairingCode("");
           setSwitchTarget(client);
+          if (!dialog.current?.open) dialog.current?.showModal();
           return;
         }
       }
       await activateWorkspace(client, switchingWorkspaces);
     });
   }
+
+  useEffect(() => {
+    if (inApp) connect(openLastFolder);
+  }, []);
 
   function requestSave() {
     if (busy) return;
@@ -229,7 +238,7 @@ export function WorkspaceDialog({ children }: { children(actions: {
     if (key === workspace.activeKey && hasSavedRevision(active) && !companion) {
       show();
       setFeedback({ kind: "error", message: "Going back to the last saved revision needs the circuit workspace. "
-        + "Connect it, then discard your changes. Your draft is kept." });
+        + "Open it, then discard your changes. Your draft is kept." });
       return;
     }
     void perform(async () => {
@@ -324,6 +333,7 @@ export function WorkspaceDialog({ children }: { children(actions: {
         onCancel={(event) => { if (busy) event.preventDefault(); }}
         onClose={() => {
           setPurpose(undefined);
+          setSwitchTarget(undefined);
           setFeedback((current) => current?.kind === "error" ? undefined : current);
         }}
         className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-lg border bg-background p-5 text-foreground shadow-float backdrop:bg-black/40 [&_button]:max-sm:min-h-11"
@@ -342,8 +352,8 @@ export function WorkspaceDialog({ children }: { children(actions: {
               Save conflict. {conflict.workspaceId
                 ? `${conflict.name} changed in the workspace.`
                 : `The original workspace for ${conflict.name} could not be verified.`} {active.stored
-                ? "Your draft stays in this tab when you reload."
-                : "Keep this tab open to retain your current draft."}
+                ? inApp ? "Your draft is kept." : "Your draft stays in this tab when you reload."
+                : "Keep Flipflop open to retain your current draft."}
             </p>
             {!conflict.workspaceId && !companion && (
               <p>Pair with the updated companion to save this draft as a new circuit.</p>
@@ -355,7 +365,25 @@ export function WorkspaceDialog({ children }: { children(actions: {
             ) : null}
           </div>
         ) : null}
-        {companion ? (
+        {switchTarget ? (
+          <div className="grid gap-2">
+            <p>{inApp ? "This is a different folder. Opening it" : "This companion serves a different circuit workspace. Switching"} discards
+              your unsaved drafts.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={busy} onClick={() => void perform(() => activateWorkspace(switchTarget, true))}>
+                Discard and switch
+              </Button>
+              <Button size="sm" variant="ghost" disabled={busy} autoFocus onClick={() => {
+                setSwitchTarget(undefined);
+                setFeedback({ kind: "success", message: companion ? "Draft kept."
+                  : `Draft kept. ${inApp ? "Choose its folder" : "Reconnect to its original workspace"} to save changes.` });
+              }}>
+                Keep draft
+              </Button>
+            </div>
+            {report}
+          </div>
+        ) : companion ? (
           <>
             {openingLatest && latest ? (
               <div className="mb-3 rounded-md border p-3">
@@ -386,33 +414,37 @@ export function WorkspaceDialog({ children }: { children(actions: {
                 {copying ? "Save a copy" : updating ? "Save changes" : conflict ? "Save draft as new circuit" : "Save circuit"}
               </Button>
             </form>
-            <Button id="workspace-disconnect" className="mt-3" variant="ghost" size="sm" disabled={busy} onClick={() => {
-              disconnect();
-              setFeedback(undefined);
-            }}>
-              Disconnect
-            </Button>
-          </>
-        ) : switchTarget ? (
-          <div className="grid gap-2">
-            <p>This companion serves a different circuit workspace. Switching discards your unsaved drafts.</p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={busy} onClick={() => void perform(() => activateWorkspace(switchTarget, true))}>
-                Discard and switch
-              </Button>
-              <Button size="sm" variant="ghost" disabled={busy} autoFocus onClick={() => {
-                setSwitchTarget(undefined);
-                setFeedback({ kind: "success", message: "Draft kept. Reconnect to its original workspace to save changes." });
+            {companion.folder ? (
+              <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3">
+                <p id="workspace-folder" className="min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]" title={companion.folder.path}>
+                  Folder: {companion.folder.path.split("/").at(-1)}
+                </p>
+                <Button className="shrink-0" variant="ghost" size="sm" disabled={busy} onClick={() => connect(chooseFolder)}>
+                  Open another folder…
+                </Button>
+              </div>
+            ) : (
+              <Button id="workspace-disconnect" className="mt-3" variant="ghost" size="sm" disabled={busy} onClick={() => {
+                disconnect();
+                setFeedback(undefined);
               }}>
-                Keep draft
+                Disconnect
               </Button>
-            </div>
-            {report}
-          </div>
+            )}
+          </>
         ) : inApp ? (
-          <p className="text-muted-foreground">The app can’t save to a folder yet. It keeps your unsaved drawing when you quit.</p>
+          <div className="grid gap-3">
+            <p className="text-muted-foreground">Circuits are files in a folder you choose.</p>
+            {report}
+            <Button ref={folderButton} id="workspace-choose" className="justify-self-start" disabled={busy} onClick={() => connect(chooseFolder)}>
+              Choose folder…
+            </Button>
+          </div>
         ) : (
-          <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); connect(); }}>
+          <form className="grid gap-2" onSubmit={(event) => {
+            event.preventDefault();
+            connect(() => connectCompanion(pairingCode.trim(), disconnect));
+          }}>
             <p className="text-muted-foreground">
               <a href="./index.html#save-circuits" target="_blank" rel="noopener" className="underline underline-offset-2">
                 Save circuits to a folder (opens in a new tab)

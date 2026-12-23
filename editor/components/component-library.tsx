@@ -13,6 +13,7 @@ import { inventory, partMatches, PartIcon, type Part, type PartKind } from "./co
 import { useEditor, useEditorView } from "./editor-context";
 import { useSavedChoices } from "./use-saved-choices";
 import { UPDATE_FOR_MEMORY } from "../workspace/companion-client";
+import { inApp } from "../workspace/in-app";
 import { draftName, draftsWithoutRow, rowKey, type DraftKey } from "../workspace/use-workspace-navigation";
 import { WorkspaceIcon } from "./workspace-icon";
 
@@ -265,10 +266,12 @@ function SavedTab({ hidden, search, onClose, onStarted }: {
       <div id="library-saved" role="tabpanel" aria-labelledby="library-tab-saved" hidden={hidden} className="min-h-0 overflow-y-auto">
         {unsavedDrafts}
         <div className="grid gap-3 px-4 py-2">
-          <p className="text-xs text-muted-foreground">Connect a circuit workspace to open and place saved circuits.</p>
+          <p className="text-xs text-muted-foreground">
+            {inApp ? "Choose a folder for your circuits" : "Connect a circuit workspace"} to open and place saved circuits.
+          </p>
           <Button variant="outline" size="sm" className="justify-self-start max-sm:h-11"
             onClick={() => workspace.workspaceDialog.current?.connect()}>
-            Connect…
+            {inApp ? "Choose folder…" : "Connect…"}
           </Button>
         </div>
       </div>

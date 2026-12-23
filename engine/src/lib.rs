@@ -2,7 +2,7 @@ mod hierarchy;
 mod netlist;
 mod simulation;
 
-pub use hierarchy::ResolvedNetlist;
+pub use hierarchy::{InspectableNetlist, ResolvedNetlist};
 pub use netlist::{CircuitValue, Netlist, Signal};
 pub use simulation::{Simulator, Snapshot};
 
