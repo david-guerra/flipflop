@@ -3,6 +3,9 @@ import type { SavedCircuitSummary } from "../../format/saved-circuit";
 import type { Draft } from "../model/circuit-edits";
 import type { DefinitionContext } from "../model/editor-model";
 import type { Point } from "../model/layout";
+import { inApp } from "./in-app";
+
+const storage = () => inApp ? localStorage : sessionStorage;
 
 const legacyKey = "logic-sim-conflicting-draft-v1";
 const draftPrefix = "logic-sim-conflicting-draft-v2:";
@@ -69,13 +72,13 @@ function decodeDraft(stored: string | null): Omit<RecoveredDraft, "open"> | unde
 export function readStoredDrafts(): RecoveredDraft[] {
   const drafts = new Map<string, RecoveredDraft>();
   try {
-    const open = sessionStorage.getItem(openKey);
-    const legacy = decodeDraft(sessionStorage.getItem(legacyKey));
+    const open = storage().getItem(openKey);
+    const legacy = decodeDraft(storage().getItem(legacyKey));
     if (legacy?.base) drafts.set(storageKey(legacy.base), { ...legacy, open: false });
-    for (let index = 0; index < sessionStorage.length; index += 1) {
-      const key = sessionStorage.key(index);
+    for (let index = 0; index < storage().length; index += 1) {
+      const key = storage().key(index);
       if (!key?.startsWith(draftPrefix)) continue;
-      const draft = decodeDraft(sessionStorage.getItem(key));
+      const draft = decodeDraft(storage().getItem(key));
       if (draft && storageKey(draft.base) === key) drafts.set(key, { ...draft, open: key === open });
     }
   } catch {}
@@ -89,7 +92,7 @@ export function storeDraft(
     const stored: StoredDraft = {
       ...origin, conflict: Boolean(origin.conflict), netlist, positions: Object.fromEntries(positions), definitions,
     };
-    sessionStorage.setItem(storageKey(origin.base), JSON.stringify(stored));
+    storage().setItem(storageKey(origin.base), JSON.stringify(stored));
     return true;
   } catch {
     return false;
@@ -99,15 +102,15 @@ export function storeDraft(
 export function clearStoredDraft(base?: RecoveryBase) {
   try {
     const key = storageKey(base);
-    const legacy = decodeDraft(sessionStorage.getItem(legacyKey));
-    if (legacy?.base && storageKey(legacy.base) === key) sessionStorage.removeItem(legacyKey);
-    sessionStorage.removeItem(key);
+    const legacy = decodeDraft(storage().getItem(legacyKey));
+    if (legacy?.base && storageKey(legacy.base) === key) storage().removeItem(legacyKey);
+    storage().removeItem(key);
   } catch {}
 }
 
 export function rememberOpenDraft(base?: RecoveryBase | null) {
   try {
-    if (base === null) sessionStorage.removeItem(openKey);
-    else sessionStorage.setItem(openKey, storageKey(base));
+    if (base === null) storage().removeItem(openKey);
+    else storage().setItem(openKey, storageKey(base));
   } catch {}
 }

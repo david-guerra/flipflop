@@ -4,9 +4,11 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 ## Product
 
-**The website is for trying and sharing. The desktop app gets the rest.** The website draws and simulates, and will open and download a single circuit file. A circuit folder, reusable parts and AI agent access belong to the desktop app. Until that exists, the companion provides the folder and the agent access.
+**The website is for trying and sharing. The desktop app gets the rest.** The website draws and simulates, and will open and download a single circuit file. A circuit folder, reusable parts and AI agent access belong to the desktop app, which becomes the main app. Until it has them, the companion provides the folder and the agent access.
 
-**An AI agent works on the same saved circuits as the author.** It can list, inspect and test them, and change what drives one wire. It cannot create a circuit yet.
+**The desktop app is for the Mac.** Whoever wants it builds it from this repo. It isn't signed with a paid Apple account, and nothing we ship gets around the step where macOS asks to allow such an app once.
+
+**An AI agent works on the same saved circuits as the author.** It can list, inspect and test them, and change what drives one wire. It cannot create a circuit yet. The app aims to be agent native: when two designs are otherwise equal, take the one that serves agents better.
 
 **Blue means selected or highlighted, nothing else.** Inputs are drawn in ink. Wires with an unknown value are neutral dashes, and only the `X` takes a warm tone. Signals must read without colour, through weight, dashes and labels.
 
@@ -32,7 +34,7 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **Every save names the revision it started from.** If the file has changed since, the save is refused, the file stays as it is, and the author keeps the draft to save as a copy. Nothing is merged automatically.
 
-**Drafts belong to a folder, not to a pairing code.** The companion gives each folder a stable ID, so a restart keeps the drafts and another folder never receives them. There is one draft per saved circuit. Unsaved drafts live in the tab's session storage and survive a reload, not closing the tab.
+**Drafts belong to a folder, not to a pairing code.** The companion gives each folder a stable ID, so a restart keeps the drafts and another folder never receives them. There is one draft per saved circuit. Unsaved drafts live in the tab's session storage and survive a reload, not closing the tab. The app has one window and no tabs, so it keeps them in local storage, where they survive quitting.
 
 ## Linked circuits
 
@@ -60,8 +62,8 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **The simulator runs in a worker** and answers in messages, so a large circuit doesn't freeze the page. GitHub Pages can't send the headers shared memory needs.
 
-**The editor and the in-chat viewer are one HTML file each,** with the engine and worker inside. They run from any static host, and the viewer's sandbox can't fetch anything.
+**The editor and the in-chat viewer are one HTML file each,** with the engine and worker inside. They run from any static host, and the viewer's sandbox can't fetch anything. The website and the app show the same editor file, which asks at the start where it runs. The Firefox tests therefore test what the app ships.
 
-**Only a tested site is published.** GitHub builds once, runs every suite on that build and publishes the same files, from `main` only.
+**Only a tested site is published.** GitHub builds once, runs every suite on that build and publishes the same files, from `main` only. The Mac app is built from the same files and tested in its own window, beside the browser tests.
 
 **A circuit holds up to 256 components and 512 wires.** Measured with the 4-bit CPU and a dense sheet, which stay responsive at that size. With its linked circuits expanded, a circuit holds up to 1,024 components, 2,048 wires and 4,096 signals.

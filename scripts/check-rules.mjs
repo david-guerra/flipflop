@@ -12,11 +12,12 @@ const mayImport = {
   editor: ["engine", "format", "companion/protocol"],
   companion: ["engine", "format"],
   mcp: ["engine", "format", "companion", "editor/shapes"],
+  desktop: [],
 };
 const folders = [...Object.keys(mayImport), "scripts", "site", "tests"];
 const foldersWithPages = ["editor", "mcp", "site"];
-const filesWithoutRules = ["LICENSE", ".gitignore", "Cargo.lock"];
-const testThatRuns = /\.test\.ts$|^tests\/(browser\/)?[^/]+\.test\.mjs$/;
+const filesWithoutRules = ["LICENSE", ".gitignore", "Cargo.lock", "desktop/icons/icon.icns", "desktop/icons/icon.png"];
+const testThatRuns = /\.test\.ts$|^tests\/((app|browser)\/)?[^/]+\.test\.mjs$/;
 const pathInMarkup = /(?<=["'(=\s])(?:\.{0,2}|@)\/[^\s"'()<>]+/g;
 
 const textOrComment = {
@@ -101,7 +102,7 @@ function problemsInText(path, kind, text) {
 function problemWithPlace(path, kind) {
   if (kind === ".md" && !documents.includes(path)) return `only ${documents.join(", ")} may be Markdown`;
   if (kind === ".html" && !foldersWithPages.includes(path.split("/")[0])) return `pages belong in ${foldersWithPages.join(", ")}; notes go in local/`;
-  if (/\.(test|spec)\.\w+$/.test(path) && !testThatRuns.test(path)) return "no command runs this test: name it *.test.ts, or put it in tests/ or tests/browser/ as *.test.mjs";
+  if (/\.(test|spec)\.\w+$/.test(path) && !testThatRuns.test(path)) return "no command runs this test: name it *.test.ts, or put it in tests/, tests/app/ or tests/browser/ as *.test.mjs";
 }
 
 function problemsIn(path) {

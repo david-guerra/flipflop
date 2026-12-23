@@ -45,7 +45,7 @@ A committed version of a saved circuit.
 
 **Browser draft**
 
-The unsaved version of a circuit being edited in the browser. For an existing saved circuit, it starts from a saved revision. With unsaved changes, it survives a reload of its tab but not closing it.
+The unsaved version of a circuit being edited in the browser. For an existing saved circuit, it starts from a saved revision. With unsaved changes, it survives a reload of its tab but not closing it. In the Mac app it survives quitting.
 
 **Example circuit**
 

@@ -27,7 +27,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
       - run: npm run check
       - run: npm run build:app
@@ -66,6 +65,26 @@ jobs:
       - run: node --test --test-concurrency=1 --test-shard=${{ matrix.group }}/4 tests/browser/*.test.mjs
         env:
           MOZ_HEADLESS: "1"
+
+  app:
+    name: Mac app
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: npm run test:app
 
   publish:
     name: Publish the tested site
