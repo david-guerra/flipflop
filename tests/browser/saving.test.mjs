@@ -17,7 +17,7 @@ import {
   openSharedEditor, generateDenseSheet, writeDenseWorkspace, circuitAction, expectFocusOn, expectNameFocus,
   expectReportUnder, expectFocusInDrawing, reloadEditor, placeOf, nudge, drawnCircuit, closeWorkspace, listedDrafts,
   openListedDraft, expectRowStatus, answerDiscard, discardListed, smallCircuit, openTwoCircuits, pointIn, pressSave,
-  expectReachable, settle,
+  expectReachable, settle, savedFlipFlop,
 } from "./helpers.mjs";
 
 test("Firefox saves an edited example after consulting setup", { timeout: 45_000 }, async (t) => {
@@ -119,7 +119,7 @@ test("Firefox builds, steps, saves, and reopens a 2-bit counter that MCP can tes
   await place("XOR", "xor", 110, 410);
   await place("OUTPUT", "low", 620, 150);
   await place("OUTPUT", "high", 620, 330);
-  assert.equal(await value("q0"), "X");
+  assert.equal(await value("q0"), "0", "a new flip-flop starts at 0");
   await editInitial("q0", "1");
   await editInitial("q0", "X");
   await driver.executeScript("arguments[0].focus()", await initialField());
@@ -1346,6 +1346,28 @@ test("Firefox reports a save conflict for a draft opened while the companion was
   assert.equal(await placeOf(find, "addedIn"), moved, "the draft is kept");
   assert.deepEqual(await readCircuit("added"), winner, "the change made meanwhile stays");
   assert.deepEqual((await readdir(workspace)).sort(), files);
+});
+
+test("Firefox asks to update a companion that refuses to save a placed flip-flop, and keeps the draft", { timeout: 45_000 }, async (t) => {
+  const part = savedFlipFlop();
+  const editor = await openSharedEditor(t, await writeDenseWorkspace(t, { "T flip-flop": part }), { library: false, editorScript: `
+    const companionFetch = window.fetch;
+    window.fetch = (input, init) => init?.method === 'POST' && new URL(String(input)).pathname === '/circuits'
+      ? Promise.resolve(new Response(JSON.stringify({ error: 'subcircuit component "Bit0/Clock": referenced circuits must be combinational' }),
+        { status: 400, headers: { 'content-type': 'application/json' } }))
+      : companionFetch(input, init);
+  ` });
+  const { driver, find, click, placeSaved, workspace } = editor;
+  await placeSaved(part.id, "Bit0", 400, 200);
+  await showWorkspace(driver);
+  await (await find("#circuit-name")).sendKeys("Counter");
+  await click("#workspace-save");
+  const error = await driver.wait(until.elementLocated(By.id("workspace-error")), 5000);
+  assert.equal(await error.getText(), "Update the companion to use circuits with a clock or flip-flop inside other circuits.");
+  assert.deepEqual(await readdir(workspace), ["T flip-flop.json"]);
+  await closeWorkspace(driver);
+  await expectIdentity(find, "Untitled circuit", "Unsaved changes");
+  await find('[data-component="Bit0"]');
 });
 
 test("Firefox does not say a draft's circuit is gone when the list of saved circuits could not be refreshed", { timeout: 60_000 }, async (t) => {

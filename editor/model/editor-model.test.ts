@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createEngineCore, createLocalEngine } from "../engine/engine-core";
 import type { CircuitEngine } from "../engine/circuit-engine";
 import type { AuthoringCircuit, Circuit, Kind, Wire } from "../../engine/types";
-import { canResetSimulation, createEditorModel, followsParentInputs, GRID_STEP, statusText, type EditorModel } from "./editor-model";
+import { canResetSimulation, createEditorModel, followsParent, GRID_STEP, statusText, type EditorModel } from "./editor-model";
 import { extractCircuit } from "./extract-circuit";
 import { componentsInBox } from "./layout";
 import type { Definitions } from "./subcircuit-pins";
@@ -118,10 +118,11 @@ describe("placing without a double-click", () => {
 });
 
 describe("wiring and simulating", () => {
-  test("a DFF has an unknown starting signal and wires from q to a gate and back to d", async () => {
+  test("a new DFF declares a starting signal of 0 and wires from q to a gate and back to d", async () => {
     await place("DFF", "memory", 180, 165);
     await place("NOT", "invert", 410, 165);
-    expect(model.signalOf("memory")).toBe("X");
+    expect(model.getState().draft.netlist.components[0]).toEqual({ id: "memory", type: "DFF", initial: 0 });
+    expect(model.signalOf("memory")).toBe(0);
 
     await model.activatePin({ component: "invert", pin: "in" });
     await model.activatePin({ component: "memory", pin: "q" });
@@ -131,6 +132,16 @@ describe("wiring and simulating", () => {
       { from: { component: "memory", pin: "q" }, to: { component: "invert", pin: "in" } },
       { from: { component: "invert", pin: "out" }, to: { component: "memory", pin: "d" } },
     ]);
+  });
+
+  test("a saved DFF without a declared starting signal still starts at X", async () => {
+    const components: Circuit["components"] = [{ id: "memory", type: "DFF" }, { id: "clock", type: "CLOCK" }];
+    await model.openDraft({
+      netlist: { components, wires: [] }, positions: new Map(components.map(({ id }, index) => [id, { x: 120, y: 120 * (index + 1) }])),
+    });
+    expect(model.signalOf("memory")).toBe("X");
+    await model.resetSimulation();
+    expect(model.signalOf("memory")).toBe("X");
   });
 
   test("clock steps settle a flip-flop on rising edges and advance all clocks together", async () => {
@@ -799,11 +810,11 @@ test("inputs renamed or resized since opening have no parent value, and the rest
     wires: [link("in", "out", "out", "in")],
   };
   await openLinkedParent(resolvedChild(pins));
-  expect(followsParentInputs(model.getState())).toBeUndefined();
+  expect(followsParent(model.getState())).toBeUndefined();
   await model.toggleInput("live");
   const positions = new Map(pins.components.map(({ id }, index) => [id, { x: 100 + 120 * index, y: 120 }]));
   await model.openSubcircuit("placement", { netlist: pins, positions }, { definitions: {}, rootId: "child" });
-  const follows = () => followsParentInputs(model.getState());
+  const follows = () => followsParent(model.getState());
   expect(follows()).toBe(true);
 
   await model.setWidth("enable", 4);

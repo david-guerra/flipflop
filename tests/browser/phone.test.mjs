@@ -752,16 +752,16 @@ test("Firefox opens the full circuit path from a phone title and jumps back to t
   assert.equal(await (await find("#status")).getText(), "ALU selected.");
 });
 
-test("Firefox restores a placement's inputs and names new circuits within reach on a phone", { timeout: 60_000 }, async (t) => {
+test("Firefox restores a placement's values and names new circuits within reach on a phone", { timeout: 60_000 }, async (t) => {
   const { driver, find, handle, tap, resize } = await openPhoneCpu(t);
   await selectForBar(driver, await handle("ALU"), "ALU");
   await tap(await find('[data-action="open-saved-circuit"]'));
   await circuitOpened(driver, "4-bit ALU");
-  assert.doesNotMatch(await pathBar(find), /Inputs from/, "a phone's bar has no room for the text");
+  assert.doesNotMatch(await pathBar(find), /Values from/, "a phone's bar has no room for the text");
   const before = await namedOutputs(driver);
   await selectForBar(driver, await handle("Select"), "Select");
   await tap(await find('[data-action="toggle"]'));
-  await driver.wait(async () => /Restore inputs/.test(await pathBar(find)), 3000);
+  await driver.wait(async () => /Restore values/.test(await pathBar(find)), 3000);
   const expectDialog = async (label) => {
     const dialog = await find("dialog[open]");
     assert.equal(await inViewport(driver, dialog), true, `${label} fits`);
@@ -786,8 +786,8 @@ test("Firefox restores a placement's inputs and names new circuits within reach 
     await tap(await find('[data-action="create-circuit"]'));
     assert.match(await expectDialog(`Create circuit at ${width}`), /Inputs.*\bA \(4 bits\).*\bSelect\b(?! \().*Outputs.*Result \(4 bits\)/s);
   }
-  await tap(await actionNamed(driver, "Restore inputs"));
-  await driver.wait(async () => !/Restore inputs/.test(await pathBar(find)), 3000);
+  await tap(await actionNamed(driver, "Restore values"));
+  await driver.wait(async () => !/Restore values/.test(await pathBar(find)), 3000);
   assert.deepEqual(await namedOutputs(driver), before);
 });
 

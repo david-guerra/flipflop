@@ -392,6 +392,59 @@ test("stdio tests a linked circuit using the current saved child revision", { ti
   assert.deepEqual((await inspect()).structuredContent, rewired.structuredContent);
 });
 
+test("stdio tests a flip-flop circuit alone and placed twice, and rewires a clock pin of a placement", { timeout: 15_000 }, async (t) => {
+  const workspace = await mkdtemp(join(tmpdir(), "flipflop-mcp-memory-"));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  async function save(name, version, components, links) {
+    const circuit = {
+      version, id: randomUUID(), revision: randomUUID(),
+      netlist: { components, wires: links.map(([source, output, target, input]) => ({
+        from: { component: source, pin: output }, to: { component: target, pin: input },
+      })) },
+      positions: Object.fromEntries(components.map(({ id }, index) => [id, { x: index * 100, y: 80 }])),
+    };
+    await writeFile(join(workspace, `${name}.json`), JSON.stringify(circuit));
+    return circuit;
+  }
+  const part = await save("t-flip-flop", 1, [
+    { id: "T", type: "INPUT", initial: 0 }, { id: "Clock", type: "CLOCK" }, { id: "Flip", type: "XOR" },
+    { id: "Bit", type: "DFF", initial: 0 }, { id: "Q", type: "OUTPUT" },
+  ], [["T", "out", "Flip", "a"], ["Bit", "q", "Flip", "b"], ["Flip", "out", "Bit", "d"], ["Clock", "out", "Bit", "clk"], ["Bit", "q", "Q", "in"]]);
+  const parent = await save("two-bits", 2, [
+    { id: "Count", type: "INPUT", initial: 0 }, { id: "Clock", type: "CLOCK" },
+    { id: "Bit0", type: "SUBCIRCUIT", circuitId: part.id }, { id: "Bit1", type: "SUBCIRCUIT", circuitId: part.id },
+    { id: "Q0", type: "OUTPUT" }, { id: "Q1", type: "OUTPUT" },
+  ], [["Count", "out", "Bit0", "T"], ["Count", "out", "Bit1", "T"], ["Clock", "out", "Bit0", "Clock"], ["Clock", "out", "Bit1", "Clock"],
+    ["Bit0", "Q", "Q0", "in"], ["Bit1", "Q", "Q1", "in"]]);
+  const client = await connectWorkspaceClient(t, await startCompanion(t, workspace));
+  async function expectOutputs(id, input, expected, revisions) {
+    const result = await client.callTool({ name: "test_circuit", arguments: {
+      id, input_sequence: expected.map((_, step) => step === 0 ? input : {}), expected_outputs: expected,
+    } });
+    assert.ok(!result.isError, JSON.stringify(result));
+    const { trace, ...report } = result.structuredContent;
+    assert.deepEqual(trace.map(({ actual }) => actual), expected);
+    assert.deepEqual(report, { id, ...revisions, passed: true, failed_steps: [] });
+  }
+  const bits = (...steps) => steps.map(([Q1, Q0]) => ({ Q0, Q1 }));
+
+  await expectOutputs(part.id, { T: 1 }, [{ Q: 1 }, { Q: 1 }, { Q: 0 }, { Q: 0 }, { Q: 1 }], { revision: part.revision });
+  const dependency_revisions = { [part.id]: part.revision };
+  await expectOutputs(parent.id, { Count: 1 }, bits([1, 1], [1, 1], [0, 0], [0, 0], [1, 1]), { revision: parent.revision, dependency_revisions });
+
+  const from = { component: "Bit0", pin: "Q" };
+  const to = { component: "Bit1", pin: "Clock" };
+  const rewired = await client.callTool({ name: "replace_wire_driver", arguments: {
+    id: parent.id, base_revision: parent.revision, from, to,
+  } });
+  assert.ok(!rewired.isError, JSON.stringify(rewired));
+  const { circuit } = rewired.structuredContent;
+  assert.notEqual(circuit.revision, parent.revision);
+  assert.deepEqual(circuit.netlist.wires, parent.netlist.wires.map((wire) =>
+    wire.to.component === "Bit1" && wire.to.pin === "Clock" ? { from, to } : wire));
+  await expectOutputs(parent.id, { Count: 1 }, bits([1, 1], [1, 1], [1, 0], [1, 0], [0, 1]), { revision: circuit.revision, dependency_revisions });
+});
+
 test("stdio saves and tests bus values by width", { timeout: 15_000 }, async (t) => {
   const workspace = await mkdtemp(join(tmpdir(), "flipflop-bus-"));
   t.after(() => rm(workspace, { recursive: true, force: true }));

@@ -497,7 +497,7 @@ test("Firefox watches a register, reviews a settled reading and plays from the l
   assert.equal(await title.getText(), "Step 1 ↑");
   await click(previous);
   assert.match(await title.getText(), /data = 1/);
-  assert.equal(await (await find("#signal-history > div:last-child .signal-value")).getText(), "X");
+  assert.equal(await (await find("#signal-history > div:last-child .signal-value")).getText(), "0");
   assert.equal(await value("held"), "1", "review leaves the live register on the canvas");
   assert.equal(await value("pulse"), "1");
   const controls = '[aria-label="Clock playback"]';

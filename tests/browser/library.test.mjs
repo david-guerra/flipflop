@@ -369,7 +369,7 @@ test("Firefox lists what another program did to the folder while the library was
   await driver.wait(until.elementLocated(By.css('[data-action="place-saved"]:enabled')), 5000, "and can be placed");
 });
 
-test("saved details resolve only the selection, discard stale replies and explain placement blocks", { timeout: 45_000 }, async (t) => {
+test("saved details resolve only the selection, discard stale replies and ask to update a companion that can’t place a clock", { timeout: 45_000 }, async (t) => {
   const ids = { bus: randomUUID(), clock: randomUUID(), nested: randomUUID(), missing: randomUUID() };
   const script = `
     const ids = ${JSON.stringify(ids)};
@@ -422,14 +422,15 @@ test("saved details resolve only the selection, discard stale replies and explai
   assert.deepEqual(await driver.executeScript('return window.resolvedCalls'), ['bus'], 'the rest of the library stays unresolved');
   await click(`[data-saved-circuit="${ids.clock}"]`);
   const details = await find('section[aria-label="Saved circuit"]');
-  await driver.wait(until.elementTextContains(details, 'clock or flip-flop'), 3000);
+  const update = 'Update the companion to use circuits with a clock or flip-flop inside other circuits.';
+  await driver.wait(until.elementTextContains(details, update), 3000, 'an older companion leaves a circuit with a clock out of its placeable list');
   await driver.executeScript('window.heldReplies.splice(0).forEach(reply=>reply())');
-  assert.match(await details.getText(), /clock or flip-flop/);
+  assert.ok((await details.getText()).includes(update));
   assert.doesNotMatch(await details.getText(), /Result/);
   assert.equal(await (await find('[data-action="place-saved"]')).isEnabled(), false);
   assert.equal(await (await find('[data-action="open-saved"]')).isEnabled(), true);
   await click(`[data-saved-circuit="${ids.nested}"]`);
-  await driver.wait(until.elementTextContains(details, 'clock or flip-flop'), 3000);
+  await driver.wait(until.elementTextContains(details, update), 3000);
   await click(`[data-saved-circuit="${ids.missing}"]`);
   await driver.wait(until.elementTextContains(details, 'Selected circuit unavailable'), 3000);
   assert.equal(await (await find('[data-action="place-saved"]')).isEnabled(), false);

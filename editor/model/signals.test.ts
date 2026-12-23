@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { AuthoringCircuit } from "../../engine/types";
 import { createEngineCore, createLocalEngine } from "../engine/engine-core";
 import { createEditorModel, type EditorModel } from "./editor-model";
@@ -180,6 +180,84 @@ test("an explanation crosses linked placements to the deciding input or an open 
   expect(model.signalOf("result")).toBe("X");
   expect(trace().openPins).toEqual(new Set(["inner.right"]));
   expect(trace().reasons.map(({ subject }) => subject)).toContain("inner.right");
+});
+
+describe("explaining a placed flip-flop", () => {
+  const flip: AuthoringCircuit = {
+    components: [
+      { id: "T", type: "INPUT" }, { id: "Clock", type: "CLOCK" }, { id: "Flip", type: "XOR" }, { id: "Bit", type: "DFF", initial: 0 },
+      { id: "Q", type: "OUTPUT" }, { id: "Tick", type: "OUTPUT" },
+    ],
+    wires: [
+      wire("T", "Flip", "a"), wire("Bit", "Flip", "b", "q"), wire("Flip", "Bit", "d"), wire("Clock", "Bit", "clk"),
+      wire("Bit", "Q", "in", "q"), wire("Clock", "Tick", "in"),
+    ],
+  };
+  const pair: AuthoringCircuit = {
+    components: [
+      { id: "Clock", type: "CLOCK" }, { id: "Count", type: "INPUT" },
+      { id: "Bit0", type: "SUBCIRCUIT", circuitId: "flip" }, { id: "Bit1", type: "SUBCIRCUIT", circuitId: "flip" },
+      { id: "Q", type: "OUTPUT" }, { id: "Tick", type: "OUTPUT" },
+    ],
+    wires: [
+      wire("Count", "Bit0", "T"), wire("Bit0", "Bit1", "T", "Q"), wire("Clock", "Bit0", "Clock"), wire("Clock", "Bit1", "Clock"),
+      wire("Bit1", "Q", "in", "Q"), wire("Bit1", "Tick", "in", "Tick"),
+    ],
+  };
+  const definitions: Definitions = {
+    flip: { name: "T flip-flop", revision: "original", netlist: flip }, pair: { name: "Pair", revision: "original", netlist: pair },
+  };
+  const parent: AuthoringCircuit = {
+    components: [
+      { id: "One", type: "INPUT", initial: 1 }, { id: "Main", type: "CLOCK" },
+      { id: "Bit1", type: "SUBCIRCUIT", circuitId: "flip" }, { id: "Pair", type: "SUBCIRCUIT", circuitId: "pair" },
+      { id: "Loose", type: "SUBCIRCUIT", circuitId: "flip" },
+    ],
+    wires: [
+      wire("One", "Bit1", "T"), wire("Main", "Bit1", "Clock"), wire("One", "Pair", "Count"), wire("Main", "Pair", "Clock"),
+      wire("One", "Loose", "T"),
+    ],
+  };
+  const why = (component: string, output: string) => explainSignal(model.getState(), pin(component, output))!;
+  const step = async (times: number) => {
+    for (let i = 0; i < times; i++) await model.stepClock();
+  };
+
+  test("names the path, the stored bit and the step it changed", async () => {
+    await open(parent, definitions);
+    expect(why("Bit1", "Q").reasons).toEqual([
+      { subject: "Bit1 / Bit · Q = 0", text: "Q hasn’t changed since this run started. D is 1 now." },
+    ]);
+    await step(4);
+    expect(why("Bit1", "Q").reasons).toEqual([
+      { subject: "Bit1 / Bit · Q = 0", text: "Q last changed at step 3. The rising edge sampled D = 0. D has moved on to 1." },
+    ]);
+    expect(why("Pair", "Q").reasons).toEqual([
+      { subject: "Pair / Bit1 / Bit · Q = 1", text: "Q last changed at step 3. The rising edge sampled D = 1." },
+    ]);
+    await model.openSubcircuit("Pair", { netlist: pair, positions: new Map(pair.components.map(({ id }, index) => [id, { x: 150 * index, y: 120 }])) },
+      { definitions: { flip: definitions.flip }, rootId: "pair" });
+    expect(why("Bit1", "Q").reasons, "an opened part starts a run of its own from the parent's bit").toEqual([
+      { subject: "Bit1 / Bit · Q = 1", text: "Q hasn’t changed since this run started. D is 1 now." },
+    ]);
+    await model.returnToParent(async () => definitions);
+    expect(why("Pair", "Q").reasons[0].text).toContain("at step 3");
+    await model.resetSimulation();
+    expect(why("Pair", "Q").reasons[0]).toEqual(
+      { subject: "Pair / Bit1 / Bit · Q = 0", text: "Q hasn’t changed since this run started. D is 0 now." });
+  });
+
+  test("follows a linked clock out to the parent's wire, or to the open pin", async () => {
+    await open(parent, definitions);
+    await step(3);
+    const nested = why("Pair", "Tick");
+    expect(nested.reasons).toEqual([{ subject: "Main = 1", text: "Clock level after step 3." }]);
+    expect(nested.wires).toEqual(new Set(["Pair.Clock"]));
+    expect(nested.components).toEqual(new Set(["Pair", "Main"]));
+    const loose = why("Loose", "Tick");
+    expect(loose.reasons).toEqual([{ subject: "Loose.Clock", text: "Nothing is connected, so it reads X." }]);
+    expect(loose.openPins).toEqual(new Set(["Loose.Clock"]));
+  });
 });
 
 test("a split lane follows only its own join pin inside a nested linked circuit", async () => {

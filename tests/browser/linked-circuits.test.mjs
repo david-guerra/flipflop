@@ -14,7 +14,8 @@ import {
   wireElement, focusWire, namedOutputs, expectName, showSignals, openSharedEditor, circuitNavigation, actionNamed,
   pathBar, writeDenseWorkspace, selectedParts, drawnParts, shiftClick, circuitAction, expectFocusOn,
   expectFocusInDrawing, reloadEditor, placeOf, nudge, undoEdit, drawnWires, drawnCircuit, closeWorkspace, listedDrafts,
-  openListedDraft, expectRowStatus, smallCircuit, openTwoCircuits, pointIn, pressSave, selectForBar,
+  openListedDraft, expectRowStatus, smallCircuit, openTwoCircuits, pointIn, pressSave, selectForBar, showSavedPins,
+  savedFlipFlop, BITS_RESTARTED,
 } from "./helpers.mjs";
 
 test("Firefox places a saved full adder and simulates its named pins", { timeout: 90_000 }, async (t) => {
@@ -71,7 +72,6 @@ test("Firefox places a saved full adder and simulates its named pins", { timeout
     await type(name, Key.ENTER);
   }
   await placeSaved(fullAdder, "Adder", 355, 210);
-  assert.equal((await findAll(pickerItem(clock))).length, 0, "stateful circuits are ineligible");
   for (const [name, direction] of [
     ["a", "input"], ["b", "input"], ["carry_in", "input"], ["sum", "output"], ["carry_out", "output"],
   ]) {
@@ -109,11 +109,13 @@ test("Firefox places a saved full adder and simulates its named pins", { timeout
   assert.equal(await (await find('[data-action="place-saved"]')).isEnabled(), false);
   assert.equal(await (await find('[data-action="open-saved"]')).isEnabled(), true, "without unsaved changes, Open loads the latest revision");
   await click(`[data-saved-circuit="${clock}"]`);
-  await driver.wait(until.elementTextContains(await find("#library-saved"), "clock or flip-flop"), 5000);
-  assert.equal(await (await find('[data-action="place-saved"]')).isEnabled(), false, "stateful circuits cannot be placed");
-  assert.equal(await (await find('[data-action="open-saved"]')).isEnabled(), true, "but they can be opened");
+  await driver.wait(until.elementIsEnabled(await find('[data-action="place-saved"]')), 5000, "a circuit with a clock can be placed");
+  assert.match(await showSavedPins(driver), /1 input.*0 outputs/, "its clock counts as an input");
+  assert.equal(await (await find('[aria-label="Saved circuit pins"]')).getText(), "Inputs\nclock\nOutputs\nNone");
+  assert.equal(await (await find('[data-action="open-saved"]')).isEnabled(), true);
   await driver.actions().move(await point(420, 520)).doubleClick().perform();
   await driver.wait(until.elementLocated(By.css(pickerItem(named))), 5000);
+  assert.equal((await findAll(pickerItem(clock))).length, 1, "the picker offers a circuit with a clock");
   assert.equal((await findAll(pickerItem(fullAdder))).length, 0, "the current saved circuit cannot contain itself");
   await type(Key.ESCAPE);
 
@@ -802,11 +804,11 @@ test("Firefox steps, plays, and reprograms the shipped 4-bit CPU and MCP verifie
     await driver.wait(until.elementLocated(By.id("subcircuit-back")), 5000, "open the selected Program placement");
     await driver.wait(async () => (await namedOutputs(driver)).Operand === operand, 5000, `show Program Operand ${operand}`);
   };
-  const backToCpu = async () => {
+  const backToCpu = async (status = "Program selected.") => {
     await click("#subcircuit-back");
     await driver.wait(until.elementLocated(By.css('[data-component="Program"]')), 5000, "return to the CPU draft");
-    await driver.wait(async () => (await find("#status")).getText().then((text) => text === "Program selected."), 5000,
-      "restore the Program placement selection");
+    await driver.wait(async () => (await find("#status")).getText().then((text) => text === status), 5000, `return with "${status}"`);
+    assert.deepEqual(await selectedParts(driver), ["Program"], "restore the Program placement selection");
   };
   const scroll = (...coordinates) => driver.executeScript(`
     const viewport = document.querySelector('#canvas-scroll');
@@ -877,7 +879,7 @@ test("Firefox steps, plays, and reprograms the shipped 4-bit CPU and MCP verifie
   await click("#workspace-close");
   await expectRowStatus(driver, { [cpu.id]: "Unsaved changes", [program.id]: "" });
 
-  await backToCpu();
+  await backToCpu(BITS_RESTARTED);
   await expectState(reset, 0);
   assert.equal(await position("Clock"), movedClock);
   const updatedTrace = trace("0100", "0100");
@@ -1038,7 +1040,7 @@ test("Firefox opens a placement with the parent's live bus and floating pin, and
   assert.deepEqual(await namedOutputs(driver), { Word: "10X1", On: "X" });
   await setValue("Data", "Value", "0001");
   assert.equal(await value("Word"), "0001");
-  await driver.findElement(By.xpath('//button[contains(., "Restore inputs")]')).click();
+  await driver.findElement(By.xpath('//button[contains(., "Restore values")]')).click();
   await driver.wait(async () => await value("Word") === "10X1", 3000);
   await expectIdentity(find, "child", "Saved");
   await setValue("Data", "Value", "0010");
@@ -1047,6 +1049,79 @@ test("Firefox opens a placement with the parent's live bus and floating pin, and
   await reopen(child.id);
   assert.deepEqual(await namedOutputs(driver), { Word: "0000", On: "1" }, "opening directly uses the saved defaults");
   assert.deepEqual(await readCircuit("child"), child);
+});
+
+test("Firefox counts to 0101 with four placed flip-flops, tries one out inside and returns to the same count", { timeout: 60_000 }, async (t) => {
+  const part = savedFlipFlop();
+  const counter = {
+    version: 3, id: randomUUID(), revision: randomUUID(),
+    netlist: {
+      components: [{ id: "Count", type: "INPUT", initial: 1 }, { id: "Clock", type: "CLOCK" },
+        { id: "Carry1", type: "AND" }, { id: "Carry2", type: "AND" }, { id: "Carry3", type: "AND" },
+        { id: "Join", type: "JOIN", width: 4 }, { id: "Value", type: "OUTPUT", width: 4 }],
+      wires: [["Count", "Carry1", "b"], ["Carry1", "Carry2", "b"], ["Carry2", "Carry3", "b"], ["Join", "Value", "in"]]
+        .map(([source, target, input]) => ({ from: { component: source, pin: "out" }, to: { component: target, pin: input } })),
+    },
+    positions: { Count: { x: 48, y: 110 }, Clock: { x: 48, y: 240 }, Carry1: { x: 500, y: 110 }, Carry2: { x: 500, y: 260 },
+      Carry3: { x: 500, y: 410 }, Join: { x: 680, y: 300 }, Value: { x: 850, y: 300 } },
+  };
+  const editor = await openSharedEditor(t, await writeDenseWorkspace(t, { "T flip-flop": part, Counter: counter }));
+  const { driver, find, findAll, click, point, type, value, wire, reopen, workspace } = editor;
+  const { openPlacement, backTo } = circuitNavigation(editor);
+  const bits = ["Bit0", "Bit1", "Bit2", "Bit3"];
+  await reopen(counter.id);
+  await openSavedLibrary(driver);
+  await click(`[data-saved-circuit="${part.id}"]`);
+  for (const [index, id] of bits.entries()) {
+    const place = await driver.wait(until.elementLocated(By.css('[data-action="place-saved"]:enabled')), 5000);
+    await place.click();
+    await driver.wait(until.elementLocated(By.css('[aria-label="T flip-flop preview"]')), 5000);
+    await driver.actions().move(await point(330, 110 + index * 150)).click().perform();
+    await driver.wait(until.elementIsVisible(await find("#component-id")), 5000);
+    await type(id, Key.ENTER);
+    await driver.wait(until.elementLocated(By.css(`[data-component="${id}"]`)), 5000);
+  }
+  assert.equal((await findAll('[data-component="Bit0"] .clock-mark')).length, 1, "a placement marks its clock pin");
+  for (const [index, id] of bits.entries()) {
+    await wire(index === 0 ? "Count" : `Carry${index}`, "out", id, "T");
+    await wire("Clock", "out", id, "Clock");
+    await wire(id, "Q", "Join", `bit${index}`);
+    if (index < 3) await wire(id, "Q", `Carry${index + 1}`, "a");
+  }
+  const step = async (times) => {
+    for (let count = 0; count < times; count += 1) {
+      const clock = await value("Clock");
+      await click("#step-clock");
+      await driver.wait(async () => await value("Clock") !== clock, 5000, "the clock steps");
+    }
+  };
+  const offersRestore = async () => (await pathBar(find)).includes("Restore values");
+  assert.equal(await value("Value"), "0000");
+  await step(9);
+  assert.equal(await value("Value"), "0101", "five rising edges");
+
+  await openPlacement("Bit2", "T flip-flop");
+  assert.match(await pathBar(find), /Values from Bit2/);
+  assert.equal(await offersRestore(), false);
+  assert.deepEqual([await value("Clock"), await value("T"), await value("Bit")], ["1", "0", "1"]);
+  const tryOut = async () => {
+    await click('[data-component="T"] .switch-track');
+    await step(2);
+    assert.equal(await value("Bit"), "0");
+    await driver.wait(offersRestore, 5000, "a difference offers the parent's values");
+  };
+  await tryOut();
+  await (await actionNamed(driver, "Restore values")).click();
+  await driver.wait(async () => /Values from Bit2/.test(await pathBar(find)), 5000);
+  assert.deepEqual([await value("Clock"), await value("T"), await value("Bit")], ["1", "0", "1"]);
+  await tryOut();
+
+  await backTo("Bit2");
+  assert.equal(await value("Value"), "0101", "trying a placement out leaves the parent's bits alone");
+  await find('[aria-label="9 clock steps · Open History"]');
+  await step(2);
+  assert.equal(await value("Value"), "0110");
+  assert.deepEqual(JSON.parse(await readFile(join(workspace, "T flip-flop.json"), "utf8")), part);
 });
 
 async function nameNewCircuit(driver, name) {
@@ -1259,7 +1334,7 @@ test("Firefox pauses a nested parent whose copy lost a pin, on its path and unsa
   await undoEdit(driver);
   await driver.wait(async () => !/paused/i.test(await status.getText()), 3000);
   await expectIdentity(find, "Lights", "Saved");
-  assert.match(await pathBar(find), /Inputs from DownLights/);
+  assert.match(await pathBar(find), /Values from DownLights/);
   await backTo("DownLights");
 });
 
@@ -1329,7 +1404,7 @@ test("Firefox pairs from Create circuit, retries a taken name and opens the new 
   await expectFocusInDrawing(driver, `[data-component="${placement}"]`);
   await type("o");
   await circuitOpened(driver, "Gates");
-  assert.match(await pathBar(find), new RegExp(`No saved placements yet.*Inputs from ${placement}`, "s"));
+  assert.match(await pathBar(find), new RegExp(`No saved placements yet.*Values from ${placement}`, "s"));
   assert.deepEqual(Object.values(await namedOutputs(driver)).sort(), ["0", "1"], "A is 1 and B is 0, as in the parent");
 });
 
