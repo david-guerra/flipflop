@@ -111,7 +111,7 @@ export function createServer(loadViewHtml: () => Promise<string>, pairingCode?: 
     const workspace = createWorkspaceClient(pairingCode);
     server.registerTool("list_circuits", {
       title: "List saved circuits",
-      description: "List circuits in the paired circuit workspace with their names, stable IDs, and current saved revisions. If any circuit files in the folder could not be used, left_out_files names each one with the reason.",
+      description: "List circuits in the circuit workspace with their names, stable IDs, and current saved revisions. If any circuit files in the folder could not be used, left_out_files names each one with the reason.",
       annotations: READ_ONLY,
     }, async () => {
       try {
@@ -124,7 +124,7 @@ export function createServer(loadViewHtml: () => Promise<string>, pairingCode?: 
 
     server.registerTool("inspect_circuit", {
       title: "Inspect saved circuit",
-      description: "Read a circuit by stable ID from the paired circuit workspace, including its current saved revision, netlist, and layout.",
+      description: "Read a circuit by stable ID from the circuit workspace, including its current saved revision, netlist, and layout.",
       inputSchema: inspectCircuitSchema,
       annotations: READ_ONLY,
     }, async ({ id }) => {

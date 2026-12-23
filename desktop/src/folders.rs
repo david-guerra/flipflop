@@ -2,10 +2,11 @@ use flipflop_storage::{Refusal, Request, Workspace};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
+use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, State, WebviewWindow, command};
+use tauri::{AppHandle, Config, State, WebviewWindow, command};
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Default)]
@@ -44,9 +45,15 @@ impl OpenFolders {
     }
 }
 
-fn note(app: &AppHandle) -> Result<PathBuf, Refusal> {
-    let settings = app.path().app_config_dir();
-    Ok(settings.map_err(|error| error.to_string())?.join("folder"))
+fn note(config: &Config) -> PathBuf {
+    let home = env::home_dir().unwrap_or_default();
+    home.join("Library/Application Support")
+        .join(&config.identifier)
+        .join("folder")
+}
+
+pub fn remembered(config: &Config) -> Option<PathBuf> {
+    fs::read_to_string(note(config)).ok().map(PathBuf::from)
 }
 
 #[command(async)]
@@ -54,10 +61,9 @@ pub fn last_folder(
     app: AppHandle,
     folders: State<OpenFolders>,
 ) -> Result<Option<OpenedFolder>, Refusal> {
-    match fs::read_to_string(note(&app)?) {
-        Ok(path) => folders.open(Path::new(&path)).map(Some),
-        Err(_) => Ok(None),
-    }
+    remembered(app.config())
+        .map(|path| folders.open(&path))
+        .transpose()
 }
 
 #[command(async)]
@@ -86,7 +92,7 @@ pub fn remember_folder(
     workspace_id: &str,
 ) -> Result<(), Refusal> {
     folders.with(workspace_id, |workspace| {
-        let note = note(&app)?;
+        let note = note(app.config());
         note.parent()
             .map_or(Ok(()), fs::create_dir_all)
             .and_then(|()| fs::write(&note, workspace.folder().as_os_str().as_encoded_bytes()))

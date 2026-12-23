@@ -4,7 +4,7 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 ## Product
 
-**The website is for trying and sharing. The desktop app gets the rest.** The website draws and simulates, and will open and download a single circuit file. A circuit folder, reusable parts and AI agent access belong to the desktop app, which becomes the main app. It has the folder and the parts. Until it has the agent access too, the companion provides both for the website.
+**The website is for trying and sharing. The desktop app gets the rest.** The website draws and simulates, and will open and download a single circuit file. A circuit folder, reusable parts and AI agent access belong to the desktop app, which becomes the main app. The app has all three. The companion still provides the folder and the agent access for the website, until it goes away.
 
 **The desktop app is for the Mac.** Whoever wants it builds it from this repo. It isn't signed with a paid Apple account, and nothing we ship gets around the step where macOS asks to allow such an app once.
 
@@ -56,9 +56,11 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **One engine, one set of rules.** Rust checks and simulates every circuit, for the editor and for agents. It knows nothing about storage or screens. The checks in `format/` and `storage/` only make a file safe to read. Linked circuits are compiled into one graph, so feedback across pins is caught by the same check.
 
-**One set of folder rules owns every write.** `storage/` holds it for the app, in Rust, and will serve AI agents too. Each save locks the folder, reads it again, checks the revision, writes a hidden copy beside the circuit and then moves it into place. So nobody reads half a file, and two programs can't overwrite each other's save.
+**One set of folder rules owns every write.** `storage/` holds it in Rust, for the app's window and for AI agents. Each save locks the folder, reads it again, checks the revision, writes a hidden copy beside the circuit and then moves it into place. So nobody reads half a file, and two programs can't overwrite each other's save.
 
-**The companion keeps its own copy of these rules until the app replaces it.** The editor on the website and the MCP server both save through it. It doesn't take the app's lock, so the app and the companion can lose a save if both save the same circuit within the same few milliseconds. It listens only on this computer, and needs the pairing code it prints at each start.
+**The app's program also serves AI agents.** Started as `flipflop mcp`, it opens no window and answers one AI app through standard input and output. It looks up the folder the app opened last on every call, so it follows the window and works while the app is closed. It has no port and no pairing code, because a program that can start it can read the folder anyway.
+
+**The companion keeps its own copy of these rules until the app replaces it.** The website's editor and its MCP server both save through it. That server describes the tools a second time, and a test keeps the two descriptions the same. It doesn't take the app's lock, so the app and the companion can lose a save if both save the same circuit within the same few milliseconds. It listens only on this computer, and needs the pairing code it prints at each start.
 
 **React draws the panels, a separate renderer draws the circuit.** The renderer is SVG today and can be replaced by a faster one without touching the editor's model, which uses neither React nor the DOM. The in-chat viewer uses no framework.
 

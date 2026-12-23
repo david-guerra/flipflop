@@ -11,9 +11,9 @@ const mayImport = {
   format: ["engine"],
   editor: ["engine", "format", "companion/protocol"],
   companion: ["engine", "format"],
-  mcp: ["engine", "format", "companion", "editor/shapes"],
+  mcp: ["engine", "format", "companion", "editor/shapes", "storage"],
   storage: ["engine"],
-  desktop: ["storage"],
+  desktop: ["storage", "mcp"],
 };
 const folders = [...Object.keys(mayImport), "scripts", "site", "tests"];
 const foldersWithPages = ["editor", "mcp", "site"];
