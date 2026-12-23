@@ -204,6 +204,10 @@ describe("a change to a saved circuit", () => {
     layout: ({ components, wires }: AuthoringCircuit) => ({ components: [...components].reverse(), wires: [...wires].reverse() }),
     logic: withOtherGate,
     pins: (circuit: AuthoringCircuit) => netlist([{ id: "Other", type: "INPUT" }, ...circuit.components.slice(1)], []),
+    withoutBit: ({ components, wires }: AuthoringCircuit) => ({
+      components: components.filter(({ id }) => id !== "Bit"),
+      wires: wires.filter(({ from, to }) => from.component !== "Bit" && to.component !== "Bit"),
+    }),
   };
   const run: AuthoringComponent[] = [{ id: "Run", type: "INPUT", initial: 0 }, { id: "Main", type: "CLOCK" }];
   const parents = {
@@ -253,6 +257,22 @@ describe("a change to a saved circuit", () => {
         await model.settled();
         expect(status()).toBe("Main selected.");
       });
+
+    test("says nothing about bits when a part gains its first flip-flop", async () => {
+      await open("nested", changes.withoutBit);
+      expect([read("Run", "Main"), bits()]).toEqual(["11", []]);
+      await apply(how, "nested", "layout");
+      expect([read("Run", "Main"), bits()]).toEqual(["10", [0]]);
+      expect(status()).toBe(usual);
+    });
+
+    test("says that bits were lost when a part loses its last flip-flop", async () => {
+      await open("nested");
+      expect([read("Run", "Main"), bits()]).toEqual(["11", [1]]);
+      await apply(how, "nested", "withoutBit");
+      expect([read("Run", "Main"), bits()]).toEqual(["10", []]);
+      expect(status()).toBe(RESTARTED);
+    });
 
     test.each([["nested", "Part.T"], ["own", "Part.In"]] as const)(
       "says why the simulation paused instead when a wired pin is gone, with %s bits", async (holds, gone) => {
