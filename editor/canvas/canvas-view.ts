@@ -20,7 +20,7 @@ export class CanvasView {
   private framing?: Framing;
   private scrolledTo = { left: 0, top: 0 };
   private selection: () => Point | undefined = () => undefined;
-  private covered: Covered = { top: 0, bottom: 0 };
+  covered: Covered = { top: 0, bottom: 0 };
   cover(covered: Covered) {
     const refit = covered.bottom !== this.covered.bottom;
     this.covered = covered;
