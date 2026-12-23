@@ -46,7 +46,7 @@ function CreateCircuit({ ids }: { ids: readonly string[] }) {
   const [extraction, setExtraction] = useState<Extraction | string>();
   const refusal = typeof extraction === "string" ? extraction : undefined;
   const plan = typeof extraction === "object" ? extraction : undefined;
-  const pins = (type: "INPUT" | "OUTPUT") => plan?.circuit.netlist.components.filter((part) => part.type === type)
+  const pins = (...types: string[]) => plan?.circuit.netlist.components.filter(({ type }) => types.includes(type))
     .map((part) => widthOf(part) === 1 ? part.id : `${part.id} (${bits(widthOf(part))})`).join(", ") || "None";
   function start() {
     if (!companion) return workspaceDialog.current?.connect();
@@ -63,12 +63,12 @@ function CreateCircuit({ ids }: { ids: readonly string[] }) {
         <NameCircuitDialog title="Create circuit" label="Circuit name" action="Create" refusal={refusal}
           onSave={(name) => saveExtraction(companion!, name, plan!)} onClose={() => setExtraction(undefined)}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-            <dt className="text-muted-foreground">Inputs</dt><dd>{pins("INPUT")}</dd>
+            <dt className="text-muted-foreground">Inputs</dt><dd>{pins("INPUT", "CLOCK")}</dd>
             <dt className="text-muted-foreground">Outputs</dt><dd>{pins("OUTPUT")}</dd>
           </dl>
           <p>
             Saves {componentCount(plan?.count ?? 0)} in the Library and puts one linked placement here instead. This
-            sheet keeps its own inputs and outputs.
+            sheet keeps its own inputs, clocks and outputs.
           </p>
         </NameCircuitDialog>
       )}
