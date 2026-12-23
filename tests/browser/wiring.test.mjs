@@ -378,8 +378,8 @@ test("Firefox ends a released wire on a chosen pin of a saved circuit from a pai
   const saved = await driver.wait(until.elementLocated(By.css("#context-bar select#attach-saved")), 5000,
     "the bar lists saved circuits with a matching pin");
   const options = async () => Promise.all((await saved.findElements(By.css("option"))).map((option) => option.getText()));
-  assert.deepEqual(await options(), ["Saved circuit…", "Full adder · a", "Full adder · b", "Full adder · carry_in", "Pass through"],
-    "one-bit inputs of saved circuits, named by pin when a circuit has several, without a bus input or a stateful circuit");
+  assert.deepEqual(await options(), ["Saved circuit…", "Clock", "Full adder · a", "Full adder · b", "Full adder · carry_in", "Pass through"],
+    "one-bit inputs and clocks of saved circuits, named by pin when a circuit has several, without a bus input");
   await (await saved.findElement(By.xpath('.//option[normalize-space(.)="Full adder · b"]'))).click();
 
   const wire = await driver.wait(until.elementLocated(By.css('[data-wire-to$=".b"]')), 5000, "the saved circuit arrives connected");

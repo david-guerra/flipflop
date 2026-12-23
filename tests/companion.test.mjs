@@ -441,7 +441,28 @@ test("a child can gain a gate where a dependent wires it after an old loop", { t
   assert.equal(rewired.status, 200, await rewired.clone().text());
 });
 
-test("placement choices exclude indirect recursion and nested stateful circuits", { timeout: 15_000 }, async (t) => {
+test("removing or renaming a clock is refused once a parent has wired it", { timeout: 15_000 }, async (t) => {
+  const { request } = await openWorkspace(t);
+  const clocked = (name) => circuitContents([{ id: name, type: "CLOCK" }, { id: "bit", type: "DFF", initial: 0 }], [wire(name, "out", "bit", "clk")]);
+  const { netlist } = clocked("clock");
+  const bit = await saveCircuit(request, "bit", netlist.components, netlist.wires);
+  const update = (baseRevision, contents) => request(`/circuits/${bit.id}`, "PUT", { baseRevision, ...contents });
+
+  await saveCircuit(request, "unwired", [placement("placed", bit.id)]);
+  const renamed = await update(bit.revision, clocked("tick"));
+  assert.equal(renamed.status, 200, await renamed.clone().text());
+  const { circuit: current } = await renamed.json();
+
+  await saveCircuit(request, "wired", [{ id: "source", type: "INPUT" }, placement("placed", bit.id)], [wire("source", "out", "placed", "tick")]);
+  for (const contents of [clocked("clock"), circuitContents([{ id: "bit", type: "DFF", initial: 0 }])]) {
+    const refused = await update(current.revision, contents);
+    assert.equal(refused.status, 400);
+    assert.match((await refused.json()).error, /Saved circuit wired:.*placed\.tick/);
+  }
+  assert.deepEqual((await (await request(`/circuits/${bit.id}`)).json()).circuit, current);
+});
+
+test("placement choices leave out only the open circuit and the circuits that contain it", { timeout: 15_000 }, async (t) => {
   const { workspace, request } = await openWorkspace(t);
   const leaf = await saveCircuit(request, "leaf", [{ id: "pin", type: "INPUT" }]);
   const parent = await saveCircuit(request, "parent", [placement("leaf", leaf.id)]);
@@ -454,20 +475,25 @@ test("placement choices exclude indirect recursion and nested stateful circuits"
   }));
 
   const choices = async (root) => (await (await request(`/subcircuits?rootId=${root}`)).json()).map(({ name }) => name);
-  assert.deepEqual(await choices(leaf.id), []);
-  assert.deepEqual(await choices(parent.id), ["leaf"]);
-  assert.deepEqual(await choices(grandparent.id), ["leaf", "parent"]);
+  assert.deepEqual(await choices(leaf.id), ["clock", "stateful-wrapper"]);
+  assert.deepEqual(await choices(parent.id), ["clock", "leaf", "stateful-wrapper"]);
+  assert.deepEqual(await choices(grandparent.id), ["clock", "leaf", "parent", "stateful-wrapper"]);
+  assert.deepEqual(await choices(clock.id), ["grandparent", "leaf", "parent"]);
 
   const recursive = await request(`/circuits/${leaf.id}`, "PUT", {
     baseRevision: leaf.revision, ...circuitContents([placement("grandparent", grandparent.id)]),
   });
   assert.equal(recursive.status, 400);
   assert.match((await recursive.json()).error, /recursive subcircuit reference.*grandparent\/parent\/leaf/);
+  const itself = await request(`/circuits/${leaf.id}`, "PUT", {
+    baseRevision: leaf.revision, ...circuitContents([placement("leaf", leaf.id)]),
+  });
+  assert.equal(itself.status, 400);
+  assert.match((await itself.json()).error, /recursive subcircuit reference/);
   const stateful = await request("/circuits", "POST", {
     name: "nested-clock", ...circuitContents([placement("wrapper", brokenId)]),
   });
-  assert.equal(stateful.status, 400);
-  assert.match((await stateful.json()).error, /wrapper\/clock\/clock.*must be combinational/);
+  assert.equal(stateful.status, 201, await stateful.clone().text());
 });
 
 test("repeated nested placements count toward a saved dependent's expansion limit", { timeout: 15_000 }, async (t) => {

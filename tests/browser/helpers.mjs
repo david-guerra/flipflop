@@ -351,6 +351,8 @@ export async function openSharedEditor(t, sourceWorkspace, options) {
   return { ...editor, workspace, code, stopCompanion, client, connect, save, reopen, readCircuit, placeSaved, wire, disconnect, setValue };
 }
 
+export const BITS_RESTARTED = "A saved circuit changed, so stored bits went back to their starting values.";
+
 export function circuitNavigation({ driver, find, click, type, centerOf }) {
   const handle = (id) => find(`[data-component="${id}"] .component-handle`);
   const zoom = async () => (await find('[aria-label="Reset zoom to 100%"]')).getText();
@@ -376,9 +378,10 @@ export function circuitNavigation({ driver, find, click, type, centerOf }) {
     await select(id);
     await openSelected(name);
   };
-  const backTo = async (id) => {
+  const backTo = async (id, status = `${id} selected.`) => {
     await (await find("#subcircuit-back")).sendKeys(Key.SPACE);
-    await driver.wait(async () => (await find("#status")).getText().then((text) => text === `${id} selected.`), 5000);
+    await driver.wait(async () => (await find("#status")).getText().then((text) => text === status), 5000);
+    assert.deepEqual(await selectedParts(driver), [id]);
   };
   const zoomToward = async (id) => {
     const before = parseInt(await zoom());
@@ -556,6 +559,20 @@ export function smallCircuit(name) {
       wires: [{ from: { component: `${name}In`, pin: "out" }, to: { component: `${name}Out`, pin: "in" } }],
     },
     positions: { [`${name}In`]: { x: 120, y: 120 }, [`${name}Spare`]: { x: 120, y: 240 }, [`${name}Out`]: { x: 360, y: 120 } },
+  };
+}
+export function savedFlipFlop() {
+  const components = [
+    { id: "T", type: "INPUT", initial: 1 }, { id: "Clock", type: "CLOCK" }, { id: "Flip", type: "XOR" },
+    { id: "Bit", type: "DFF", initial: 0 }, { id: "Q", type: "OUTPUT" },
+  ];
+  const wires = [["T", "out", "Flip", "a"], ["Bit", "q", "Flip", "b"], ["Flip", "out", "Bit", "d"], ["Clock", "out", "Bit", "clk"], ["Bit", "q", "Q", "in"]];
+  return {
+    version: 1, id: randomUUID(), revision: randomUUID(),
+    netlist: { components, wires: wires.map(([source, output, target, input]) => ({
+      from: { component: source, pin: output }, to: { component: target, pin: input },
+    })) },
+    positions: { T: { x: 48, y: 96 }, Clock: { x: 48, y: 240 }, Flip: { x: 216, y: 105 }, Bit: { x: 384, y: 114 }, Q: { x: 552, y: 114 } },
   };
 }
 export async function openTwoCircuits(t) {

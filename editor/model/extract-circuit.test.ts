@@ -176,8 +176,8 @@ const clocked = sheet(["D INPUT", "clock CLOCK", "held DFF", "invert NOT", "spar
 
 test.each([
   ["only inputs and outputs", ["D", "Q"], /gate/i],
-  ["a clock", ["clock", "invert", "Q"], /clock/i],
-  ["a flip-flop", ["held", "invert", "Q"], /flip-flop/i],
+  ["a clock", ["clock", "invert", "Q"], /^Create circuit can’t take a clock or flip-flop yet\./],
+  ["a flip-flop", ["held", "invert", "Q"], /^Create circuit can’t take a clock or flip-flop yet\./],
   ["a gate that drives nothing", ["spare", "D", "Q"], /output/i],
 ])("a selection with %s is refused with a reason", (_, ids, reason) => {
   expect(extractCircuit(clocked, {}, ids)).toMatch(reason);
