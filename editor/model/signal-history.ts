@@ -1,5 +1,4 @@
-import type { Signal } from "../../engine/types";
-import type { AuthoringCircuit, CircuitValue } from "../../engine/types";
+import type { CircuitValue } from "../../engine/types";
 import type { Levels } from "../engine/circuit-engine";
 
 export const HISTORY_LIMIT = 64;
@@ -30,16 +29,11 @@ export function startHistory(levels: Levels, label = "Start"): SignalHistory {
 }
 
 export function recordReading(
-  history: SignalHistory, netlist: AuthoringCircuit, levels: Levels, kind: "clock" | "input", label: string,
+  history: SignalHistory, levels: Levels, kind: "clock" | "input", label: string,
 ): SignalHistory {
   const last = history.readings.at(-1)!;
   const step = last.step + (kind === "clock" ? 1 : 0);
   let samples: Map<string, EdgeSample> | undefined;
-  netlist.components.forEach(({ id, type }) => {
-    if (type !== "DFF" || levels.signals[id] === last.levels.signals[id]) return;
-    samples ??= new Map(history.samples);
-    samples.set(id, { d: levels.signals[id] as Signal, step, kind });
-  });
   for (const [path, bit] of Object.entries(levels.stored)) {
     if (bit === last.levels.stored[path]) continue;
     samples ??= new Map(history.samples);

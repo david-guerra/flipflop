@@ -199,9 +199,7 @@ impl Simulator {
             .circuit
             .flip_flops
             .iter()
-            .map(|&index| (&self.circuit.nodes[index].id, self.signals[index]))
-            .filter(|(id, _)| id.contains('/'))
-            .map(|(id, bit)| (id.clone(), bit))
+            .map(|&index| (self.circuit.nodes[index].id.clone(), self.signals[index]))
             .collect();
         Snapshot {
             outputs,

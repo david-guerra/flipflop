@@ -8,7 +8,7 @@ import {
 import { captureBundle, pasteBundle, type Bundle } from "./clipboard";
 import { createCommandQueue, type Follow } from "./command-queue";
 import {
-  bodyCenterX, canDrawDraft, clampOffset, clampPosition, HANDLE_TOP, labelOffset, placementCenter, placementOrigin, pinLocation, type Point,
+  bodyCenterX, canDrawDraft, clampOffset, clampPosition, HANDLE_TOP, labelOffset, placementCenter, placementOrigin, pinLocation, placedFootprint, type Point,
 } from "./layout";
 import { componentSelection, sameSelection, selectedComponents, type Selection } from "./selection";
 import { recordReading, startHistory, type SignalHistory } from "./signal-history";
@@ -117,13 +117,11 @@ function fittingInputs({ draft, received }: Pick<EditorState, "draft" | "receive
 }
 
 export function followsParent(state: EditorState): boolean | undefined {
-  const { draft, levels, received, simulationProblem } = state;
-  if (simulationProblem || !received) return;
+  const { draft, levels, received } = state;
+  if (!received || !canResetSimulation(state)) return;
   const live: CircuitValues = { ...levels.signals, ...levels.stored };
-  const kept = Object.entries(received.stored).filter(([path]) => {
-    const type = findComponent(draft, path)?.type;
-    return Object.hasOwn(levels.stored, path) || type === "CLOCK" || type === "DFF";
-  });
+  const kept = Object.entries(received.stored).filter(([path]) =>
+    Object.hasOwn(levels.stored, path) || findComponent(draft, path)?.type === "CLOCK");
   const expected: [string, CircuitValue][] = [...Object.entries(fittingInputs(state)), ...kept];
   return expected.length ? expected.every(([path, value]) => live[path] === value) : undefined;
 }
@@ -146,10 +144,8 @@ export function canResetSimulation({ draft, simulationProblem }: EditorState): b
   return simulationProblem === undefined && draft.netlist.components.some(({ type }) => type === "INPUT" || type === "CLOCK");
 }
 
-function restartNotice(before: EditorState, after: Pick<EditorState, "simulationProblem"> & { history?: SignalHistory }) {
-  const restarted = !before.simulationProblem && !after.simulationProblem && after.history;
-  const heldBits = Object.keys(before.levels.stored).length > 0 || before.draft.netlist.components.some(({ type }) => type === "DFF");
-  return restarted && heldBits ? "A saved circuit changed, so stored bits went back to their starting values." : undefined;
+function bitsRestarted(before: EditorState, after: Pick<EditorState, "simulationProblem"> & { history?: SignalHistory }): boolean {
+  return after.history !== undefined && !after.simulationProblem && Object.keys(before.levels.stored).length > 0;
 }
 
 export const componentCount = (count: number) => `${count} component${count === 1 ? "" : "s"}`;
@@ -394,7 +390,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     try {
       const levels = await action();
       const history = reading === "reset" ? startHistory(levels, "Reset")
-        : recordReading(state.history, state.draft.netlist, levels, reading.kind, reading.label);
+        : recordReading(state.history, levels, reading.kind, reading.label);
       update({ levels, history, simulationError: undefined, ...(announcement !== undefined && { announcement }) });
     } catch (error) {
       pauseClock();
@@ -597,6 +593,10 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     update({ notice: { id: ++notices, message, at, tone } });
   }
 
+  function notifyRestart(at: Point) {
+    notify("A saved circuit changed, so stored bits went back to their starting values.", at, "info");
+  }
+
   function belowNameField(id: string): Point {
     const { x, y } = state.draft.positions.get(id)!;
     return { x: x + bodyCenterX(findComponent(state.draft, id)!.type), y: y + HANDLE_TOP + 21 };
@@ -674,6 +674,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
   }
 
   function applyRefreshedDefinitions(context: DefinitionContext, simulation: Awaited<ReturnType<typeof simulateDraft>>) {
+    const restarted = bitsRestarted(state, simulation);
     let interaction = state.interaction;
     const wasWiring = interaction.kind === "wiring";
     if ((interaction.kind === "placing" || interaction.kind === "pasting") && interaction.context) {
@@ -690,8 +691,9 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     }
     update({
       ...context, ...simulation, ...keptSignals(state.draft, context.definitions), interaction, ...(wasWiring && { notice: undefined }),
-      announcement: simulation.simulationProblem ? undefined : restartNotice(state, simulation) ?? "Subcircuits refreshed.",
+      announcement: simulation.simulationProblem ? undefined : "Subcircuits refreshed.",
     });
+    if (restarted) notifyRestart({ x: 24, y: 24 });
     if (interaction.kind === "wiring") checkTargets(interaction);
   }
 
@@ -900,6 +902,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     const pins = (kind: "INPUT" | "CLOCK") => Object.fromEntries(components.flatMap((part) => {
       if (part.type !== kind) return [];
       const wire = parent.draft.netlist.wires.find(({ to }) => to.component === placementId && to.pin === part.id);
+      if (!wire && kind === "CLOCK") return [];
       return [[part.id, wire ? wireValue(parent, wire).value : "X".repeat(widthOf(part))]];
     }));
     const inside = `${placementId}/`;
@@ -1005,8 +1008,12 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
           pinned: parent.state.pinned.filter((pin) => signalWidth(draft, definitions, pin) !== undefined),
           playing: false, interaction: { kind: "idle" },
           selection: { kind: "component", id: parent.placementId }, notice: undefined, focus: undefined,
-          announcement: restartNotice(parent.state, simulation), explaining: undefined,
+          announcement: undefined, explaining: undefined,
         });
+        if (bitsRestarted(parent.state, simulation)) {
+          const { x, y, width, height } = placedFootprint(draft, definitions, parent.placementId);
+          notifyRestart({ x: x + width / 2, y: y + height });
+        }
       });
     },
     focusCanvas() { focus({ kind: "canvas" }); },
