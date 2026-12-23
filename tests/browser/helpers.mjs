@@ -578,9 +578,9 @@ export function smallCircuit(name) {
     positions: { [`${name}In`]: { x: 120, y: 120 }, [`${name}Spare`]: { x: 120, y: 240 }, [`${name}Out`]: { x: 360, y: 120 } },
   };
 }
-export function savedFlipFlop() {
+export function savedFlipFlop(gate = "XOR") {
   const components = [
-    { id: "T", type: "INPUT", initial: 1 }, { id: "Clock", type: "CLOCK" }, { id: "Flip", type: "XOR" },
+    { id: "T", type: "INPUT", initial: 1 }, { id: "Clock", type: "CLOCK" }, { id: "Flip", type: gate },
     { id: "Bit", type: "DFF", initial: 0 }, { id: "Q", type: "OUTPUT" },
   ];
   const wires = [["T", "out", "Flip", "a"], ["Bit", "q", "Flip", "b"], ["Flip", "out", "Bit", "d"], ["Clock", "out", "Bit", "clk"], ["Bit", "q", "Q", "in"]];

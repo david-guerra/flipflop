@@ -1131,6 +1131,80 @@ test("Firefox counts to 0101 with four placed flip-flops, tries one out inside, 
   assert.equal(await value("Value"), "0000");
 });
 
+for (const { width, theme, dialogOpenMs } of [
+  { width: 1240, theme: "light", dialogOpenMs: 6500 }, { width: 500, theme: "dark", dialogOpenMs: 0 },
+]) {
+  test(`Firefox ${width} wide shows all of the restart message after Back, pairing again, Refresh and Save`, { timeout: 60_000 }, async (t) => {
+    const part = savedFlipFlop();
+    const bits = ["Bit0", "Bit1", "Bit2", "Bit3"];
+    const parent = {
+      version: 3, id: randomUUID(), revision: randomUUID(),
+      netlist: {
+        components: [{ id: "Count", type: "INPUT", initial: 1 }, { id: "Clock", type: "CLOCK" },
+          ...bits.map((id) => ({ id, type: "SUBCIRCUIT", circuitId: part.id }))],
+        wires: bits.flatMap((id) => [["Count", "T"], ["Clock", "Clock"]]
+          .map(([source, input]) => ({ from: { component: source, pin: "out" }, to: { component: id, pin: input } }))),
+      },
+      positions: { Count: { x: 48, y: 110 }, Clock: { x: 48, y: 240 },
+        ...Object.fromEntries(bits.map((id, index) => [id, { x: 330, y: 110 + index * 150 }])) },
+    };
+    const editor = await openSharedEditor(t, await writeDenseWorkspace(t, { Part: part, Parent: parent }), { library: false, theme });
+    const { driver, find, click, value, reopen, disconnect, workspace, code } = editor;
+    const { openPlacement, backTo } = circuitNavigation(editor);
+    await driver.manage().window().setRect({ width, height: 900 });
+    await driver.wait(() => driver.executeScript("return innerWidth === arguments[0]", width), 5000);
+    await reopen(parent.id);
+    const notice = await find("#canvas-hint");
+    const holdBits = async () => {
+      await driver.wait(async () => await value("Clock") === "0", 5000, "the parent starts over");
+      await click("#step-clock");
+      await driver.wait(async () => await value("Clock") === "1", 5000, "the clock steps");
+      assert.equal(await notice.isDisplayed(), false, "the last message is gone");
+    };
+    const scrollCanvas = (by) => driver.executeScript("document.querySelector('#canvas-scroll').scrollBy(arguments[0], arguments[0])", by);
+    let gate = "XOR";
+    const changePart = () => {
+      gate = gate === "XOR" ? "OR" : "XOR";
+      return writeFile(join(workspace, "Part.json"), JSON.stringify({ ...savedFlipFlop(gate), id: part.id }));
+    };
+
+    await holdBits();
+    await openPlacement("Bit3", "Part");
+    await changePart();
+    await backTo("Bit3");
+    await expectRestartNotice(editor);
+
+    await holdBits();
+    await showWorkspace(driver);
+    await click("#workspace-disconnect");
+    await changePart();
+    await (await driver.wait(until.elementLocated(By.id("pairing-code")), 5000)).sendKeys(code);
+    await click("#workspace-connect");
+    await driver.wait(until.elementIsVisible(notice), 5000, "the message appears behind the dialog");
+    await driver.sleep(dialogOpenMs);
+    await closeWorkspace(driver);
+    await expectRestartNotice(editor);
+
+    await holdBits();
+    await scrollCanvas(400);
+    await changePart();
+    await circuitAction(driver, "Refresh subcircuits");
+    await expectRestartNotice(editor);
+    await scrollCanvas(-400);
+
+    await holdBits();
+    await openPlacement("Bit3", "Part");
+    await disconnect("Flip", "a");
+    await pressSave(editor);
+    await backTo("Bit3");
+    await expectRestartNotice(editor);
+    const saved = await driver.findElement(By.xpath('//p[@role="status"][starts-with(., "Saved Part")]'));
+    assert.equal(await saved.isDisplayed(), true);
+    const [above, below] = [await saved.getRect(), await notice.getRect()];
+    assert.ok(above.y + above.height <= below.y, "the restart message stands below the Saved message");
+  });
+}
+
 async function nameNewCircuit(driver, name) {
   const field = await driver.findElement(By.css("dialog[open] input"));
   await field.clear();
