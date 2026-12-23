@@ -105,7 +105,6 @@
 
 .selection-box { fill: color-mix(in srgb, var(--action) 5%, transparent); stroke: var(--action); stroke-width: 1.2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
 
-
 #circuit[data-tracing] .editor-symbols > g:not([data-cause], [data-offscreen]),
 #circuit[data-tracing] .editor-wires > g:not([data-cause], [aria-pressed="true"]),
 #circuit[data-tracing] .junction:not([data-cause]) { opacity: .25; }
