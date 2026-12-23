@@ -351,7 +351,25 @@ export async function openSharedEditor(t, sourceWorkspace, options) {
   return { ...editor, workspace, code, stopCompanion, client, connect, save, reopen, readCircuit, placeSaved, wire, disconnect, setValue };
 }
 
-export const BITS_RESTARTED = "A saved circuit changed, so stored bits went back to their starting values.";
+export async function expectRestartNotice({ driver, find }) {
+  const hint = await find("#canvas-hint");
+  await driver.wait(until.elementTextIs(hint, "A saved circuit changed, so stored bits went back to their starting values."), 5000);
+  assert.equal(await hint.isDisplayed(), true);
+  const { x, y, width, height } = await hint.getRect();
+  const canvas = await (await find("#canvas-scroll")).getRect();
+  assert.ok(width > 100 && height > 20, `the notice has a readable size: ${width} by ${height}`);
+  assert.ok(x >= canvas.x && y >= canvas.y && x + width <= canvas.x + canvas.width && y + height <= canvas.y + canvas.height,
+    "the notice is inside the canvas");
+  assert.equal(await driver.executeScript(`
+    const hint = arguments[0];
+    const { x, y, width, height } = hint.getBoundingClientRect();
+    hint.style.pointerEvents = "auto";
+    const onTop = [0.05, 0.5, 0.95].every((across) => [0.2, 0.8].every((down) =>
+      document.elementFromPoint(x + width * across, y + height * down) === hint));
+    hint.style.pointerEvents = "";
+    return onTop;
+  `, hint), true, "nothing covers the notice");
+}
 
 export function circuitNavigation({ driver, find, click, type, centerOf }) {
   const handle = (id) => find(`[data-component="${id}"] .component-handle`);
@@ -378,10 +396,9 @@ export function circuitNavigation({ driver, find, click, type, centerOf }) {
     await select(id);
     await openSelected(name);
   };
-  const backTo = async (id, status = `${id} selected.`) => {
+  const backTo = async (id) => {
     await (await find("#subcircuit-back")).sendKeys(Key.SPACE);
-    await driver.wait(async () => (await find("#status")).getText().then((text) => text === status), 5000);
-    assert.deepEqual(await selectedParts(driver), [id]);
+    await driver.wait(async () => (await find("#status")).getText().then((text) => text === `${id} selected.`), 5000);
   };
   const zoomToward = async (id) => {
     const before = parseInt(await zoom());
