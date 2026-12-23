@@ -1,0 +1,20 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Flipflop",
+  "identifier": "io.github.david-guerra.flipflop",
+  "build": { "frontendDist": ["../dist/editor.html"] },
+  "app": {
+    "windows": [{ "title": "Flipflop", "url": "editor.html", "width": 1280, "height": 860, "minWidth": 480, "minHeight": 420 }],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "category": "DeveloperTool",
+    "icon": ["icons/icon.icns"],
+    "macOS": { "signingIdentity": "-", "minimumSystemVersion": "13.3" }
+  }
+}

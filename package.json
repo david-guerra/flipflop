@@ -12,7 +12,9 @@
     "build:app": "vite build && vite build --mode editor && node scripts/build-server.mjs && node scripts/build-mcpb.mjs && node scripts/build-site.mjs",
     "build": "npm run build:engine && npm run build:app",
     "check": "npm run build:engine && node scripts/check-rules.mjs && tsc --noEmit && vitest run && cargo test --locked",
-    "test": "node scripts/test.mjs"
+    "test": "node scripts/test.mjs",
+    "app": "npm run build && tauri build && open target/release/bundle/macos/Flipflop.app",
+    "test:app": "tauri build --debug --config desktop/test.conf.json && node --test tests/app/*.test.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
@@ -21,6 +23,8 @@
     "@modelcontextprotocol/server": "2.4.0",
     "@radix-ui/react-slot": "^1.5.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^22.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

@@ -86,7 +86,7 @@ async function work(port) {
 }
 
 async function testFilesLargestFirst() {
-  const paths = repoFiles(root).filter((path) => path.endsWith(".test.mjs"));
+  const paths = repoFiles(root).filter((path) => path.endsWith(".test.mjs") && !path.startsWith("tests/app/"));
   const files = await Promise.all(paths.map(async (path) => ({ path, size: (await stat(join(root, path))).size })));
   return files.sort((a, b) => b.size - a.size).map(({ path }) => path);
 }

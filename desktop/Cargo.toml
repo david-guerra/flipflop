@@ -1,0 +1,17 @@
+[package]
+name = "flipflop"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Flipflop for the Mac"
+publish = false
+
+[features]
+webdriver = ["dep:tauri-plugin-webdriver"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-webdriver = { version = "0.2", optional = true }

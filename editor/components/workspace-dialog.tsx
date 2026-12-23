@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { SavedCircuitEntry, SavedCircuitSummary } from "../../format/saved-circuit";
 import { connectCompanion, PairingRefused, SaveConflict, type CompanionClient } from "../workspace/companion-client";
+import { inApp } from "../workspace/in-app";
 import {
   detachSavedCircuit, draftName, hasSavedRevision, summary, type DraftKey,
 } from "../workspace/use-workspace-navigation";
@@ -408,6 +409,8 @@ export function WorkspaceDialog({ children }: { children(actions: {
             </div>
             {report}
           </div>
+        ) : inApp ? (
+          <p className="text-muted-foreground">The app can’t save to a folder yet. It keeps your unsaved drawing when you quit.</p>
         ) : (
           <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); connect(); }}>
             <p className="text-muted-foreground">

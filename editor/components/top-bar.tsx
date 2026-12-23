@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { SimulationControls } from "./canvas-tools";
 import { useEditor, useEditorView } from "./editor-context";
 import { MOD_KEY } from "./keys";
+import { inApp } from "../workspace/in-app";
 import { draftName } from "../workspace/use-workspace-navigation";
 import { CircuitBreadcrumbs, SubcircuitNavigation } from "./subcircuit-navigation";
 import { WorkspaceDialog } from "./workspace-dialog";
@@ -49,7 +50,7 @@ export function TopBar({ simulation, signalsOpen, onToggleSignals, onOpenSaved, 
           <div className="my-1 border-t" />
           <Button variant="ghost" id="workspace-toggle" className={menuButton} disabled={actions.busy} onClick={actions.show}><WorkspaceIcon name="library" size={16} />Circuit workspace</Button>
           {dirty && <Button variant="ghost" className={menuButton} disabled={actions.busy} onClick={actions.discard}><WorkspaceIcon name="trash" size={16} />Discard draft</Button>}
-          <a href="./index.html" className="flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring max-sm:min-h-11"><WorkspaceIcon name="link" size={16} />Setup</a>
+          {!inApp && <a href="./index.html" className="flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring max-sm:min-h-11"><WorkspaceIcon name="link" size={16} />Setup</a>}
           {companion && components.some(({ type }) => type === "SUBCIRCUIT") && <Button variant="ghost" className={menuButton} id="refresh-subcircuits"
             disabled={actions.busy} title="Load the latest saved subcircuit definitions"
             onClick={() => void model.refreshSubcircuits(companion.resolveSubcircuits, saved?.id)}><WorkspaceIcon name="refresh" size={16} />Refresh subcircuits</Button>}
