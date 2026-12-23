@@ -2,6 +2,7 @@ import type { AuthoringCircuit, AuthoringComponent } from "../../engine/types";
 import { PINS } from "../shapes/pins";
 import { pinKey, type PinRef } from "./circuit-edits";
 import type { EditorState } from "./editor-model";
+import type { Levels } from "../engine/circuit-engine";
 import type { EdgeSample } from "./signal-history";
 import { signalValue, type SignalRef } from "./signals";
 import { definitionOf, type Definitions } from "./subcircuit-pins";
@@ -25,6 +26,7 @@ type Bit = "0" | "1" | "X";
 
 interface Sheet {
   label: string;
+  path: string;
   parts: ReadonlyMap<string, AuthoringComponent>;
   drivers: ReadonlyMap<string, PinRef>;
   read(pin: PinRef): string;
@@ -48,7 +50,7 @@ const unknown = (width: number) => "X".repeat(width);
 const bitOf = (value: string, bit: number) => (value[value.length - 1 - bit] ?? "X") as Bit;
 
 function sheetOf(
-  netlist: AuthoringCircuit, definitions: Definitions, label: string, outer: Sheet["outer"], read?: Sheet["read"],
+  netlist: AuthoringCircuit, definitions: Definitions, stored: Levels["stored"], path: string, outer: Sheet["outer"], read?: Sheet["read"],
 ): Sheet {
   const parts = new Map(netlist.components.map((part) => [part.id, part]));
   const drivers = new Map(netlist.wires.map(({ from, to }) => [pinKey(to), from]));
@@ -62,13 +64,13 @@ function sheetOf(
     const part = parts.get(component);
     if (!part) return "X";
     switch (part.type) {
-      case "INPUT": return outer ? outer.sheet.input(outer.placement, part.id, widthOf(part)) : unknown(widthOf(part));
+      case "INPUT": case "CLOCK": return outer ? outer.sheet.input(outer.placement, part.id, widthOf(part)) : unknown(widthOf(part));
       case "OUTPUT": return input(part.id, "in", widthOf(part));
       case "LOW": return "0";
       case "SPLIT": return bitOf(input(part.id, "in", part.width), Number(pin.slice(3)));
       case "JOIN": return Array.from({ length: part.width }, (_, index) => input(part.id, `bit${part.width - 1 - index}`, 1)).join("");
       case "SUBCIRCUIT": return sheet.child(part)?.read({ component: pin, pin: "in" }) ?? "X";
-      case "CLOCK": case "DFF": return "X";
+      case "DFF": return String(stored[path + part.id] ?? "X");
       default: {
         const [a, b]: readonly string[] = PINS[part.type];
         return gate(part.type, input(part.id, a, 1) as Bit, (b ? input(part.id, b, 1) : "X") as Bit);
@@ -76,7 +78,7 @@ function sheetOf(
     }
   }
   const sheet: Sheet = {
-    label, parts, drivers, outer, input,
+    label: path.replaceAll("/", " / "), path, parts, drivers, outer, input,
     read: read ?? ((pin) => {
       const key = pinKey(pin);
       let value = values.get(key);
@@ -92,7 +94,7 @@ function sheetOf(
       if (!children.has(placement.id)) {
         const definition = definitionOf(placement, definitions);
         children.set(placement.id, definition && sheetOf(
-          definition.netlist, definitions, `${label}${placement.id} / `, { sheet, placement: placement.id },
+          definition.netlist, definitions, stored, `${path}${placement.id}/`, { sheet, placement: placement.id },
         ));
       }
       return children.get(placement.id);
@@ -104,7 +106,7 @@ function sheetOf(
 const pinList = (pins: readonly string[]) => (pins.length > 1 ? "Either input" : `Input ${pins[0]}`);
 
 export function explainSignal({ draft, definitions, levels, history }: EditorState, signal: SignalRef): Explanation | undefined {
-  const top = sheetOf(draft.netlist, definitions, "", undefined, (pin) => String(signalValue(draft, definitions, levels, pin) ?? "X"));
+  const top = sheetOf(draft.netlist, definitions, levels.stored, "", undefined, (pin) => String(signalValue(draft, definitions, levels, pin) ?? "X"));
   if (!top.parts.has(signal.component)) return;
   const reasons: Reason[] = [];
   const components = new Set<string>();
@@ -150,9 +152,11 @@ export function explainSignal({ draft, definitions, levels, history }: EditorSta
       case "INPUT":
         if (sheet.outer) return follow(sheet.outer.sheet, sheet.outer.placement, part.id, bit);
         return say(`${name} = ${shown}`, shown.includes("X") ? "The live input is unknown." : "Live input value.");
-      case "CLOCK": return say(`${name} = ${shown}`, `Clock level after step ${steps}.`);
+      case "CLOCK":
+        if (sheet.outer) return follow(sheet.outer.sheet, sheet.outer.placement, part.id, bit);
+        return say(`${name} = ${shown}`, `Clock level after step ${steps}.`);
       case "LOW": return say(`${name} = 0`, "Constant 0.");
-      case "DFF": return say(`${name} · Q = ${shown}`, storedValue(history.samples.get(part.id), sheet.input(part.id, "d", 1)));
+      case "DFF": return say(`${name} · Q = ${shown}`, storedValue(history.samples.get(sheet.path + part.id), sheet.input(part.id, "d", 1)));
       case "OUTPUT": return follow(sheet, part.id, "in", bit);
       case "SPLIT": return follow(sheet, part.id, "in", Number(pin.pin.slice(3)));
       case "JOIN": {
@@ -190,7 +194,7 @@ export function explainSignal({ draft, definitions, levels, history }: EditorSta
 }
 
 export function storedValue(sample: EdgeSample | undefined, d: string): string {
-  if (!sample) return `Q still holds its initial value. D is ${d} now.`;
+  if (!sample) return `Q hasn’t changed since this run started. D is ${d} now.`;
   const when = sample.kind === "clock" ? `at step ${sample.step}` : "on an input change";
   const now = String(sample.d) === d ? "" : ` D has moved on to ${d}.`;
   return `Q last changed ${when}. The rising edge sampled D = ${sample.d}.${now}`;

@@ -40,6 +40,11 @@ export function recordReading(
     samples ??= new Map(history.samples);
     samples.set(id, { d: levels.signals[id] as Signal, step, kind });
   });
+  for (const [path, bit] of Object.entries(levels.stored)) {
+    if (bit === last.levels.stored[path]) continue;
+    samples ??= new Map(history.samples);
+    samples.set(path, { d: bit, step, kind });
+  }
   const readings = [...history.readings.slice(1 - HISTORY_LIMIT), { seq: last.seq + 1, kind, step, label, levels }];
   return { readings, samples: samples ?? history.samples };
 }

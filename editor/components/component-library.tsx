@@ -12,6 +12,7 @@ import { DEFAULT_BUS_WIDTH } from "../model/subcircuit-pins";
 import { inventory, partMatches, PartIcon, type Part, type PartKind } from "./component-choices";
 import { useEditor, useEditorView } from "./editor-context";
 import { useSavedChoices } from "./use-saved-choices";
+import { UPDATE_FOR_MEMORY } from "../workspace/companion-client";
 import { draftName, draftsWithoutRow, rowKey, type DraftKey } from "../workspace/use-workspace-navigation";
 import { WorkspaceIcon } from "./workspace-icon";
 
@@ -149,9 +150,9 @@ function SavedPreview({ resolved }: { resolved: ResolvedSavedCircuit }) {
     root.setAttribute("viewBox", `${x - 12} ${y - 12} ${width + 24} ${height + 24}`);
   }, [netlist, positions, definitions]);
 
-  const ports = (type: "INPUT" | "OUTPUT") => netlist.components.filter((part) => part.type === type)
+  const ports = (...types: string[]) => types.flatMap((type) => netlist.components.filter((part) => part.type === type))
     .map((part) => "width" in part && part.width > 1 ? `${part.id} (${part.width} bits)` : part.id);
-  const inputs = ports("INPUT");
+  const inputs = ports("INPUT", "CLOCK");
   const outputs = ports("OUTPUT");
   return (
     <>
@@ -220,14 +221,13 @@ function SavedTab({ hidden, search, onClose, onStarted }: {
   }, [companion, hidden, detailRequest]);
   const details = detail?.request === detailRequest ? detail : undefined;
   const rootId = saved?.id ?? draftRootId;
-  const reason = useMemo(() => {
-    const resolved = details?.resolved;
-    if (!resolved || details.error) return;
-    const sheets = [resolved.circuit.netlist, ...Object.values(resolved.definitions).map(({ netlist }) => netlist)];
-    if (rootId && sheets.some(({ components }) => components.some((part) => part.type === "SUBCIRCUIT" && part.circuitId === rootId)))
-      return "Can’t place: this would create a cycle because it contains this circuit, directly or through nested subcircuits.";
-    if (sheets.some(({ components }) => components.some(({ type }) => type === "CLOCK" || type === "DFF")))
-      return "Can’t place: it contains a clock or flip-flop, directly or in a nested subcircuit. Open it to edit or step it.";
+  const { cyclic, remembers } = useMemo(() => {
+    const resolved = details?.error ? undefined : details?.resolved;
+    const parts = resolved ? [resolved.circuit, ...Object.values(resolved.definitions)].flatMap(({ netlist }) => netlist.components) : [];
+    return {
+      cyclic: parts.some((part) => part.type === "SUBCIRCUIT" && part.circuitId === rootId),
+      remembers: parts.some(({ type }) => type === "CLOCK" || type === "DFF"),
+    };
   }, [details, rootId]);
 
   const known = !companion || listing.error ? [] : listing.circuits;
@@ -279,14 +279,17 @@ function SavedTab({ hidden, search, onClose, onStarted }: {
   const placeable = selected && eligible.circuits.some(({ id }) => id === selected.id);
   const preview = details?.error ? undefined : details?.resolved;
   const changed = (id: string, revision: string) => loaded[id] && loaded[id].revision !== revision;
-  const stale = preview && !current && !reason && (changed(preview.circuit.id, preview.circuit.revision)
+  const stale = preview && !current && !cyclic && (changed(preview.circuit.id, preview.circuit.revision)
     || Object.entries(preview.definitions).some(([id, definition]) => changed(id, definition.revision)));
   const blocked = !selected ? undefined : current ? "Can’t place a circuit inside itself. This is the circuit you are editing."
     : listing.error || eligible.error ? `Placement unavailable: ${listing.error ?? eligible.error}`
     : details?.error ? `Placement unavailable: ${details.error}`
     : !details || eligible.loading ? "Checking whether it can be placed…"
     : stale ? "The open circuit uses a different revision. Refresh before placing."
-    : reason ?? (!placeable ? "Placement unavailable. Reload to check the saved circuit again." : undefined);
+    : cyclic ? "Can’t place: this would create a cycle because it contains this circuit, directly or through nested subcircuits."
+    : placeable ? undefined
+    : remembers ? UPDATE_FOR_MEMORY
+    : "Placement unavailable. Reload to check the saved circuit again.";
 
   async function act(action: () => Promise<void>) {
     setBusy(true);

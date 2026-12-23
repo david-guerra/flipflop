@@ -467,20 +467,9 @@ impl<'a> Compiler<'a> {
         let index = self.nodes.len();
         self.check_slot_budget(1)?;
         let mut node = ComponentNode::new(location, kind, initial)?;
-        if linked {
-            match kind {
-                Kind::Clock | Kind::Dff => {
-                    return Err(format!(
-                        "subcircuit component {:?}: referenced circuits must be combinational",
-                        node.id
-                    ));
-                }
-                Kind::Input | Kind::Output => {
-                    node.kind = Kind::PassThrough;
-                    node.initial = Signal::Unknown;
-                }
-                _ => {}
-            }
+        if linked && matches!(kind, Kind::Input | Kind::Output | Kind::Clock) {
+            node.kind = Kind::PassThrough;
+            node.initial = Signal::Unknown;
         }
         self.nodes.push(node);
         Ok(PartPins {
@@ -585,7 +574,9 @@ impl<'a> Frame<'a> {
         };
         for part in &self.sheet.components {
             let (id, input) = match part {
-                Part::Primitive(part) if part.kind == Kind::Input => (part.id.as_str(), true),
+                Part::Primitive(part) if matches!(part.kind, Kind::Input | Kind::Clock) => {
+                    (part.id.as_str(), true)
+                }
                 Part::Primitive(part) if part.kind == Kind::Output => (part.id.as_str(), false),
                 Part::Bus(part) if part.kind == BusKind::Input => (part.id.as_str(), true),
                 Part::Bus(part) if part.kind == BusKind::Output => (part.id.as_str(), false),

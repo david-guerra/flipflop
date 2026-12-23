@@ -24,7 +24,7 @@ A circuit persisted with its layout and a stable identity that the browser edito
 
 **Subcircuit**
 
-A placement of a saved circuit inside another circuit, where it acts as one component whose pins are the saved circuit's INPUT and OUTPUT components. It follows that circuit's saved revisions.
+A placement of a saved circuit inside another circuit, where it acts as one component whose pins are the saved circuit's INPUT, CLOCK and OUTPUT components. It follows that circuit's saved revisions.
 _Avoid_: reusable component, chip, module, instance
 
 **Parent circuit**
@@ -69,7 +69,7 @@ The current signal values in a simulation run, including input values, clock lev
 
 **Clock step**
 
-One simulation action that toggles every CLOCK component once and settles the circuit, including flip-flop sampling on known `0 → 1` clock edges.
+One simulation action that toggles every CLOCK component of the open circuit once and settles the circuit, including flip-flop sampling on known `0 → 1` clock edges. Clocks inside its subcircuits follow the wires on their pins.
 
 **Clock playback**
 

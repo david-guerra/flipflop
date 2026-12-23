@@ -14,6 +14,8 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **Wiring by hand.** Clicking a connected input picks up its wire end. A wire drawn from an input can end on another wire. A part attached from a wire released on empty canvas lines up with a nearby row.
 
+**A new flip-flop starts at 0**, like a new input. From X, a T flip-flop would stay X forever, because the opposite of unknown is still unknown.
+
 **No rotation yet.** Positions are exactly `{x, y}`, so rotation needs a format change first.
 
 **Accepted gaps.** Screen readers don't hear a focused pin's live value. There is no keyboard way to attach a part from a wire released on empty canvas.
@@ -35,6 +37,12 @@ What is settled, and why. When a decision changes, rewrite its entry.
 ## Linked circuits
 
 **A placement always follows the latest saved revision** of its circuit, so one fix reaches every use. Copying on placement would repeat every fix by hand, and pinned revisions would need every parent updated.
+
+**A placed circuit can remember.** Its CLOCK becomes a pin that the parent wires, so the parent decides when its flip-flops capture. Opened alone, it still has its own clock. Every placement keeps its own bits.
+
+**Opening a placement shows its values at the parent's current moment**, including its stored bits, as a private copy. Stepping inside changes nothing outside.
+
+**A logic change to a saved circuit restarts the circuits that use it**, because bits kept from the old logic could form a state the new logic can never reach. A layout change keeps the run.
 
 **Making a placement independent copies one circuit**, the open one, and changes the link in its direct parent only. Copying the whole path leaves copies nobody asked for.
 
