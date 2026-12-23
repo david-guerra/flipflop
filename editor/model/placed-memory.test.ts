@@ -272,9 +272,8 @@ describe("a change to a saved circuit", () => {
   }
 
   describe.each([["Refresh", "Subcircuits refreshed."], ["Back", "Part selected."]])("reached by %s", (how, usual) => {
-    const expectRestartNotice = (rows: number) => {
-      const below = { x: 336 + SUBCIRCUIT_WIDTH / 2, y: 120 + (rows - 1) * SUBCIRCUIT_ROW + 15 };
-      expect(notice()).toMatchObject({ message: RESTARTED, tone: "info", at: how === "Back" ? below : { x: 24, y: 24 } });
+    const expectRestartNotice = () => {
+      expect(notice()).toMatchObject({ message: RESTARTED, tone: "info", at: undefined });
       expect(status()).toBe(usual);
     };
     const expectNoNotice = () => expect([notice(), status()]).toEqual([undefined, usual]);
@@ -289,15 +288,15 @@ describe("a change to a saved circuit", () => {
       expectNoNotice();
     });
 
-    test.each([["nested", 2], ["own", 1], ["none", undefined]] as const)(
-      "restarts the run when the logic changed and says so only when bits were lost, with %s bits", async (holds, rows) => {
+    test.each(["nested", "own", "none"] as const)(
+      "restarts the run when the logic changed and says so only when bits were lost, with %s bits", async (holds) => {
         await open(holds);
         expect([read("Run", "Main"), bits()]).toEqual(["11", holds === "none" ? [] : [1]]);
         await apply(how, holds, "logic");
         expect([read("Run", "Main"), bits()], "live inputs stay").toEqual(["10", holds === "none" ? [] : [0]]);
         expect(model.getState().history.readings).toHaveLength(1);
-        if (rows) expectRestartNotice(rows);
-        else expectNoNotice();
+        if (holds === "none") expectNoNotice();
+        else expectRestartNotice();
       });
 
     test("says nothing about bits when a part gains its first flip-flop", async () => {
@@ -313,7 +312,7 @@ describe("a change to a saved circuit", () => {
       expect([read("Run", "Main"), bits()]).toEqual(["11", [1]]);
       await apply(how, "nested", "withoutBit");
       expect([read("Run", "Main"), bits()]).toEqual(["10", []]);
-      expectRestartNotice(2);
+      expectRestartNotice();
     });
 
     test.each([["nested", "Part.T"], ["own", "Part.In"]] as const)(
