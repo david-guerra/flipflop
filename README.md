@@ -10,7 +10,7 @@ Draw a circuit in the browser and watch it run as you wire it. Place saved circu
 
 ## Save circuits to a folder
 
-The website draws and simulates on its own. To save circuits as files, start the companion on your computer and connect the editor to it. The [home page](https://david-guerra.github.io/flipflop/#save-circuits) has the download and the steps. `examples/` has a 4-bit CPU and a pair of traffic lights to open.
+The website draws and simulates on its own. To save circuits as files, use desktop Firefox, start the companion on your computer and connect the editor to it. The [home page](https://david-guerra.github.io/flipflop/#save-circuits) has the download and the steps. `examples/` has a 4-bit CPU and a pair of traffic lights to open.
 
 ## Use it from an AI app
 
@@ -24,13 +24,15 @@ You need Node.js 22, Rust through rustup, and Firefox for the browser tests.
 rustup target add wasm32-unknown-unknown
 npm ci
 npm run build
-open dist/site/index.html
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
 ```
+
+Then open <http://127.0.0.1:8000>. `node dist/stdio.mjs companion <folder>` starts the companion.
 
 | Command | What it does |
 | --- | --- |
 | `npm run check` | Rules, types, unit tests and Rust tests |
-| `npm test` | Builds once, then runs everything, Firefox included |
+| `npm test` | All of that, then the companion, MCP and Firefox tests, in about 5 minutes |
 
 Each part has its own folder: `engine` simulates, `format` defines a saved circuit, `editor` is the drawing app, `companion` saves files, `mcp` serves AI apps, and `site` is the home page.
 

@@ -56,4 +56,4 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **Only a tested site is published.** GitHub builds once, runs every suite on that build and publishes the same files, from `main` only.
 
-**A circuit holds up to 256 components and 512 wires.** Measured with the 4-bit CPU and a dense sheet, which stay responsive at that size.
+**A circuit holds up to 256 components and 512 wires.** Measured with the 4-bit CPU and a dense sheet, which stay responsive at that size. With its linked circuits expanded, a circuit holds up to 1,024 components, 2,048 wires and 4,096 signals.

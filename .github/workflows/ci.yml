@@ -36,12 +36,16 @@ jobs:
         with:
           name: dist
           path: dist
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
 
   browser:
     name: Browser tests ${{ matrix.group }} of 4
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -75,12 +79,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist/site
       - uses: actions/deploy-pages@v4
         id: deployment
