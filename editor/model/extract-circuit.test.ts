@@ -11,6 +11,7 @@ function sheet(parts: string[], wires: string[]): Draft {
   const components = parts.map((text) => {
     const [id, type, detail] = text.split(" ");
     if (type === "SUBCIRCUIT") return { id, type, circuitId: detail };
+    if (type === "DFF") return { id, type, ...(detail && { initial: detail === "X" ? detail : Number(detail) }) };
     return { id, type, ...(detail && { width: Number(detail) }) };
   }) as AuthoringComponent[];
   const pin = (text: string, usual: string) => {
@@ -51,10 +52,15 @@ function pinWiring({ placement, linkedTo }: Extraction) {
 const ports = ({ circuit }: Extraction, type: string) =>
   circuit.netlist.components.filter((part) => part.type === type).map(({ id }) => id).sort();
 
-function truthTable(netlist: AuthoringCircuit, definitions: Definitions) {
+function engineFor(netlist: AuthoringCircuit, definitions: Definitions) {
   const engine = createEngineCore();
   const resolution = { definitions: Object.fromEntries(Object.entries(definitions).map(([id, { netlist }]) => [id, netlist])) };
   engine.load(netlist, {}, resolution);
+  return engine;
+}
+
+function truthTable(netlist: AuthoringCircuit, definitions: Definitions) {
+  const engine = engineFor(netlist, definitions);
   const inputs = netlist.components.filter(({ type }) => type === "INPUT");
   const outputs = netlist.components.filter(({ type }) => type === "OUTPUT").map(({ id }) => id).sort();
   const bits = inputs.reduce((total, part) => total + widthOf(part), 0);
@@ -71,6 +77,17 @@ function truthTable(netlist: AuthoringCircuit, definitions: Definitions) {
   });
   engine.dispose();
   return table;
+}
+
+function outputsPerStep({ netlist }: Draft, definitions: Definitions) {
+  const engine = engineFor(netlist, definitions);
+  const named = (type: string) => netlist.components.filter((part) => part.type === type).map(({ id }) => id);
+  const readings = Array.from({ length: 24 }, (_, step) => {
+    const inputs = named("INPUT").map((id, index) => [id, step % (2 * index + 3) > index ? 1 : 0]);
+    return [engine.setInputs(Object.fromEntries(inputs)), engine.stepClock()];
+  }).flat();
+  engine.dispose();
+  return Object.fromEntries(named("OUTPUT").map((id) => [id, readings.map(({ signals }) => signals[id]).join("")]));
 }
 
 const passThrough = saved("pass", sheet(["in INPUT", "word INPUT 2", "out OUTPUT", "copy OUTPUT 2", "invert NOT"],
@@ -120,6 +137,45 @@ test.each<{ what: string; draft: Draft; ids: string[]; wiring: string[]; definit
   expect(truthTable(extraction.linkedTo("made").netlist, made)).toEqual(truthTable(draft.netlist, definitions));
 });
 
+const toggle = sheet(["T INPUT", "Clock CLOCK", "flip XOR", "bit DFF 1", "Q OUTPUT"],
+  ["T flip.a", "bit.q flip.b", "flip bit.d", "Clock bit.clk", "bit.q Q"]);
+
+test.each<{ what: string; draft: Draft; ids: string[]; wiring: string[]; clocks: string[]; definitions?: Definitions }>([
+  {
+    what: "a T flip-flop, chosen with its clock", draft: toggle, ids: toggle.netlist.components.map(({ id }) => id),
+    wiring: ["T.out > T", "Clock.out > Clock", "Q > Q.in"], clocks: ["Clock"],
+  },
+  {
+    what: "a ripple counter and the first half of a shift register whose other half shares the clock",
+    draft: sheet(["D INPUT", "Clock CLOCK", "low DFF 0", "notLow NOT", "high DFF 1", "notHigh NOT", "first DFF 0", "second DFF 1",
+      "Low OUTPUT", "High OUTPUT", "Late OUTPUT"],
+    ["Clock low.clk", "low.q notLow", "notLow low.d", "low.q high.clk", "high.q notHigh", "notHigh high.d", "Clock first.clk", "D first.d",
+      "Clock second.clk", "first.q second.d", "low.q Low", "high.q High", "second.q Late"]),
+    ids: ["low", "notLow", "high", "notHigh", "first"],
+    wiring: ["D.out > D", "Clock.out > Clock", "Low > Low.in", "High > High.in", "OUT1 > second.d"], clocks: ["Clock"],
+  },
+  {
+    what: "a placed circuit with memory", definitions: saved("toggle", toggle),
+    draft: sheet(["T INPUT", "Clock CLOCK", "low SUBCIRCUIT toggle", "high SUBCIRCUIT toggle", "Y OUTPUT"],
+      ["T low.T", "Clock low.Clock", "low.Q high.T", "Clock high.Clock", "high.Q Y"]),
+    ids: ["high"], wiring: ["low.Q > Q", "Clock.out > Clock", "Y > Y.in"], clocks: ["Clock"],
+  },
+  {
+    what: "flip-flops on two clocks and behind a clock gate",
+    draft: sheet(["D INPUT", "Open INPUT", "A CLOCK", "B CLOCK", "gate AND", "one DFF 0", "two DFF 0", "gated DFF 0", "Y OUTPUT", "Z OUTPUT"],
+      ["A one.clk", "D one.d", "B two.clk", "one.q two.d", "two.q Y", "A gate.a", "Open gate.b", "gate gated.clk", "D gated.d", "gated.q Z"]),
+    ids: ["one", "two", "gated"],
+    wiring: ["A.out > A", "B.out > B", "D.out > D", "gate.out > IN1", "Y > Y.in", "Z > Z.in"], clocks: ["A", "B"],
+  },
+])("extracting $what keeps every output at every step and turns only clocks into clocks", ({ draft, ids, wiring, clocks, definitions = {} }) => {
+  const extraction = extract(draft, ids, definitions);
+  expect(pinWiring(extraction)).toEqual(wiring.sort());
+  expect(ports(extraction, "CLOCK")).toEqual(clocks);
+  const before = outputsPerStep(draft, definitions);
+  for (const [id, signals] of Object.entries(before)) expect(signals, `${id} rises and falls during the run`).toMatch(/01+0/);
+  expect(outputsPerStep(extraction.linkedTo("made"), { ...definitions, ...saved("made", extraction.circuit) })).toEqual(before);
+});
+
 test("pin names stay unique and valid beside parts and pins that already use them", () => {
   const long = "Q".repeat(32);
   const definitions = saved("named", sheet([`${long} OUTPUT`, "IN1 OUTPUT", "gate OUTPUT"], []));
@@ -154,6 +210,16 @@ test("a chosen input keeps its starting value in the new circuit", () => {
   ]));
 });
 
+test("a flip-flop keeps its declared initial signal in the new circuit, or keeps having none", () => {
+  const bits = ["zero DFF 0", "one DFF 1", "unknown DFF X", "undeclared DFF"];
+  const ids = bits.map((text) => text.split(" ")[0]);
+  const { circuit } = extract(sheet(["Clock CLOCK", ...bits, "Y OUTPUT"], [...ids.map((id) => `Clock ${id}.clk`), "one.q Y"]), ids);
+  expect(circuit.netlist.components.filter(({ type }) => type === "DFF")).toEqual([
+    { id: "zero", type: "DFF", initial: 0 }, { id: "one", type: "DFF", initial: 1 }, { id: "unknown", type: "DFF", initial: "X" },
+    { id: "undeclared", type: "DFF" },
+  ]);
+});
+
 test("the new circuit and its placement stay on the sheet without parts on top of each other", () => {
   const ids = Array.from({ length: 8 }, (_, index) => `g${index}`);
   const draft = sheet(["A INPUT", ...ids.map((id) => `${id} NAND`), ...ids.map((id) => `${id}Out OUTPUT`)],
@@ -175,9 +241,8 @@ const clocked = sheet(["D INPUT", "clock CLOCK", "held DFF", "invert NOT", "spar
   ["D held.d", "clock held.clk", "held.q invert", "invert Q"]);
 
 test.each([
-  ["only inputs and outputs", ["D", "Q"], /gate/i],
-  ["a clock", ["clock", "invert", "Q"], /^Create circuit can’t take a clock or flip-flop yet\./],
-  ["a flip-flop", ["held", "invert", "Q"], /^Create circuit can’t take a clock or flip-flop yet\./],
+  ["only a clock", ["clock"], /^Select the gates, flip-flops or/],
+  ["only inputs, clocks and outputs", ["D", "clock", "Q"], /^Select the gates, flip-flops or/],
   ["a gate that drives nothing", ["spare", "D", "Q"], /output/i],
 ])("a selection with %s is refused with a reason", (_, ids, reason) => {
   expect(extractCircuit(clocked, {}, ids)).toMatch(reason);
