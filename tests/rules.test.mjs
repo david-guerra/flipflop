@@ -253,31 +253,36 @@ const borders = [
   {
     part: "engine",
     may: ["engine/types"],
-    mayNot: ["format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "desktop/window", "storage/folder", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "format",
     may: ["format/checks", "engine/types"],
-    mayNot: ["editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "desktop/window", "storage/folder", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "editor",
     may: ["editor/model/layout", "editor/shapes/pins", "engine/types", "format/checks", "companion/protocol"],
-    mayNot: ["companion/workspace", "companion/protocol-tools", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["companion/workspace", "companion/protocol-tools", "mcp/tools", "desktop/window", "storage/folder", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "companion",
     may: ["companion/workspace", "engine/types", "format/checks"],
-    mayNot: ["editor/model/layout", "editor/shapes/pins", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["editor/model/layout", "editor/shapes/pins", "mcp/tools", "desktop/window", "storage/folder", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "mcp",
     may: ["mcp/tools", "engine/types", "format/checks", "companion/protocol", "companion/workspace", "editor/shapes/pins"],
-    mayNot: ["editor/model/layout", "editor/shapes-old/pins", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["editor/model/layout", "editor/shapes-old/pins", "desktop/window", "storage/folder", "tests/helpers", "scripts/build", "site/page"],
+  },
+  {
+    part: "storage",
+    may: ["storage/folder", "engine/types"],
+    mayNot: ["format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "desktop",
-    may: ["desktop/window"],
+    may: ["desktop/window", "storage/folder"],
     mayNot: ["engine/types", "format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "tests/helpers", "scripts/build", "site/page"],
   },
 ];
@@ -356,6 +361,10 @@ test("every way to import across a border is reported", async (t) => {
     ["a script in a page", "editor/script.html", "companion/workspace", "<script type=\"module\" src=\"../companion/workspace.ts\"></script>"],
     ["a script in a page from the root", "editor/from-root.html", "companion/workspace", "<script type=\"module\" src=\"/companion/workspace.ts\"></script>"],
     ["a link in a page", "mcp/viewer/link.html", "editor/model/layout", "<link rel=\"stylesheet\" href=\"../../editor/model/layout.css\">"],
+    ["a Cargo dependency", "engine/Cargo.toml", "storage", "flipflop-storage = { path = \"../storage\" }"],
+    ["a Cargo dependency with other settings", "desktop/Cargo.toml", "engine", "engine = { version = \"1\", path=\"../engine\", features = [] }"],
+    ["a Cargo dependency in single quotes", "companion/Cargo.toml", "desktop", "desktop = { path = '../desktop' }"],
+    ["a Cargo dependency under its own heading", "storage/Cargo.toml", "desktop", "path = \"../desktop\""],
   ];
   const root = await makeRepo(t, { ...modules, ...Object.fromEntries(rows.map(([, path, , text]) => [path, `${text}\n`])) });
   const problems = checkRules(root);
@@ -405,6 +414,8 @@ test("allowed imports are not reported", async (t) => {
     ["the part's own files in a page", "editor/own.html", "<link rel=\"stylesheet\" href=\"own.css\">", "<script type=\"module\" src=\"./main.tsx\"></script>"],
     ["an allowed part in a page", "mcp/viewer/shapes.html", "<script type=\"module\" src=\"../../editor/shapes/pins.ts\"></script>"],
     ["addresses in a page", "editor/addresses.html", "<a href=\"/circuits/left-out\">Text</a>", "<a href=\"https://example.org/companion/workspace\">Text</a>"],
+    ["an allowed part in Cargo", "storage/Cargo.toml", "[dependencies]", "engine = { path = \"../engine\" }", "regex = \"1\""],
+    ["the part's own files in Cargo", "desktop/Cargo.toml", "[[bin]]", "name = \"flipflop\"", "path = \"src/main.rs\"", "[dependencies]", "flipflop-storage = { path = \"../storage\" }"],
     ["text that reads like an import", "editor/text.ts", "export const a = 'import { value } from \"../companion/workspace\";';"],
   ];
   const files = { ...modules, "package.json": "{}\n", ...Object.fromEntries(rows.map(([, path, ...lines]) => [path, `${lines.join("\n")}\n`])) };
@@ -414,8 +425,8 @@ test("allowed imports are not reported", async (t) => {
   }
 });
 
-test("files outside the six parts may import from anywhere", async (t) => {
-  const everything = (prefix) => ["engine/types", "format/checks", "editor/model/layout", "companion/workspace", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"]
+test("files outside the seven parts may import from anywhere", async (t) => {
+  const everything = (prefix) => ["engine/types", "format/checks", "editor/model/layout", "companion/workspace", "mcp/tools", "storage/folder", "desktop/window", "tests/helpers", "scripts/build", "site/page"]
     .map((module) => `import "${prefix}${module}";`).join("\n");
   const root = await makeRepo(t, {
     ...modules,

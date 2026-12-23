@@ -289,14 +289,17 @@ test("Firefox titles the circuit by name, marks unsaved changes with a dot and l
   assert.deepEqual(await Promise.all((await findAll('#signals [role="tab"]')).map((tab) => tab.getText())), ["Live", "History"]);
 });
 
-test("Firefox offers no setup and no pairing in the app, and says what happens to the drawing instead", { timeout: 45_000 }, async (t) => {
-  const { driver, find, findAll } = await openEditor(t, { editorScript: "window.isTauri = true;" });
+test("Firefox offers no setup and no pairing in the app, and asks for a folder instead", { timeout: 45_000 }, async (t) => {
+  const { driver, find, findAll } = await openEditor(t, { editorScript: `
+    window.isTauri = true;
+    window.__TAURI_INTERNALS__ = { invoke: async () => null };
+  ` });
   await openCircuitMenu(driver);
   assert.deepEqual(await Promise.all((await findAll("#circuit-menu :is(button, a)")).map((item) => item.getAccessibleName())),
     ["New circuit", "Save circuit", "Save a copy", "Open saved circuit", "Editing shortcuts", "Circuit workspace"]);
   await showWorkspace(driver);
   const dialog = await find("#workspace-dialog");
-  assert.match(await dialog.getText(), /The app can’t save to a folder yet\. It keeps your unsaved drawing when you quit\./);
+  assert.match(await dialog.getText(), /Circuits are files in a folder you choose\.\s+Choose folder…$/);
   assert.deepEqual(await dialog.findElements(By.css("input, a")), []);
 });
 
