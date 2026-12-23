@@ -125,6 +125,7 @@ for (const [name, port, expected] of [
 for (const [name, options, names] of [
   ["a test fails", { files: { "tests/a.test.mjs": passing, "tests/browser/b.test.mjs": failing } }, /tests\/browser\/b\.test\.mjs[^]*broken on purpose/],
   ["a file has only skipped tests", { files: { "tests/a.test.mjs": passing, "tests/b.test.mjs": skipped } }, /tests\/b\.test\.mjs .*\b0 passed, 1 skipped/],
+  ["a file has no tests", { files: { "tests/a.test.mjs": passing, "tests/b.test.mjs": "export {};\n" } }, /FAILED +tests\/b\.test\.mjs/],
   ["every build fails", { files: { "tests/a.test.mjs": passing }, build: "false" }, /build for port/],
   ["one build fails", { files: { "tests/a.test.mjs": passing }, build: "test $COMPANION_PORT != 43202" }, /build for port 43202/],
 ]) {
@@ -159,22 +160,31 @@ async function waitFor(condition, message) {
   assert.fail(message());
 }
 
-for (const [name, options, perWorker] of [
-  ["the tests run", { files: Object.fromEntries(Array.from({ length: workers + 1 }, (_, index) => [`tests/${index}.test.mjs`, neverEnds])) }, 2],
-  ["the builds run", { files: { "tests/a.test.mjs": passing }, build: "echo $$ >> \"$STARTED\" && exec sleep 600" }, 1],
+const neverEnd = "echo $$ >> \"$STARTED\" && exec sleep 600";
+const oneFile = { "tests/a.test.mjs": passing };
+const oneFileTooMany = Object.fromEntries(Array.from({ length: workers + 1 }, (_, index) => [`tests/${index}.test.mjs`, neverEnds]));
+
+for (const [name, options, programs, copies, signals] of [
+  ["SIGTERM while the check runs", { files: oneFile, check: neverEnd }, 1, 0, 1],
+  ["SIGTERM while the builds run", { files: oneFile, build: neverEnd }, workers, workers, 1],
+  ["SIGTERM while the tests run", { files: oneFileTooMany }, workers * 2, workers, 1],
+  ["SIGTERM sent again and again while the tests run", { files: oneFileTooMany }, workers * 2, workers, 20],
 ]) {
-  test(`SIGTERM while ${name} ends the run with exit 1 and leaves no copy and no program behind`, { timeout: 60_000 }, async (t) => {
+  test(`${name} ends the run with exit 1 and leaves no copy and no program behind`, { timeout: 60_000 }, async (t) => {
     const repo = await makeRepo(t, options);
     const run = startTests(repo);
-    await waitFor(async () => (await repo.started()).length === workers * perWorker, () => `the run did not get going:\n${run.output}`);
-    assert.equal((await copiesIn(repo)).length, workers);
+    await waitFor(async () => (await repo.started()).length === programs, () => `the run did not get going:\n${run.output}`);
+    assert.equal((await copiesIn(repo)).length, copies);
 
-    repo.child.kill("SIGTERM");
+    for (let sent = 0; sent < signals; sent += 1) {
+      repo.child.kill("SIGTERM");
+      await sleep(1);
+    }
     const { status, signal, output } = await run.ended;
     assert.deepEqual({ status, signal }, { status: 1, signal: null }, output);
     assert.deepEqual(await copiesIn(repo), []);
     const pids = await repo.started();
-    assert.equal(pids.length, workers * perWorker, "nothing new starts after the signal");
+    assert.equal(pids.length, programs, "nothing new starts after the signal");
     await waitFor(() => !pids.some(isRunning), () => `still running: ${pids.filter(isRunning)}`);
   });
 }
