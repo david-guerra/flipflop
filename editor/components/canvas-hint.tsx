@@ -6,11 +6,12 @@ import { useOverlayPosition } from "./use-overlay-position";
 const NOTICE_MS = 6000;
 
 export function CanvasHint() {
-  const { model, viewport } = useEditorView();
+  const { model, viewport, workspace: { camera } } = useEditorView();
   const notice = useEditor((state) => state.notice);
   const hint = useRef<HTMLParagraphElement>(null);
 
   useOverlayPosition(hint, notice && (({ width, height }, project) => {
+    if (!notice.at) return { x: (viewport.current!.clientWidth - width) / 2, y: camera.covered.top };
     const { x, y } = project(notice.at);
     const field = document.getElementById("rename");
     if (field && !field.hidden && viewport.current) {
@@ -22,8 +23,9 @@ export function CanvasHint() {
   }));
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => model.dismissNotice(notice.id), NOTICE_MS);
-    return () => clearTimeout(timer);
+    const startTimer = () => setTimeout(() => model.dismissNotice(notice.id), NOTICE_MS);
+    if (document.querySelector("dialog[open]")) document.addEventListener("close", startTimer, { capture: true, once: true });
+    else startTimer();
   }, [model, notice]);
 
   return (

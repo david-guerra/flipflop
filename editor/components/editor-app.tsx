@@ -108,7 +108,7 @@ function useEditorShortcuts(view: EditorView, showShortcuts: () => void, shell: 
 
     function dismissNotice() {
       const { notice } = model.getState();
-      if (notice) model.dismissNotice(notice.id);
+      if (notice && !document.querySelector("dialog[open]")) model.dismissNotice(notice.id);
     }
 
     function closeOutside(event: PointerEvent) {

@@ -8,7 +8,7 @@ import {
 import { captureBundle, pasteBundle, type Bundle } from "./clipboard";
 import { createCommandQueue, type Follow } from "./command-queue";
 import {
-  bodyCenterX, canDrawDraft, clampOffset, clampPosition, HANDLE_TOP, labelOffset, placementCenter, placementOrigin, pinLocation, placedFootprint, type Point,
+  bodyCenterX, canDrawDraft, clampOffset, clampPosition, HANDLE_TOP, labelOffset, placementCenter, placementOrigin, pinLocation, type Point,
 } from "./layout";
 import { componentSelection, sameSelection, selectedComponents, type Selection } from "./selection";
 import { recordReading, startHistory, type SignalHistory } from "./signal-history";
@@ -69,7 +69,7 @@ export type Interaction =
 export interface Notice {
   id: number;
   message: string;
-  at: Point;
+  at?: Point;
   tone: "error" | "info";
 }
 
@@ -587,14 +587,14 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     update({ focus: { id: ++focusRequests, target } });
   }
 
-  function notify(message: string, at: Point, tone: Notice["tone"] = "error") {
+  function notify(message: string, at: Point | undefined, tone: Notice["tone"] = "error") {
     const { notice } = state;
     if (notice?.message === message && notice.tone === tone && samePoint(notice.at, at)) return;
     update({ notice: { id: ++notices, message, at, tone } });
   }
 
-  function notifyRestart(at: Point) {
-    notify("A saved circuit changed, so stored bits went back to their starting values.", at, "info");
+  function notifyRestart() {
+    notify("A saved circuit changed, so stored bits went back to their starting values.", undefined, "info");
   }
 
   function belowNameField(id: string): Point {
@@ -693,7 +693,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
       ...context, ...simulation, ...keptSignals(state.draft, context.definitions), interaction, ...(wasWiring && { notice: undefined }),
       announcement: simulation.simulationProblem ? undefined : "Subcircuits refreshed.",
     });
-    if (restarted) notifyRestart({ x: 24, y: 24 });
+    if (restarted) notifyRestart();
     if (interaction.kind === "wiring") checkTargets(interaction);
   }
 
@@ -1010,10 +1010,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
           selection: { kind: "component", id: parent.placementId }, notice: undefined, focus: undefined,
           announcement: undefined, explaining: undefined,
         });
-        if (bitsRestarted(parent.state, simulation)) {
-          const { x, y, width, height } = placedFootprint(draft, definitions, parent.placementId);
-          notifyRestart({ x: x + width / 2, y: y + height });
-        }
+        if (bitsRestarted(parent.state, simulation)) notifyRestart();
       });
     },
     focusCanvas() { focus({ kind: "canvas" }); },
