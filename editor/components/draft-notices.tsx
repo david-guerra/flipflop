@@ -9,8 +9,8 @@ export function DraftNotices() {
     <>
       {unstored.length > 0 && <p role="alert" className={bar}>
         <span className="report-error">
-          The browser couldn’t store {unstored.join(", ")} in this tab, so a reload would lose the latest changes.
-          Save your work, or keep this tab open.
+          Flipflop couldn’t keep a copy of {unstored.join(", ")}, so closing or reloading would lose the latest changes.
+          Save your work, or keep Flipflop open.
         </span>
       </p>}
       {active.heldExample && <div className={bar}>

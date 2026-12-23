@@ -37,7 +37,7 @@ A circuit that uses a particular saved circuit through a direct placement or a c
 
 **Circuit workspace**
 
-A local folder of saved circuits shared by the browser editor and MCP.
+A local folder of saved circuits. The Mac app opens it directly. The browser editor and MCP share it through the companion.
 
 **Saved revision**
 

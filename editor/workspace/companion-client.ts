@@ -8,7 +8,9 @@ export class SaveConflict extends Error {}
 export class PairingRefused extends Error {}
 
 export type SavedCircuitBase = SavedCircuitSummary & WorkspaceIdentity;
-export type CompanionClient = Awaited<ReturnType<typeof connectCompanion>>;
+export type CompanionClient = Awaited<ReturnType<typeof connectCompanion>> & {
+  folder?: { path: string; remember(): Promise<void> };
+};
 
 export async function connectCompanion(code: string, onRefused: () => void) {
   const updateInstructions = "Download the latest companion from the setup page, restart it, and enter its new pairing code.";

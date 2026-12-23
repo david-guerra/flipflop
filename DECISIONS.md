@@ -4,7 +4,7 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 ## Product
 
-**The website is for trying and sharing. The desktop app gets the rest.** The website draws and simulates, and will open and download a single circuit file. A circuit folder, reusable parts and AI agent access belong to the desktop app, which becomes the main app. Until it has them, the companion provides the folder and the agent access.
+**The website is for trying and sharing. The desktop app gets the rest.** The website draws and simulates, and will open and download a single circuit file. A circuit folder, reusable parts and AI agent access belong to the desktop app, which becomes the main app. It has the folder and the parts. Until it has the agent access too, the companion provides both for the website.
 
 **The desktop app is for the Mac.** Whoever wants it builds it from this repo. It isn't signed with a paid Apple account, and nothing we ship gets around the step where macOS asks to allow such an app once.
 
@@ -34,7 +34,7 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **Every save names the revision it started from.** If the file has changed since, the save is refused, the file stays as it is, and the author keeps the draft to save as a copy. Nothing is merged automatically.
 
-**Drafts belong to a folder, not to a pairing code.** The companion gives each folder a stable ID, so a restart keeps the drafts and another folder never receives them. There is one draft per saved circuit. Unsaved drafts live in the tab's session storage and survive a reload, not closing the tab. The app has one window and no tabs, so it keeps them in local storage, where they survive quitting.
+**Drafts belong to a folder.** Each folder has a stable ID, so a restart keeps the drafts and another folder never receives them. The app opens the last folder by itself and still knows it after a move or a new name, but the author has to choose it again. A copy of a folder is a different folder. There is one draft per saved circuit. Unsaved drafts live in the tab's session storage and survive a reload, not closing the tab. The app has one window and no tabs, so it keeps them in local storage, where they survive quitting.
 
 ## Linked circuits
 
@@ -54,9 +54,11 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 ## How it is built
 
-**One engine, one set of rules.** Rust checks and simulates every circuit, for the editor and for agents. It knows nothing about storage or screens. The check in `format/` only makes a file safe to read. Linked circuits are compiled into one graph, so feedback across pins is caught by the same check.
+**One engine, one set of rules.** Rust checks and simulates every circuit, for the editor and for agents. It knows nothing about storage or screens. The checks in `format/` and `storage/` only make a file safe to read. Linked circuits are compiled into one graph, so feedback across pins is caught by the same check.
 
-**The companion owns every write.** The editor and the MCP server both save through it, which is what makes the revision check safe. It writes a hidden copy in the same folder first and then moves it into place, so nobody reads half a file. It listens only on this computer, and needs the pairing code it prints at each start.
+**One set of folder rules owns every write.** `storage/` holds it for the app, in Rust, and will serve AI agents too. Each save locks the folder, reads it again, checks the revision, writes a hidden copy beside the circuit and then moves it into place. So nobody reads half a file, and two programs can't overwrite each other's save.
+
+**The companion keeps its own copy of these rules until the app replaces it.** The editor on the website and the MCP server both save through it. It doesn't take the app's lock, so the app and the companion can lose a save if both save the same circuit within the same few milliseconds. It listens only on this computer, and needs the pairing code it prints at each start.
 
 **React draws the panels, a separate renderer draws the circuit.** The renderer is SVG today and can be replaced by a faster one without touching the editor's model, which uses neither React nor the DOM. The in-chat viewer uses no framework.
 

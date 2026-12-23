@@ -316,7 +316,6 @@ fn gate_order(nodes: &[ComponentNode]) -> (Vec<usize>, Vec<Vec<usize>>, Vec<usiz
     (gates, outgoing, indegree)
 }
 
-#[cfg(target_arch = "wasm32")]
 pub(crate) fn cycle_problems(nodes: &[ComponentNode]) -> Vec<String> {
     let (_, outgoing, remaining) = gate_order(nodes);
     let mut problems = Vec::new();

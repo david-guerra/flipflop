@@ -33,7 +33,7 @@ async function mountEditor() {
     } catch (error) {
       console.error("Could not restore the browser draft.", error);
       startup.error ??= draft.base ? `Could not open your draft of ${draft.base.name}. ${reasonOf(error)}`
-        : `Could not open your untitled draft. ${reasonOf(error)} It stays in this tab until you start another one.`;
+        : `Could not open your untitled draft. ${reasonOf(error)} It stays here until you start another one.`;
     }
   }
   if (!startup.restored && asksForExample) {
