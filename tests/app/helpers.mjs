@@ -8,23 +8,26 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Builder, By, Capabilities, until } from "selenium-webdriver";
+import { connectAgent } from "../agent-cases.mjs";
 import { drawnParts } from "../browser/helpers.mjs";
 
-const program = fileURLToPath(new URL("../../target/debug/bundle/macos/Flipflop.app/Contents/MacOS/flipflop", import.meta.url));
+export const program = fileURLToPath(new URL("../../target/debug/bundle/macos/Flipflop.app/Contents/MacOS/flipflop", import.meta.url));
 const testApp = "io.github.david-guerra.flipflop.test";
 const drafts = join(homedir(), "Library/WebKit", testApp);
-const settings = join(homedir(), "Library/Application Support", testApp);
-const folderNote = join(settings, "folder");
+const settingsIn = (home) => join(home, "Library/Application Support", testApp);
 
 export async function forgetTheTestApp() {
-  for (const folder of [drafts, settings]) await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  for (const folder of [drafts, settingsIn(homedir())]) await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
-export async function rememberFolder(folder) {
-  await mkdir(settings, { recursive: true });
-  await writeFile(folderNote, folder);
+export async function rememberFolder(folder, home = homedir()) {
+  await mkdir(settingsIn(home), { recursive: true });
+  await writeFile(join(settingsIn(home), "folder"), folder);
 }
-export const rememberedFolder = () => readFile(folderNote, "utf8");
+export const rememberedFolder = () => readFile(join(settingsIn(homedir()), "folder"), "utf8");
+
+export const connectToApp = (t, { home = homedir(), folder } = {}) =>
+  connectAgent(t, program, ["mcp", ...(folder ? [folder] : [])], { HOME: home });
 
 async function freePort() {
   const server = createServer().listen(0, "127.0.0.1");

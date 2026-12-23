@@ -272,8 +272,8 @@ const borders = [
   },
   {
     part: "mcp",
-    may: ["mcp/tools", "engine/types", "format/checks", "companion/protocol", "companion/workspace", "editor/shapes/pins"],
-    mayNot: ["editor/model/layout", "editor/shapes-old/pins", "desktop/window", "storage/folder", "tests/helpers", "scripts/build", "site/page"],
+    may: ["mcp/tools", "engine/types", "format/checks", "companion/protocol", "companion/workspace", "editor/shapes/pins", "storage/folder"],
+    mayNot: ["editor/model/layout", "editor/shapes-old/pins", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "storage",
@@ -282,8 +282,8 @@ const borders = [
   },
   {
     part: "desktop",
-    may: ["desktop/window", "storage/folder"],
-    mayNot: ["engine/types", "format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "tests/helpers", "scripts/build", "site/page"],
+    may: ["desktop/window", "storage/folder", "mcp/tools"],
+    mayNot: ["engine/types", "format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "tests/helpers", "scripts/build", "site/page"],
   },
 ];
 const modules = Object.fromEntries(borders.flatMap(({ may, mayNot }) => [...may, ...mayNot])
@@ -365,6 +365,7 @@ test("every way to import across a border is reported", async (t) => {
     ["a Cargo dependency with other settings", "desktop/Cargo.toml", "engine", "engine = { version = \"1\", path=\"../engine\", features = [] }"],
     ["a Cargo dependency in single quotes", "companion/Cargo.toml", "desktop", "desktop = { path = '../desktop' }"],
     ["a Cargo dependency under its own heading", "storage/Cargo.toml", "desktop", "path = \"../desktop\""],
+    ["a Cargo dependency of the MCP tools on the Mac app", "mcp/Cargo.toml", "desktop", "flipflop = { path = \"../desktop\" }"],
   ];
   const root = await makeRepo(t, { ...modules, ...Object.fromEntries(rows.map(([, path, , text]) => [path, `${text}\n`])) });
   const problems = checkRules(root);
@@ -415,7 +416,8 @@ test("allowed imports are not reported", async (t) => {
     ["an allowed part in a page", "mcp/viewer/shapes.html", "<script type=\"module\" src=\"../../editor/shapes/pins.ts\"></script>"],
     ["addresses in a page", "editor/addresses.html", "<a href=\"/circuits/left-out\">Text</a>", "<a href=\"https://example.org/companion/workspace\">Text</a>"],
     ["an allowed part in Cargo", "storage/Cargo.toml", "[dependencies]", "engine = { path = \"../engine\" }", "regex = \"1\""],
-    ["the part's own files in Cargo", "desktop/Cargo.toml", "[[bin]]", "name = \"flipflop\"", "path = \"src/main.rs\"", "[dependencies]", "flipflop-storage = { path = \"../storage\" }"],
+    ["the folder rules in Cargo", "mcp/Cargo.toml", "[dependencies]", "flipflop-storage = { path = \"../storage\" }"],
+    ["the part's own files in Cargo", "desktop/Cargo.toml", "[[bin]]", "name = \"flipflop\"", "path = \"src/main.rs\"", "[dependencies]", "flipflop-storage = { path = \"../storage\" }", "flipflop-mcp = { path = \"../mcp\" }"],
     ["text that reads like an import", "editor/text.ts", "export const a = 'import { value } from \"../companion/workspace\";';"],
   ];
   const files = { ...modules, "package.json": "{}\n", ...Object.fromEntries(rows.map(([, path, ...lines]) => [path, `${lines.join("\n")}\n`])) };
