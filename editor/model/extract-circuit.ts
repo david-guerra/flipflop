@@ -14,16 +14,14 @@ export interface Extraction {
   linkedTo(circuitId: string): Draft;
 }
 
+const STAYS_ON_SHEET = ["INPUT", "CLOCK", "OUTPUT"];
 const PORT_GAP = 72;
 const PORT_ROW = 96;
 
 export function extractCircuit(draft: Draft, definitions: Definitions, ids: readonly string[]): Extraction | string {
   const { components, wires } = draft.netlist;
-  const members = components.filter(({ id, type }) => ids.includes(id) && type !== "INPUT" && type !== "OUTPUT");
-  if (members.length === 0) return "Select the gates or saved circuits that should become a circuit.";
-  if (members.some(({ type }) => type === "CLOCK" || type === "DFF")) {
-    return "Create circuit can’t take a clock or flip-flop yet. Select only the logic between them.";
-  }
+  const members = components.filter(({ id, type }) => ids.includes(id) && !STAYS_ON_SHEET.includes(type));
+  if (members.length === 0) return "Select the gates, flip-flops or saved circuits that should become a circuit.";
   const inside = new Set(members.map(({ id }) => id));
   const locate = (pin: AuthoringWire["from"], direction: "input" | "output") => pinLocation(draft, definitions, pin, direction).y;
 
@@ -38,7 +36,7 @@ export function extractCircuit(draft: Draft, definitions: Definitions, ids: read
     const leaves = inside.has(from.component);
     const source = findComponent(draft, from.component)!;
     const ends = (leaves ? carriers.map(({ to }) => findComponent(draft, to.component)!) : [source])
-      .filter(({ type }) => type === (leaves ? "OUTPUT" : "INPUT"));
+      .filter(({ type }) => STAYS_ON_SHEET.includes(type));
     const y = leaves ? locate(from, "output") : Math.min(...carriers.map(({ to }) => locate(to, "input")));
     return { from, carriers, leaves, source, named: ends.find(({ id }) => ids.includes(id)) ?? ends[0], y };
   }).sort((a, b) => a.y - b.y);
