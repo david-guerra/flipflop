@@ -433,7 +433,7 @@ test("Firefox recovers two MCP save conflicts independently in their original wo
     }
     const conflict = await driver.wait(until.elementLocated(By.id("workspace-error")), 5000);
     if (name === "second") {
-      assert.match(await conflict.getText(), /Keep this tab open to retain your current draft/);
+      assert.match(await conflict.getText(), /Keep Flipflop open to retain your current draft/);
       await driver.executeScript(`
         Storage.prototype.setItem = window.recoverySetItem;
         delete window.recoverySetItem;

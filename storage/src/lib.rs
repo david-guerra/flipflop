@@ -1,6 +1,8 @@
 mod circuit_file;
 mod index;
 mod links;
+#[cfg(test)]
+mod tests;
 
 use circuit_file::{Contents, SavedCircuit};
 use index::{Entry, Index, LeftOut};
