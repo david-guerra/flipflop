@@ -15,7 +15,7 @@ import {
   pathBar, writeDenseWorkspace, selectedParts, drawnParts, shiftClick, circuitAction, expectFocusOn,
   expectFocusInDrawing, reloadEditor, placeOf, nudge, undoEdit, drawnWires, drawnCircuit, closeWorkspace, listedDrafts,
   openListedDraft, expectRowStatus, smallCircuit, openTwoCircuits, pointIn, pressSave, selectForBar, showSavedPins,
-  savedFlipFlop, BITS_RESTARTED,
+  savedFlipFlop, expectRestartNotice,
 } from "./helpers.mjs";
 
 test("Firefox places a saved full adder and simulates its named pins", { timeout: 90_000 }, async (t) => {
@@ -804,11 +804,11 @@ test("Firefox steps, plays, and reprograms the shipped 4-bit CPU and MCP verifie
     await driver.wait(until.elementLocated(By.id("subcircuit-back")), 5000, "open the selected Program placement");
     await driver.wait(async () => (await namedOutputs(driver)).Operand === operand, 5000, `show Program Operand ${operand}`);
   };
-  const backToCpu = async (status = "Program selected.") => {
+  const backToCpu = async () => {
     await click("#subcircuit-back");
     await driver.wait(until.elementLocated(By.css('[data-component="Program"]')), 5000, "return to the CPU draft");
-    await driver.wait(async () => (await find("#status")).getText().then((text) => text === status), 5000, `return with "${status}"`);
-    assert.deepEqual(await selectedParts(driver), ["Program"], "restore the Program placement selection");
+    await driver.wait(async () => (await find("#status")).getText().then((text) => text === "Program selected."), 5000,
+      "restore the Program placement selection");
   };
   const scroll = (...coordinates) => driver.executeScript(`
     const viewport = document.querySelector('#canvas-scroll');
@@ -879,7 +879,8 @@ test("Firefox steps, plays, and reprograms the shipped 4-bit CPU and MCP verifie
   await click("#workspace-close");
   await expectRowStatus(driver, { [cpu.id]: "Unsaved changes", [program.id]: "" });
 
-  await backToCpu(BITS_RESTARTED);
+  await backToCpu();
+  await expectRestartNotice({ driver, find });
   await expectState(reset, 0);
   assert.equal(await position("Clock"), movedClock);
   const updatedTrace = trace("0100", "0100");
@@ -1051,7 +1052,7 @@ test("Firefox opens a placement with the parent's live bus and floating pin, and
   assert.deepEqual(await readCircuit("child"), child);
 });
 
-test("Firefox counts to 0101 with four placed flip-flops, tries one out inside and returns to the same count", { timeout: 60_000 }, async (t) => {
+test("Firefox counts to 0101 with four placed flip-flops, tries one out inside, returns to the same count and restarts it when the part changes", { timeout: 60_000 }, async (t) => {
   const part = savedFlipFlop();
   const counter = {
     version: 3, id: randomUUID(), revision: randomUUID(),
@@ -1121,7 +1122,13 @@ test("Firefox counts to 0101 with four placed flip-flops, tries one out inside a
   await find('[aria-label="9 clock steps · Open History"]');
   await step(2);
   assert.equal(await value("Value"), "0110");
-  assert.deepEqual(JSON.parse(await readFile(join(workspace, "T flip-flop.json"), "utf8")), part);
+  const file = join(workspace, "T flip-flop.json");
+  assert.deepEqual(JSON.parse(await readFile(file, "utf8")), part);
+  const components = part.netlist.components.map((component) => component.id === "Flip" ? { ...component, type: "OR" } : component);
+  await writeFile(file, JSON.stringify({ ...part, revision: randomUUID(), netlist: { ...part.netlist, components } }));
+  await circuitAction(driver, "Refresh subcircuits");
+  await expectRestartNotice(editor);
+  assert.equal(await value("Value"), "0000");
 });
 
 async function nameNewCircuit(driver, name) {

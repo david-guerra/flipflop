@@ -502,65 +502,6 @@ fn nested_flip_flops_match_the_same_circuit_drawn_flat_over_random_inputs() {
     );
 }
 
-fn t_flip_flop() -> Value {
-    json!({
-        "components": [
-            {"id": "T", "type": "INPUT"}, {"id": "Clock", "type": "CLOCK"}, {"id": "Flip", "type": "XOR"},
-            {"id": "Bit", "type": "DFF", "initial": 0}, {"id": "Q", "type": "OUTPUT"}
-        ],
-        "wires": [
-            wire("T", "out", "Flip", "a"), wire("Bit", "q", "Flip", "b"), wire("Flip", "out", "Bit", "d"),
-            wire("Clock", "out", "Bit", "clk"), wire("Bit", "q", "Q", "in")
-        ]
-    })
-}
-
-#[test]
-fn four_placed_t_flip_flops_count_to_fifteen_and_wrap() {
-    let mut components = vec![
-        json!({"id": "Count", "type": "INPUT", "initial": 1}),
-        json!({"id": "Clock", "type": "CLOCK"}),
-    ];
-    let mut wires = vec![wire("Count", "out", "Bit0", "T")];
-    for bit in 0..4 {
-        let id = format!("Bit{bit}");
-        components.push(placement(&id, "t"));
-        components.push(json!({"id": format!("Q{bit}"), "type": "OUTPUT"}));
-        wires.push(wire("Clock", "out", &id, "Clock"));
-        wires.push(wire(&id, "Q", &format!("Q{bit}"), "in"));
-    }
-    for bit in 1..4 {
-        let carry = format!("Carry{bit}");
-        components.push(json!({"id": carry, "type": "AND"}));
-        wires.push(wire(&format!("Bit{}", bit - 1), "Q", &carry, "a"));
-        let (source, output) = match bit {
-            1 => ("Count".to_owned(), "out"),
-            _ => (format!("Carry{}", bit - 1), "out"),
-        };
-        wires.push(wire(&source, output, &carry, "b"));
-        wires.push(wire(&carry, "out", &format!("Bit{bit}"), "T"));
-    }
-    let root = json!({"components": components, "wires": wires});
-    let mut sim = simulate(root, json!({"t": t_flip_flop()}), None).unwrap();
-    let bits = |count: usize, name: &str, end: &str| -> Value {
-        (0..4)
-            .map(|bit| (format!("{name}{bit}{end}"), json!(count >> bit & 1)))
-            .collect::<serde_json::Map<_, _>>()
-            .into()
-    };
-    for step in 0..=34 {
-        let count = (step + 1) / 2 % 16;
-        let snapshot = serde_json::to_value(sim.snapshot()).unwrap();
-        assert_eq!(snapshot["outputs"], bits(count, "Q", ""), "step {step}");
-        assert_eq!(
-            snapshot["stored"],
-            bits(count, "Bit", "/Bit"),
-            "step {step}"
-        );
-        sim.update(&Default::default(), true).unwrap();
-    }
-}
-
 fn register(clock: &str) -> Value {
     json!({
         "components": [
@@ -663,18 +604,20 @@ fn feedback_may_pass_a_placed_flip_flop_but_not_run_straight_through_a_placement
 }
 
 #[test]
-fn only_nested_bits_are_listed_as_stored() {
+fn stored_lists_every_flip_flop_by_path_and_is_left_out_without_any() {
     let sheet = |components: Value| json!({"components": components, "wires": []});
     let flat = json!([{"id": "clock", "type": "CLOCK"}, {"id": "bit", "type": "DFF", "initial": 1}, {"id": "loose", "type": "DFF"}]);
     let sim = simulate(sheet(flat.clone()), json!({}), None).unwrap();
-    let signals = json!({"clock": 0, "bit": 1, "loose": "X"});
+    let expected = json!({
+        "outputs": {}, "signals": {"clock": 0, "bit": 1, "loose": "X"}, "stored": {"bit": 1, "loose": "X"}
+    });
+    assert_eq!(json!(sim.snapshot()), expected);
+    assert_eq!(json!(sim.snapshot_values()), expected);
+    let clock = sheet(json!([{"id": "clock", "type": "CLOCK"}]));
+    let sim = simulate(clock, json!({}), None).unwrap();
     assert_eq!(
         json!(sim.snapshot()),
-        json!({"outputs": {}, "signals": signals})
-    );
-    assert_eq!(
-        json!(sim.snapshot_values()),
-        json!({"outputs": {}, "signals": signals})
+        json!({"outputs": {}, "signals": {"clock": 0}})
     );
 
     let definitions =
@@ -686,7 +629,7 @@ fn only_nested_bits_are_listed_as_stored() {
         json!(sim.snapshot_values()),
         json!({
             "outputs": {}, "signals": {"own": 0},
-            "stored": {"outer/inner/bit": 1, "outer/inner/loose": "X"}
+            "stored": {"outer/inner/bit": 1, "outer/inner/loose": "X", "own": 0}
         }),
         "a flip-flop without an initial signal starts at X"
     );

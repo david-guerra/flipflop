@@ -62,6 +62,7 @@ const read = (...ids: string[]) => ids.map((id) => model.signalOf(id)).join("");
 const follows = () => followsParent(model.getState());
 const stored = () => model.getState().levels.stored;
 const status = () => statusText(model.getState());
+const notice = () => model.getState().notice;
 
 const RESTARTED = "A saved circuit changed, so stored bits went back to their starting values.";
 
@@ -144,16 +145,52 @@ test.each([["high", 5], ["low", 6]] as const)("with the clock %s, placements one
   expect(model.getState().history.readings.at(-1)?.step).toBe(steps + 2);
 });
 
-test("a placement with an unwired clock pin opens with its clock at X and ignores steps", async () => {
-  await model.openDraft(drawn(netlist([
-    { id: "One", type: "INPUT", initial: 1 }, { id: "Clock", type: "CLOCK" }, placed("Loose", "flip"),
-  ], ["One.out Loose.T"])), { definitions, rootId: "top" });
-  await step(3);
-  expect(stored()).toEqual({ "Loose/Bit": 0 });
-  await enter("Loose", "flip");
-  for (const act of [() => step(0), () => step(3), () => model.resetSimulation()]) {
-    await act();
-    expect([read("T", "Clock", "Bit"), follows()]).toEqual(["1X0", true]);
+test.each([["the parent has not wired", "Clock", []], ["an unsaved draft renamed", "Tick", ["Main.out Part.Clock"]]])(
+  "a clock that %s starts at 0 inside and can be stepped, while the parent keeps its values", async (_, clock, wires) => {
+    await model.openDraft(drawn(netlist([
+      { id: "One", type: "INPUT", initial: 1 }, { id: "Main", type: "CLOCK" }, placed("Part", "flip"),
+    ], ["One.out Part.T", ...wires])), { definitions, rootId: "top" });
+    await step(3);
+    const parent = model.getState();
+    expect([read("Main"), stored()]).toEqual(["1", { "Part/Bit": 0 }]);
+    const inside = netlist(flip.components.map((part) => part.id === "Clock" ? { id: clock, type: "CLOCK" } : part), [
+      "T.out Flip.a", "Bit.q Flip.b", "Flip.out Bit.d", `${clock}.out Bit.clk`, "Bit.q Q.in",
+    ]);
+    await model.openSubcircuit("Part", drawn(inside), { definitions: {}, rootId: "flip" });
+    const values = () => [read("T", clock, "Bit"), follows()];
+    expect(values()).toEqual(["100", true]);
+    await step(1);
+    expect(values()).toEqual(["111", false]);
+    await model.resetSimulation();
+    expect(values()).toEqual(["100", true]);
+    await back();
+    expect(model.getState().levels).toEqual(parent.levels);
+    expect(model.getState().history).toBe(parent.history);
+    await step(2);
+    expect(stored(), "only a wired clock pin steps the part").toEqual({ "Part/Bit": wires.length });
+  });
+
+test("a different clock level alone offers the parent's values", async () => {
+  await model.openDraft(drawn(top), { definitions, rootId: "top" });
+  await step(5);
+  await enter("High", "counter");
+  await enter("Bit1", "flip");
+  expect([read("T", "Clock", "Bit"), follows()]).toEqual(["110", true]);
+  await step(1);
+  expect([read("T", "Clock", "Bit"), follows()], "a falling edge changes no bit").toEqual(["100", false]);
+  await model.resetSimulation();
+  expect([read("T", "Clock", "Bit"), follows()]).toEqual(["110", true]);
+});
+
+test("without an INPUT and a CLOCK left inside, a changed bit offers no parent's values", async () => {
+  await model.openDraft(drawn(top), { definitions, rootId: "top" });
+  await step(5);
+  await enter("Low", "counter");
+  await enter("Bit0", "flip");
+  for (const [id, following] of [["T", false], ["Clock", undefined]] as const) {
+    model.select({ kind: "component", id });
+    await model.removeSelection();
+    expect([read("Bit"), follows()], `without ${id}`).toEqual(["0", following]);
   }
 });
 
@@ -218,7 +255,7 @@ describe("a change to a saved circuit", () => {
     },
     none: { part: pass, netlist: netlist([...run, placed("Part", "part")], ["Run.out Part.In"]) },
   };
-  const bits = () => [...Object.values(stored()), ...model.getState().draft.netlist.components.some(({ id }) => id === "Held") ? [model.signalOf("Held")] : []];
+  const bits = () => Object.values(stored());
 
   async function open(holds: keyof typeof parents, first = (circuit: AuthoringCircuit) => circuit) {
     const { part, netlist } = parents[holds];
@@ -235,6 +272,13 @@ describe("a change to a saved circuit", () => {
   }
 
   describe.each([["Refresh", "Subcircuits refreshed."], ["Back", "Part selected."]])("reached by %s", (how, usual) => {
+    const expectRestartNotice = (rows: number) => {
+      const below = { x: 336 + SUBCIRCUIT_WIDTH / 2, y: 120 + (rows - 1) * SUBCIRCUIT_ROW + 15 };
+      expect(notice()).toMatchObject({ message: RESTARTED, tone: "info", at: how === "Back" ? below : { x: 24, y: 24 } });
+      expect(status()).toBe(usual);
+    };
+    const expectNoNotice = () => expect([notice(), status()]).toEqual([undefined, usual]);
+
     test.each(["nested", "own", "none"] as const)("keeps the run when only the layout changed, with %s bits", async (holds) => {
       await open(holds);
       const { history, levels } = model.getState();
@@ -242,20 +286,18 @@ describe("a change to a saved circuit", () => {
       expect(model.getState().definitions.part.revision).toBe("revised");
       expect(model.getState().history).toBe(history);
       expect(model.getState().levels).toEqual(levels);
-      expect(status()).toBe(usual);
+      expectNoNotice();
     });
 
-    test.each([["nested", RESTARTED], ["own", RESTARTED], ["none", usual]] as const)(
-      "restarts the run when the logic changed and says so only when bits were lost, with %s bits", async (holds, message) => {
+    test.each([["nested", 2], ["own", 1], ["none", undefined]] as const)(
+      "restarts the run when the logic changed and says so only when bits were lost, with %s bits", async (holds, rows) => {
         await open(holds);
         expect([read("Run", "Main"), bits()]).toEqual(["11", holds === "none" ? [] : [1]]);
         await apply(how, holds, "logic");
         expect([read("Run", "Main"), bits()], "live inputs stay").toEqual(["10", holds === "none" ? [] : [0]]);
         expect(model.getState().history.readings).toHaveLength(1);
-        expect(status()).toBe(message);
-        model.select({ kind: "component", id: "Main" });
-        await model.settled();
-        expect(status()).toBe("Main selected.");
+        if (rows) expectRestartNotice(rows);
+        else expectNoNotice();
       });
 
     test("says nothing about bits when a part gains its first flip-flop", async () => {
@@ -263,7 +305,7 @@ describe("a change to a saved circuit", () => {
       expect([read("Run", "Main"), bits()]).toEqual(["11", []]);
       await apply(how, "nested", "layout");
       expect([read("Run", "Main"), bits()]).toEqual(["10", [0]]);
-      expect(status()).toBe(usual);
+      expectNoNotice();
     });
 
     test("says that bits were lost when a part loses its last flip-flop", async () => {
@@ -271,7 +313,7 @@ describe("a change to a saved circuit", () => {
       expect([read("Run", "Main"), bits()]).toEqual(["11", [1]]);
       await apply(how, "nested", "withoutBit");
       expect([read("Run", "Main"), bits()]).toEqual(["10", []]);
-      expect(status()).toBe(RESTARTED);
+      expectRestartNotice(2);
     });
 
     test.each([["nested", "Part.T"], ["own", "Part.In"]] as const)(
@@ -280,29 +322,30 @@ describe("a change to a saved circuit", () => {
         await apply(how, holds, "pins");
         expect(status()).toMatch(/^Simulation paused\. /);
         expect(status()?.endsWith(`invalid input pin ${gone}`)).toBe(true);
+        expect(notice()).toBeUndefined();
       });
 
-    test("says nothing about bits when the simulation was paused before", async () => {
-      await open("nested", changes.pins);
+    test.each(["nested", "own"] as const)("says nothing about bits when the simulation was paused before, with %s bits", async (holds) => {
+      await open(holds, changes.pins);
       expect(status()).toMatch(/^Simulation paused/);
-      await apply(how, "nested", "layout");
+      await apply(how, holds, "layout");
       expect(model.getState().simulationProblem).toBeUndefined();
-      expect(stored()).toEqual({ "Part/Bit": 0 });
-      expect(status()).toBe(usual);
+      expect(bits()).toEqual([0]);
+      expectNoNotice();
     });
   });
 
   test("two levels down restarts each circuit above it on the way back", async () => {
     const revised = saved({ flip: withOtherGate(flip), counter }, "revised");
-    for (const levels of [[1, 1], [2]]) {
+    for (const placements of [["Bit1", "Low"], ["Low"]]) {
       await model.openDraft(drawn(top), { definitions, rootId: "top" });
       await step(5);
       await enter("Low", "counter");
       await enter("Bit1", "flip");
-      for (const count of levels) {
-        await back(count, revised);
-        expect(new Set(Object.values(stored()))).toEqual(new Set([0]));
-        expect(status()).toBe(RESTARTED);
+      for (const placement of placements) {
+        await back(placements.length === 1 ? 2 : 1, revised);
+        expect(new Set(bits())).toEqual(new Set([0]));
+        expect([status(), notice()?.message]).toEqual([`${placement} selected.`, RESTARTED]);
       }
       expect(read("Run", "Main")).toBe("10");
     }
@@ -313,9 +356,9 @@ describe("a change to a saved circuit", () => {
     await step(5);
     await enter("Low", "counter");
     await model.refreshSubcircuits(async () => saved({ flip: changes.layout(flip) }, "layout"));
-    expect([read("Count", "Clock", "Q0", "Q1"), follows(), status()]).toEqual(["1111", true, "Subcircuits refreshed."]);
+    expect([read("Count", "Clock", "Q0", "Q1"), follows(), notice()]).toEqual(["1111", true, undefined]);
     await model.refreshSubcircuits(async () => saved({ flip: withOtherGate(flip) }, "logic"));
-    expect([read("Count", "Clock", "Q0", "Q1"), follows(), status()]).toEqual(["1000", false, RESTARTED]);
+    expect([read("Count", "Clock", "Q0", "Q1"), follows(), notice()?.message]).toEqual(["1000", false, RESTARTED]);
     await model.resetSimulation();
     expect([read("Count", "Clock", "Q0", "Q1"), follows()]).toEqual(["1111", true]);
   });
