@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const script = join(repo, "scripts/check-rules.mjs");
@@ -44,7 +45,7 @@ function checkRules(...args) {
 const places = (problems) => problems.map(({ path, line }) => `${path}:${line}`).sort();
 const problemsIn = (problems, path) => problems.filter((problem) => problem.path === path);
 const slug = (name) => name.replace(/[^\w]+/g, "-").replace(/^-|-$/g, "");
-const samplePath = (kind, name) => `samples/${slug(name)}.${kind}`;
+const samplePath = (kind, name) => `site/samples/${slug(name)}.${kind}`;
 
 const comments = {
   ts: [
@@ -243,6 +244,7 @@ test("other kinds of files may contain comments", async (t) => {
     "README.md": "<!-- note -->\n# Title\n\n```ts\n// example\n```\n",
     "data.json": "{ \"a\": \"// text\" }\n",
     "LICENSE": "// text\n",
+    "Cargo.lock": "# This file is generated.\nversion = 4\n",
   });
   assert.deepEqual(checkRules(root), []);
 });
@@ -337,6 +339,18 @@ test("every way to import across a border is reported", async (t) => {
     ["@/ from the companion", "companion/alias.ts", "editor/model/layout", "export const load = () => import(\"@/model/layout\");"],
     ["@/ from the MCP tools", "mcp/alias.ts", "editor/model/layout", "export * from \"@/model/layout\";"],
     ["@/ that leaves the editor", "editor/alias.ts", "companion/workspace", "import { value } from \"@/../companion/workspace\";"],
+    ["import with require", "editor/require.ts", "companion/workspace", "import workspace = require(\"../companion/workspace\");"],
+    ["a worker", "editor/worker.ts", "companion/workspace", "export const worker = new Worker(new URL(\"../companion/workspace.ts\", import.meta.url));"],
+    ["a Vite glob", "editor/glob.ts", "companion/", "export const all = import.meta.glob(\"../companion/*.ts\");"],
+    ["a path from the root", "editor/from-root.ts", "companion/workspace", "import { value } from \"/companion/workspace\";"],
+    ["CSS in quotes", "editor/quotes.css", "companion/workspace", "@import \"../companion/workspace.css\";"],
+    ["CSS in single quotes", "editor/single-quotes.css", "companion/workspace", "@import '../companion/workspace.css';"],
+    ["CSS with url()", "editor/url.css", "companion/workspace", "@import url(../companion/workspace.css);"],
+    ["CSS with url() and quotes", "editor/url-quotes.css", "companion/workspace", "@import url(\"../companion/workspace.css\") screen;"],
+    ["CSS from the root", "editor/from-root.css", "companion/workspace", "@import \"/companion/workspace.css\";"],
+    ["a script in a page", "editor/script.html", "companion/workspace", "<script type=\"module\" src=\"../companion/workspace.ts\"></script>"],
+    ["a script in a page from the root", "editor/from-root.html", "companion/workspace", "<script type=\"module\" src=\"/companion/workspace.ts\"></script>"],
+    ["a link in a page", "mcp/viewer/link.html", "editor/model/layout", "<link rel=\"stylesheet\" href=\"../../editor/model/layout.css\">"],
   ];
   const root = await makeRepo(t, { ...modules, ...Object.fromEntries(rows.map(([, path, , text]) => [path, `${text}\n`])) });
   const problems = checkRules(root);
@@ -372,9 +386,23 @@ test("allowed imports are not reported", async (t) => {
     ["the companion protocol in a unit test", "editor/model/protocol.test.ts", "import { value } from \"../../companion/protocol\";"],
     ["the editor shapes through @/", "mcp/viewer/shapes.ts", "import { value } from \"@/shapes/pins\";"],
     ["an engine file with a Vite suffix", "editor/wasm.ts", "import wasm from \"../engine/pkg/engine_bg.wasm?inline\";"],
+    ["the part itself with require", "editor/own-require.ts", "import layout = require(\"./model/layout\");"],
+    ["the part's own worker", "editor/own-worker.ts", "export const worker = new Worker(new URL(\"./model/layout.ts\", import.meta.url));"],
+    ["a Vite glob in the part itself", "editor/own-glob.ts", "export const all = import.meta.glob(\"./model/*.ts\");"],
+    ["the part itself from the root", "editor/own-from-root.ts", "import { value } from \"/editor/model/layout\";"],
+    ["an example", "editor/example.ts", "import cpu from \"../examples/4-bit-cpu/4-bit CPU.json\";"],
+    ["an address on the companion", "editor/address.ts", "export const load = () => fetch(\"/circuits/left-out\");"],
+    ["an address on the web", "editor/web.ts", "export const load = () => fetch(\"https://example.org/companion/workspace\");"],
+    ["the part's own styles", "editor/own.css", "@import \"./model/layout.css\";", "@import url(model/layout.css);"],
+    ["a package in CSS", "editor/package.css", "@import \"tailwindcss\";"],
+    ["an allowed part in CSS", "mcp/viewer/shapes.css", "@import \"../../editor/shapes/pins.css\";"],
+    ["an address in CSS", "editor/web.css", "@import url(https://example.org/companion/workspace.css);"],
+    ["the part's own files in a page", "editor/own.html", "<link rel=\"stylesheet\" href=\"own.css\">", "<script type=\"module\" src=\"./main.tsx\"></script>"],
+    ["an allowed part in a page", "mcp/viewer/shapes.html", "<script type=\"module\" src=\"../../editor/shapes/pins.ts\"></script>"],
+    ["addresses in a page", "editor/addresses.html", "<a href=\"/circuits/left-out\">Text</a>", "<a href=\"https://example.org/companion/workspace\">Text</a>"],
     ["text that reads like an import", "editor/text.ts", "export const a = 'import { value } from \"../companion/workspace\";';"],
   ];
-  const files = { ...modules, "package.json": "{}\n", ...Object.fromEntries(rows.map(([, path, text]) => [path, `${text}\n`])) };
+  const files = { ...modules, "package.json": "{}\n", ...Object.fromEntries(rows.map(([, path, ...lines]) => [path, `${lines.join("\n")}\n`])) };
   const problems = checkRules(await makeRepo(t, files));
   for (const [name, path] of rows) {
     await t.test(name, () => assert.deepEqual(problemsIn(problems, path), []));
@@ -395,17 +423,47 @@ test("files outside the five parts may import from anywhere", async (t) => {
   assert.deepEqual(checkRules(root), []);
 });
 
-test("only the five agreed Markdown files are allowed", async (t) => {
-  const allowed = ["README.md", "AGENTS.md", "CLAUDE.md", "GLOSSARY.md", "DECISIONS.md"];
-  const refused = ["PLAN.md", "docs/plan.md", "editor/README.md", "local/AGENTS.md", ".github/pull_request_template.md"];
-  const text = Object.fromEntries([...allowed, ...refused].map((path) => [path, "# Title\n"]));
-  const problems = checkRules(await makeRepo(t, text));
+test("a path that starts with the name of a part, which reads like a package, does not type-check", () => {
+  const { config } = ts.readConfigFile(join(repo, "tsconfig.json"), ts.sys.readFile);
+  const { options } = ts.convertCompilerOptionsFromJson(config.compilerOptions, repo);
+  const isFound = (path) => Boolean(ts.resolveModuleName(path, join(repo, "companion/workspace.ts"), options, ts.sys).resolvedModule);
+  assert.equal(isFound("../mcp/companion-client"), true);
+  assert.equal(isFound("mcp/companion-client"), false);
+});
+
+async function assertAllowed(t, text, allowed, refused) {
+  const problems = checkRules(await makeRepo(t, Object.fromEntries([...allowed, ...refused].map((path) => [path, text]))));
   for (const path of allowed) {
     await t.test(`${path} is allowed`, () => assert.deepEqual(problemsIn(problems, path), []));
   }
   for (const path of refused) {
     await t.test(`${path} is reported`, () => assert.equal(problemsIn(problems, path).length, 1));
   }
+}
+
+test("only the five agreed Markdown files are allowed", (t) => assertAllowed(t, "# Title\n",
+  ["README.md", "AGENTS.md", "CLAUDE.md", "GLOSSARY.md", "DECISIONS.md"],
+  ["PLAN.md", "docs/plan.md", "editor/README.md", "local/AGENTS.md", ".github/pull_request_template.md"]));
+
+test("a file the check can't read is reported", (t) => assertAllowed(t, "text\n",
+  ["LICENSE", ".gitignore", "Cargo.lock"],
+  ["editor/a.js", "editor/a.jsx", "editor/a.mts", "editor/a.cjs", "scripts/a.sh", ".github/a.yaml", "notes.txt", "notes.mdx", "notes.markdown", "notes.MD"]));
+
+test("pages are allowed only in the editor, the MCP tools and the site", (t) => assertAllowed(t, "<!doctype html>\n<p>Text</p>\n",
+  ["editor/page.html", "mcp/viewer/page.html", "site/page.html"],
+  ["page.html", "docs/page.html", "companion/page.html", "examples/page.html", "tests/browser/page.html"]));
+
+test("a test file that no command would run is reported", (t) => assertAllowed(t, "export const a = 1;\n",
+  ["editor/a.test.ts", "scripts/deeper/a.test.ts", "tests/a.test.ts", "tests/a.test.mjs", "tests/browser/a.test.mjs", "tests/helpers.mjs"],
+  ["editor/a.test.tsx", "tests/browser/a.test.tsx", "editor/a.spec.ts", "tests/a.spec.ts", "a.test.mjs", "scripts/a.test.mjs", "tests/deeper/a.test.mjs", "tests/browser/deeper/a.test.mjs"]));
+
+test("JSON with a comment in it is reported, plain JSON is not", async (t) => {
+  const problems = checkRules(await makeRepo(t, {
+    "tsconfig.json": "{\n  // why\n  \"include\": []\n}\n",
+    "editor/block.json": "{ \"a\": /* why */ 1 }\n",
+    "editor/plain.json": "{ \"a\": \"// text /* text */\" }\n",
+  }));
+  assert.deepEqual(problems.map(({ path }) => path).sort(), ["editor/block.json", "tsconfig.json"]);
 });
 
 test("all problems of one run are reported on their own lines", async (t) => {
@@ -475,7 +533,7 @@ test("a file that git ignores is not checked", async (t) => {
   const files = { "local/plan.md": "# Plan\n", "local/draft.ts": "// why\n", "editor/built.css": "/* why */\n" };
   const root = await makeRepo(t, files);
   assert.deepEqual(new Set(checkRules(root).map(({ path }) => path)), new Set(Object.keys(files)));
-  await writeFiles(root, { ".gitignore": "/local/\n", "editor/.gitignore": "built.css\n" });
+  await writeFiles(root, { ".gitignore": "/local/\n/editor/built.css\n" });
   assert.deepEqual(checkRules(root), []);
 });
 
