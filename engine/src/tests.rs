@@ -1,4 +1,4 @@
-use crate::{Netlist, Signal, Simulator};
+use crate::{CircuitValue, Netlist, Signal, Simulator};
 use serde_json::{json, Value};
 
 fn circuit(parts: &[(&str, &str)], wires: &[(&str, &str, &str, &str)]) -> Value {
@@ -263,6 +263,17 @@ fn invalid_netlists_and_updates_report_the_problem() {
         .unwrap_err();
     assert!(error.contains("not an INPUT"));
     assert_eq!(sim.snapshot().outputs["y"], Signal::Unknown);
+}
+
+#[test]
+fn a_value_of_the_wrong_kind_says_which_values_are_possible() {
+    for wrong in [json!(2), json!(true), json!(null), json!([0, 1])] {
+        let error = serde_json::from_value::<CircuitValue>(wrong).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "expected 0, 1, \"X\", or a string of bits such as \"10X0\""
+        );
+    }
 }
 
 #[test]

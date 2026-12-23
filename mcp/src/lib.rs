@@ -1,4 +1,6 @@
 mod calls;
+#[cfg(test)]
+mod tests;
 mod tools;
 
 use calls::Answer;

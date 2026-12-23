@@ -63,6 +63,13 @@ impl Folder {
         )
     }
 
+    fn inspect(&self, circuit: &Value) -> Result<Value, Refusal> {
+        ask(
+            &self.workspace,
+            json!({ "command": "read", "id": circuit["id"] }),
+        )
+    }
+
     fn list(&self) -> Value {
         ask(&self.workspace, json!({ "command": "list" })).unwrap()
     }
@@ -373,6 +380,10 @@ fn a_renamed_file_keeps_its_circuit_and_is_the_one_saved_again() {
     assert_eq!(
         opened,
         json!({ "name": "renamed", "circuit": first, "definitions": {}, "placements": [] })
+    );
+    assert_eq!(
+        folder.inspect(&first).unwrap(),
+        json!({ "name": "renamed", "circuit": first })
     );
 
     let change = moved(&first, "xor", 350);
@@ -1248,6 +1259,7 @@ fn a_copied_file_takes_out_only_the_circuit_it_copies_until_one_copy_is_removed(
 
     for answer in [
         folder.open(&twin),
+        folder.inspect(&twin),
         folder.update(&twin, &moved(&twin, "xor", 350)),
     ] {
         assert_refused(
