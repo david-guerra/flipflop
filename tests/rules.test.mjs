@@ -253,27 +253,32 @@ const borders = [
   {
     part: "engine",
     may: ["engine/types"],
-    mayNot: ["format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "format",
     may: ["format/checks", "engine/types"],
-    mayNot: ["editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "editor",
     may: ["editor/model/layout", "editor/shapes/pins", "engine/types", "format/checks", "companion/protocol"],
-    mayNot: ["companion/workspace", "companion/protocol-tools", "mcp/tools", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["companion/workspace", "companion/protocol-tools", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "companion",
     may: ["companion/workspace", "engine/types", "format/checks"],
-    mayNot: ["editor/model/layout", "editor/shapes/pins", "mcp/tools", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["editor/model/layout", "editor/shapes/pins", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
   },
   {
     part: "mcp",
     may: ["mcp/tools", "engine/types", "format/checks", "companion/protocol", "companion/workspace", "editor/shapes/pins"],
-    mayNot: ["editor/model/layout", "editor/shapes-old/pins", "tests/helpers", "scripts/build", "site/page"],
+    mayNot: ["editor/model/layout", "editor/shapes-old/pins", "desktop/window", "tests/helpers", "scripts/build", "site/page"],
+  },
+  {
+    part: "desktop",
+    may: ["desktop/window"],
+    mayNot: ["engine/types", "format/checks", "editor/model/layout", "editor/shapes/pins", "companion/protocol", "companion/workspace", "mcp/tools", "tests/helpers", "scripts/build", "site/page"],
   },
 ];
 const modules = Object.fromEntries(borders.flatMap(({ may, mayNot }) => [...may, ...mayNot])
@@ -409,8 +414,8 @@ test("allowed imports are not reported", async (t) => {
   }
 });
 
-test("files outside the five parts may import from anywhere", async (t) => {
-  const everything = (prefix) => ["engine/types", "format/checks", "editor/model/layout", "companion/workspace", "mcp/tools", "tests/helpers", "scripts/build", "site/page"]
+test("files outside the six parts may import from anywhere", async (t) => {
+  const everything = (prefix) => ["engine/types", "format/checks", "editor/model/layout", "companion/workspace", "mcp/tools", "desktop/window", "tests/helpers", "scripts/build", "site/page"]
     .map((module) => `import "${prefix}${module}";`).join("\n");
   const root = await makeRepo(t, {
     ...modules,
@@ -446,16 +451,16 @@ test("only the five agreed Markdown files are allowed", (t) => assertAllowed(t, 
   ["PLAN.md", "docs/plan.md", "editor/README.md", "local/AGENTS.md", ".github/pull_request_template.md"]));
 
 test("a file the check can't read is reported", (t) => assertAllowed(t, "text\n",
-  ["LICENSE", ".gitignore", "Cargo.lock"],
-  ["editor/a.js", "editor/a.jsx", "editor/a.mts", "editor/a.cjs", "scripts/a.sh", ".github/a.yaml", "notes.txt", "notes.mdx", "notes.markdown", "notes.MD"]));
+  ["LICENSE", ".gitignore", "Cargo.lock", "desktop/icons/icon.icns", "desktop/icons/icon.png"],
+  ["desktop/icons/other.png", "desktop/icon.png", "site/icon.png", "icons/icon.icns", "editor/a.js", "editor/a.jsx", "editor/a.mts", "editor/a.cjs", "scripts/a.sh", ".github/a.yaml", "notes.txt", "notes.mdx", "notes.markdown", "notes.MD"]));
 
 test("pages are allowed only in the editor, the MCP tools and the site", (t) => assertAllowed(t, "<!doctype html>\n<p>Text</p>\n",
   ["editor/page.html", "mcp/viewer/page.html", "site/page.html"],
   ["page.html", "docs/page.html", "companion/page.html", "examples/page.html", "tests/browser/page.html"]));
 
 test("a test file that no command would run is reported", (t) => assertAllowed(t, "export const a = 1;\n",
-  ["editor/a.test.ts", "scripts/deeper/a.test.ts", "tests/a.test.ts", "tests/a.test.mjs", "tests/browser/a.test.mjs", "tests/helpers.mjs"],
-  ["editor/a.test.tsx", "tests/browser/a.test.tsx", "editor/a.spec.ts", "tests/a.spec.ts", "a.test.mjs", "scripts/a.test.mjs", "tests/deeper/a.test.mjs", "tests/browser/deeper/a.test.mjs"]));
+  ["editor/a.test.ts", "scripts/deeper/a.test.ts", "tests/a.test.ts", "tests/a.test.mjs", "tests/app/a.test.mjs", "tests/browser/a.test.mjs", "tests/helpers.mjs"],
+  ["editor/a.test.tsx", "tests/browser/a.test.tsx", "editor/a.spec.ts", "tests/a.spec.ts", "a.test.mjs", "scripts/a.test.mjs", "tests/deeper/a.test.mjs", "tests/app/deeper/a.test.mjs", "tests/browser/deeper/a.test.mjs"]));
 
 test("JSON with a comment in it is reported, plain JSON is not", async (t) => {
   const problems = checkRules(await makeRepo(t, {

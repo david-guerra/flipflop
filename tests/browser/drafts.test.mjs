@@ -572,6 +572,26 @@ test("Firefox stores drafts as the author edits, without waiting for the page to
   assert.deepEqual(await drawnParts(driver), ["Source", "Lamp"]);
 });
 
+test("Firefox keeps a draft when its window closes in the app, but not when its tab closes on the website", { timeout: 60_000 }, async (t) => {
+  const partsAfterClosing = async (editorScript) => {
+    const { driver, place } = await openEditor(t, { editorScript });
+    await place("INPUT", "Mine", 120, 120);
+    await settle();
+    const address = await driver.getCurrentUrl();
+    const closing = await driver.getWindowHandle();
+    await driver.switchTo().newWindow("window");
+    const next = await driver.getWindowHandle();
+    await driver.switchTo().window(closing);
+    await driver.close();
+    await driver.switchTo().window(next);
+    await driver.get(address);
+    await driver.wait(until.elementLocated(By.css(TITLE_MENU)), 5000);
+    return drawnParts(driver);
+  };
+  assert.deepEqual(await partsAfterClosing(), [], "on the website");
+  assert.deepEqual(await partsAfterClosing("window.isTauri = true;"), ["Mine"], "in the app");
+});
+
 test("Firefox brings an edited half-adder example back and starts an untouched one fresh", { timeout: 60_000 }, async (t) => {
   const editor = await openEditor(t, { example: true });
   const { driver, find, click, type, value } = editor;

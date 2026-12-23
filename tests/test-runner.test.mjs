@@ -137,6 +137,13 @@ for (const [name, options, names] of [
   });
 }
 
+test("a run leaves out the tests that open the Mac app", async (t) => {
+  const run = await runTests(t, { files: { "tests/a.test.mjs": passing, "tests/app/window.test.mjs": failing } });
+  assert.equal(run.status, 0, run.output);
+  assert.match(run.output, /tests\/a\.test\.mjs .*\b1 passed/);
+  assert.doesNotMatch(run.output, /tests\/app\//);
+});
+
 test("a run exits 1 without a build when the check fails", async (t) => {
   const run = await runTests(t, { files: { "tests/a.test.mjs": passing }, check: "exit 3" });
   assert.equal(run.status, 1, run.output);
