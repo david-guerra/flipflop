@@ -242,7 +242,7 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
     return { saved: { name, circuit } };
   }
 
-  async function summaries(rootId?: string) {
+  async function list(rootId?: string) {
     const { circuits } = await scan();
     const excluded = idsWithDependents(circuits, rootId === undefined ? [] : [rootId]);
     return [...circuits.values()]
@@ -252,12 +252,11 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
   }
 
   return {
-    list: () => summaries(),
+    list,
     async listLeftOut(): Promise<LeftOutFile[]> {
       const { leftOut } = await scan();
       return leftOut.map(({ file, reason }) => ({ file, reason })).sort((a, b) => a.file.localeCompare(b.file));
     },
-    listSubcircuits: summaries,
     async read(id: string) {
       const { name, circuit } = find(await scan(), id);
       return { name, circuit };

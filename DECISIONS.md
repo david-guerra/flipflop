@@ -40,7 +40,7 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **A placed circuit can remember.** Its CLOCK becomes a pin that the parent wires, so the parent decides when its flip-flops capture. Opened alone, it still has its own clock. Every placement keeps its own bits.
 
-**Opening a placement shows its values at the parent's current moment**, including its stored bits, as a private copy. Stepping inside changes nothing outside.
+**Opening a placement shows its values at the parent's current moment**, including its stored bits, as a private copy. Stepping inside changes nothing outside. A clock that the parent hasn't wired starts at 0 inside, so the part can still be tried.
 
 **A logic change to a saved circuit restarts the circuits that use it**, because bits kept from the old logic could form a state the new logic can never reach. A layout change keeps the run.
 
