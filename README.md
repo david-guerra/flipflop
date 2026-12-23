@@ -14,7 +14,17 @@ The website draws and simulates on its own. To save circuits as files, use deskt
 
 ## Use it from an AI app
 
-The same download is an MCP server. `simulate` and `show_circuit` work on their own. `list_circuits`, `inspect_circuit`, `replace_wire_driver` and `test_circuit` use the companion's folder. The home page has the setup for Claude Desktop, Claude Code and other clients.
+The Mac app is also an MCP server. Build it with `npm run app`, choose your circuit folder in it, and copy `target/release/bundle/macos/Flipflop.app` to Applications. Then add it to your AI app, here Claude Code:
+
+```sh
+claude mcp add --scope user flipflop -- /Applications/Flipflop.app/Contents/MacOS/flipflop mcp
+```
+
+It uses the folder the app opened last, and the app doesn't have to be open. To use another folder, write its path after `mcp`. macOS may ask whether your AI app may read the folder.
+
+`simulate` and `show_circuit` work on their own. `list_circuits`, `inspect_circuit`, `replace_wire_driver` and `test_circuit` use the folder.
+
+The website's download has the same tools for the companion's folder. The home page has the setup for Claude Desktop, Claude Code and other clients.
 
 ## Work on it
 
@@ -28,7 +38,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
 
 Then open <http://127.0.0.1:8000>. `node dist/stdio.mjs companion <folder>` starts the companion.
 
-`npm run app` builds the editor as a Mac app and opens it. The app saves circuits to a folder you choose, without the companion. AI apps can't use it yet.
+`npm run app` builds the editor as a Mac app and opens it. The app saves circuits to a folder you choose, without the companion.
 
 | Command | What it does |
 | --- | --- |
@@ -36,7 +46,7 @@ Then open <http://127.0.0.1:8000>. `node dist/stdio.mjs companion <folder>` star
 | `npm test` | All of that, then the companion, MCP and Firefox tests, in about 5 minutes |
 | `npm run build && npm run test:app` | Builds the Mac app and tests it in its own window |
 
-Each part has its own folder: `engine` simulates, `format` defines a saved circuit, `editor` is the drawing app, `companion` saves files for the website, `mcp` serves AI apps, `desktop` is the window of the Mac app, `storage` reads and saves its circuits, and `site` is the home page.
+Each part has its own folder: `engine` simulates, `format` defines a saved circuit, `editor` is the drawing app, `companion` saves files for the website, `mcp` serves AI apps, `desktop` is the Mac app, `storage` reads and saves its circuits, and `site` is the home page.
 
 [AGENTS.md](AGENTS.md) has the rules for changes, [DECISIONS.md](DECISIONS.md) what is settled and why, and [GLOSSARY.md](GLOSSARY.md) the words we use.
 

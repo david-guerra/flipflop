@@ -45,14 +45,24 @@ impl From<Signal> for SignalValue {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(untagged)]
+#[serde(
+    untagged,
+    expecting = "expected 0, 1, \"X\", or a string of bits such as \"10X0\""
+)]
 pub enum CircuitValue {
     Bit(Signal),
     Bus(String),
 }
 
 impl CircuitValue {
-    pub(crate) fn bits(&self, width: usize) -> Result<Vec<Signal>, String> {
+    pub fn width(&self) -> usize {
+        match self {
+            Self::Bit(_) => 1,
+            Self::Bus(bits) => bits.len(),
+        }
+    }
+
+    pub fn bits(&self, width: usize) -> Result<Vec<Signal>, String> {
         match self {
             Self::Bit(bit) if width == 1 => Ok(vec![*bit]),
             Self::Bus(bits) if width > 1 && bits.len() == width => bits

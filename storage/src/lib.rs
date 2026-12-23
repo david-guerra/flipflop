@@ -4,7 +4,8 @@ mod links;
 #[cfg(test)]
 mod tests;
 
-use circuit_file::{Contents, SavedCircuit};
+pub use circuit_file::Contents;
+use circuit_file::SavedCircuit;
 use index::{Entry, Index, LeftOut};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -34,6 +35,9 @@ pub enum Request {
         root_id: Option<String>,
     },
     ListLeftOut,
+    Read {
+        id: String,
+    },
     OpenResolved {
         id: String,
     },
@@ -137,6 +141,11 @@ impl Workspace {
         match request {
             Request::List { root_id } => self.list(root_id.as_deref()),
             Request::ListLeftOut => self.list_left_out(),
+            Request::Read { id } => {
+                let index = self.index()?;
+                let Entry { name, circuit, .. } = index.find(&id)?;
+                Ok(json!({ "name": name, "circuit": circuit }))
+            }
             Request::OpenResolved { id } => self.open_resolved(&id),
             Request::ResolveSubcircuits {
                 circuit_ids,

@@ -1,4 +1,4 @@
 [workspace]
-members = ["engine", "storage", "desktop"]
-default-members = ["engine", "storage"]
+members = ["engine", "storage", "mcp", "desktop"]
+default-members = ["engine", "storage", "mcp"]
 resolver = "2"

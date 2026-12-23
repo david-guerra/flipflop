@@ -1,0 +1,16 @@
+[package]
+name = "flipflop-mcp"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Gives AI agents the circuits in a folder"
+publish = false
+
+[dependencies]
+flipflop-storage = { path = "../storage" }
+logic-circuit-engine = { path = "../engine" }
+rmcp = { version = "3", default-features = false, features = ["server", "transport-io"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_path_to_error = "0.1"
+tokio = { version = "1", features = ["rt"] }
