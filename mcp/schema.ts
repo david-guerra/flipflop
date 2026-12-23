@@ -56,7 +56,7 @@ export const replaceWireDriverSchema = fromJsonSchema<AuthoringWire & { id: stri
     },
     to: {
       ...savedPin,
-      description: `${primitivePins.to.properties.pin.description} On a subcircuit, use the referenced circuit's INPUT component ID.`,
+      description: `${primitivePins.to.properties.pin.description} On a subcircuit, use the referenced circuit's INPUT or CLOCK component ID.`,
     },
   },
 });

@@ -171,7 +171,7 @@ export function createServer(loadViewHtml: () => Promise<string>, pairingCode?: 
 
     server.registerTool("test_circuit", {
       title: "Test saved circuit",
-      description: "Simulate the current saved revision by circuit ID and compare OUTPUT values after each step. Returns the evaluated revision, any linked dependency revisions, actual and expected values, and zero-based failed steps. Each step applies the input changes and advances the clocks as in simulate.",
+      description: "Simulate the current saved revision by circuit ID and compare OUTPUT values after each step. Returns the evaluated revision, any linked dependency revisions, actual and expected values, and zero-based failed steps. Each step applies the input changes and advances the clocks as in simulate. A CLOCK inside a linked circuit follows the wire on its pin instead.",
       inputSchema: testCircuitSchema,
       annotations: READ_ONLY,
     }, async ({ id, input_sequence, expected_outputs }) => {

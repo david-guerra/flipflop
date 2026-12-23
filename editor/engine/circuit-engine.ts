@@ -1,8 +1,9 @@
-import type { AuthoringCircuit, AuthoringWire, CircuitValue, CircuitValues, Resolution } from "../../engine/types";
+import type { AuthoringCircuit, AuthoringWire, CircuitValue, CircuitValues, Resolution, Signals } from "../../engine/types";
 
 export interface Levels {
   signals: Readonly<Record<string, CircuitValue>>;
   pins: Readonly<Record<string, CircuitValue>>;
+  stored: Readonly<Signals>;
 }
 
 export interface RefreshResult {
@@ -11,7 +12,7 @@ export interface RefreshResult {
 }
 
 export interface CircuitEngine {
-  load(netlist: AuthoringCircuit, inputs: CircuitValues, resolution?: Resolution): Promise<Levels>;
+  load(netlist: AuthoringCircuit, inputs: CircuitValues, resolution?: Resolution, stored?: Signals): Promise<Levels>;
   refresh(netlist: AuthoringCircuit, inputs: CircuitValues, resolution?: Resolution): Promise<RefreshResult>;
   suspendRun(): Promise<void>;
   resumeRun(): Promise<void>;

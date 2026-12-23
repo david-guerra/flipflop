@@ -62,6 +62,7 @@ export type Resolution = Pick<ResolvedCircuit, "definitions" | "rootId">;
 export interface Snapshot<Value = Signal> {
   outputs: Record<string, Value>;
   pin_signals?: Record<string, Value>;
+  stored?: Signals;
   signals: Record<string, Value>;
 }
 

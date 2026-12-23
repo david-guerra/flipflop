@@ -62,10 +62,6 @@ function resolveDefinitions(circuitIds: string[], circuits: WorkspaceIndex, root
   return Object.fromEntries(definitions);
 }
 
-function hasStatefulParts(netlist: AuthoringCircuit) {
-  return netlist.components.some(({ type }) => type === "CLOCK" || type === "DFF");
-}
-
 export function openWorkspace(directory: string, checkDirectory: () => Promise<void>, validators: {
   flat: (netlist: AuthoringCircuit) => void;
   resolved: (hierarchy: ResolvedCircuit) => void;
@@ -246,12 +242,9 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
     return { saved: { name, circuit } };
   }
 
-  async function summaries(rootId?: string, combinationalOnly = false) {
+  async function summaries(rootId?: string) {
     const { circuits } = await scan();
-    const excluded = combinationalOnly ? idsWithDependents(circuits, [
-      ...(rootId === undefined ? [] : [rootId]),
-      ...[...circuits.values()].filter(({ circuit }) => hasStatefulParts(circuit.netlist)).map(({ circuit }) => circuit.id),
-    ]) : new Set<string>();
+    const excluded = idsWithDependents(circuits, rootId === undefined ? [] : [rootId]);
     return [...circuits.values()]
       .filter(({ circuit, invalidFlat }) => !invalidFlat && !excluded.has(circuit.id))
       .map(({ name, circuit: { id, revision } }) => ({ name, id, revision }))
@@ -264,7 +257,7 @@ export function openWorkspace(directory: string, checkDirectory: () => Promise<v
       const { leftOut } = await scan();
       return leftOut.map(({ file, reason }) => ({ file, reason })).sort((a, b) => a.file.localeCompare(b.file));
     },
-    listSubcircuits: (rootId?: string) => summaries(rootId, true),
+    listSubcircuits: summaries,
     async read(id: string) {
       const { name, circuit } = find(await scan(), id);
       return { name, circuit };

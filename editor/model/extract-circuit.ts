@@ -22,7 +22,7 @@ export function extractCircuit(draft: Draft, definitions: Definitions, ids: read
   const members = components.filter(({ id, type }) => ids.includes(id) && type !== "INPUT" && type !== "OUTPUT");
   if (members.length === 0) return "Select the gates or saved circuits that should become a circuit.";
   if (members.some(({ type }) => type === "CLOCK" || type === "DFF")) {
-    return "A circuit with a clock or flip-flop can’t be placed inside another one. Select only the logic between them.";
+    return "Create circuit can’t take a clock or flip-flop yet. Select only the logic between them.";
   }
   const inside = new Set(members.map(({ id }) => id));
   const locate = (pin: AuthoringWire["from"], direction: "input" | "output") => pinLocation(draft, definitions, pin, direction).y;

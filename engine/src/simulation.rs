@@ -1,7 +1,7 @@
 use crate::hierarchy::ResolvedNetlist;
 use crate::netlist::{CircuitValue, Compiled, Kind, Netlist, Signal};
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 
 const MAX_EDGE_ROUNDS: usize = 256;
@@ -18,6 +18,8 @@ pub struct Snapshot<Value = Signal> {
     pub signals: BTreeMap<String, Value>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub pin_signals: BTreeMap<String, Value>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub stored: BTreeMap<String, Signal>,
 }
 
 impl Simulator {
@@ -41,14 +43,27 @@ impl Simulator {
             signals,
             previous_clocks: Vec::new(),
         };
-        sim.settle();
-        sim.previous_clocks = sim
+        sim.settle_without_edges();
+        sim
+    }
+
+    pub fn restore(&mut self, levels: &HashMap<String, Signal>) {
+        for (index, node) in self.circuit.nodes.iter().enumerate() {
+            if let (Kind::Dff | Kind::Clock, Some(&level)) = (node.kind, levels.get(&node.id)) {
+                self.signals[index] = level;
+            }
+        }
+        self.settle_without_edges();
+    }
+
+    fn settle_without_edges(&mut self) {
+        self.settle();
+        self.previous_clocks = self
             .circuit
             .flip_flops
             .iter()
-            .map(|&index| sim.read(index, 1))
+            .map(|&index| self.read(index, 1))
             .collect();
-        sim
     }
 
     pub fn update(
@@ -180,10 +195,19 @@ impl Simulator {
             .iter()
             .map(|(pin, slots)| (pin.clone(), value_at(slots, false)))
             .collect();
+        let stored = self
+            .circuit
+            .flip_flops
+            .iter()
+            .map(|&index| (&self.circuit.nodes[index].id, self.signals[index]))
+            .filter(|(id, _)| id.contains('/'))
+            .map(|(id, bit)| (id.clone(), bit))
+            .collect();
         Snapshot {
             outputs,
             signals,
             pin_signals,
+            stored,
         }
     }
 

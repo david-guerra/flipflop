@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { followsParentInputs } from "../model/editor-model";
+import { followsParent } from "../model/editor-model";
 import { draftName } from "../workspace/use-workspace-navigation";
 import { CircuitDialog, NameCircuitDialog, type DialogRef } from "./circuit-dialog";
 import { useEditor, useEditorView } from "./editor-context";
@@ -56,7 +56,7 @@ export function SubcircuitNavigation({ path, usage }: { path: DialogRef; usage: 
               <WorkspaceIcon name="chevron" size={14} />
             </Button> : "No saved placements yet"}
           </div>}
-          {placement && <PlacementInputs placement={placement} />}
+          {placement && <PlacementValues placement={placement} />}
           {placement && companion && <MakeIndependent />}
           {navigationError && <p role="alert" className="report-error [overflow-wrap:anywhere]">{navigationError}</p>}
         </section>
@@ -87,15 +87,15 @@ export function SubcircuitNavigation({ path, usage }: { path: DialogRef; usage: 
   );
 }
 
-function PlacementInputs({ placement }: { placement: string }) {
+function PlacementValues({ placement }: { placement: string }) {
   const { model } = useEditorView();
-  const following = useEditor(followsParentInputs);
+  const following = useEditor(followsParent);
   if (following === undefined) return null;
-  if (following) return <span className="truncate text-muted-foreground max-sm:hidden">Inputs from {placement}</span>;
+  if (following) return <span className="truncate text-muted-foreground max-sm:hidden">Values from {placement}</span>;
   return (
-    <Button variant="ghost" size="sm" className={barAction} title={`Read the inputs from ${placement} again`}
+    <Button variant="ghost" size="sm" className={barAction} title={`Go back to the values ${placement} had when you opened it`}
       onClick={() => void model.resetSimulation()}>
-      Restore inputs
+      Restore values
     </Button>
   );
 }

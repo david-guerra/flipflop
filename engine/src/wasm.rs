@@ -40,6 +40,11 @@ impl CircuitSimulator {
         encode(&self.0.snapshot_values())
     }
 
+    pub fn restore(&mut self, levels_json: &str) -> Result<(), JsError> {
+        self.0.restore(&decode(levels_json, "stored levels")?);
+        Ok(())
+    }
+
     pub fn same_graph(&self, other: &CircuitSimulator) -> bool {
         self.0.same_graph(&other.0)
     }

@@ -1,4 +1,4 @@
-import type { AuthoredSnapshot, AuthoringCircuit, AuthoringComponent, CircuitValues, Resolution } from "../../engine/types";
+import type { AuthoredSnapshot, AuthoringCircuit, AuthoringComponent, CircuitValues, Resolution, Signals } from "../../engine/types";
 import { checkWireCandidates, createSimulator } from "../../engine/simulator";
 import type { CircuitEngine, Levels, RefreshResult } from "./circuit-engine";
 
@@ -23,7 +23,7 @@ function explainWidthMismatch(reason: string) {
   return `Bus width mismatch: ${from} carries ${bits(fromBits)} but ${to} takes ${bits(toBits)}. ${fix}, or connect pins of the same width.`;
 }
 
-const levelsOf = ({ signals, pin_signals = {} }: AuthoredSnapshot): Levels => ({ signals, pins: pin_signals });
+const levelsOf = ({ signals, pin_signals = {}, stored = {} }: AuthoredSnapshot): Levels => ({ signals, pins: pin_signals, stored });
 
 export function createEngineCore(): EngineCore {
   let running: SimulatorHandle | undefined;
@@ -44,11 +44,11 @@ export function createEngineCore(): EngineCore {
     }
   }
 
-  function load(netlist: AuthoringCircuit, inputs: CircuitValues, resolution?: Resolution, preserveRun = false): RefreshResult {
+  function load(netlist: AuthoringCircuit, inputs: CircuitValues, resolution?: Resolution, stored?: Signals, preserveRun = false): RefreshResult {
     if (netlist.components.length === 0) {
       running?.free();
       running = undefined;
-      return { levels: { signals: {}, pins: {} }, preservedRun: false };
+      return { levels: { signals: {}, pins: {}, stored: {} }, preservedRun: false };
     }
     let candidate: SimulatorHandle | undefined;
     try {
@@ -63,6 +63,7 @@ export function createEngineCore(): EngineCore {
         throw new Error(`INPUT ${part.id} expects a ${"width" in part ? part.width : 1}-bit value.`);
       });
       candidate = createSimulator({ ...netlist, components }, resolution);
+      if (stored) candidate.restore(JSON.stringify(stored));
       const retained = preserveRun && running?.same_graph(candidate) ? running : undefined;
       const simulator = retained ?? candidate;
       const levels = levelsOf(JSON.parse(simulator.snapshot()) as AuthoredSnapshot);
@@ -81,7 +82,7 @@ export function createEngineCore(): EngineCore {
 
   return {
     load: (...params) => load(...params).levels,
-    refresh: (netlist, inputs, resolution) => load(netlist, inputs, resolution, true),
+    refresh: (netlist, inputs, resolution) => load(netlist, inputs, resolution, undefined, true),
     suspendRun() {
       suspended.push(running);
       running = undefined;

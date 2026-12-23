@@ -126,14 +126,15 @@ function drawSubcircuit(part: SubcircuitPlacement, definition: CircuitDefinition
     svg("rect", { class: "body", x: 10, y: -26, width: SUBCIRCUIT_WIDTH - 20, height: last + 40, rx: 6 }),
     svg("text", { class: "kind-label circuit-name", x: center, y: -10, "text-anchor": "middle" }, shortName(name, 26)),
   );
-  for (const { id, direction, offset: { x, y }, unavailable, width } of pins) {
+  for (const { id, direction, offset: { x, y }, unavailable, width, clock } of pins) {
     const input = direction === "input";
     const label = unavailable ? `${shortName(id, 17)} ?` : width > 1 ? `${shortName(id, 17)} [${width}]` : shortName(id, 17);
     group.append(
       input ? lead(x, 10, y, unavailable ? " unavailable-pin" : "", id) : lead(SUBCIRCUIT_WIDTH - 10, x, y, unavailable ? " unavailable-pin" : "", id),
       svg("text", {
-        class: "pin-label linked-pin-label", x: input ? 16 : SUBCIRCUIT_WIDTH - 16, y: y + 3.5, "text-anchor": input ? "start" : "end",
+        class: "pin-label linked-pin-label", x: clock ? 21 : input ? 16 : SUBCIRCUIT_WIDTH - 16, y: y + 3.5, "text-anchor": input ? "start" : "end",
       }, label),
+      ...(clock ? [svg("path", { class: "marks clock-mark", d: `M 10,${y - 5.5} L 16.5,${y} L 10,${y + 5.5}` })] : []),
     );
   }
   return { group, bottom: last + 15 };

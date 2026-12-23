@@ -1,6 +1,8 @@
 import type { CircuitContents, CircuitDefinition, LeftOutFile, ResolvedSavedCircuit, SavedCircuitEntry, SavedCircuitSummary } from "../../format/saved-circuit";
 import { COMPANION_URL, LEFT_OUT_PATH, WORKSPACE_HEADER, type WorkspaceIdentity, type WorkspaceInfo } from "../../companion/protocol";
 
+export const UPDATE_FOR_MEMORY = "Update the companion to use circuits with a clock or flip-flop inside other circuits.";
+
 export class SaveConflict extends Error {}
 
 export class PairingRefused extends Error {}
@@ -41,7 +43,7 @@ export async function connectCompanion(code: string, onRefused: () => void) {
         onRefused();
         throw new PairingRefused(error);
       }
-      throw new Error(error);
+      throw new Error(error.includes("referenced circuits must be combinational") ? UPDATE_FOR_MEMORY : error);
     }
     return response.json() as Promise<T>;
   }

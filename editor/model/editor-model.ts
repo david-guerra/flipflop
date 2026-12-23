@@ -1,4 +1,4 @@
-import { usesBusFormat, type AuthoringCircuit, type AuthoringComponent, type AuthoringWire, type BusComponent, type CircuitValue, type CircuitValues, type Component, type Kind, type Resolution } from "../../engine/types";
+import { usesBusFormat, type AuthoringCircuit, type AuthoringComponent, type AuthoringWire, type BusComponent, type CircuitValue, type CircuitValues, type Component, type Kind, type Resolution, type Signals } from "../../engine/types";
 import { type CircuitEngine, type Levels } from "../engine/circuit-engine";
 import { arrange, type Arrangement } from "./arrangement";
 import {
@@ -99,22 +99,33 @@ export interface EditorState extends DefinitionContext {
   pinned: readonly SignalRef[];
   explaining: SignalRef | undefined;
   clockInterval: number;
-  parentInputs: CircuitValues | undefined;
+  received: Received | undefined;
 }
 
-function fittingParentInputs({ draft, parentInputs = {} }: Pick<EditorState, "draft" | "parentInputs">): CircuitValues {
+interface Received {
+  inputs: CircuitValues;
+  stored: Signals;
+}
+
+function fittingInputs({ draft, received }: Pick<EditorState, "draft" | "received">): CircuitValues {
+  const inputs = received?.inputs ?? {};
   return Object.fromEntries(draft.netlist.components.flatMap((part) => {
-    if (part.type !== "INPUT" || !Object.hasOwn(parentInputs, part.id)) return [];
-    const value = parentInputs[part.id];
+    if (part.type !== "INPUT" || !Object.hasOwn(inputs, part.id)) return [];
+    const value = inputs[part.id];
     return String(value).length === widthOf(part) ? [[part.id, value]] : [];
   }));
 }
 
-export function followsParentInputs(state: EditorState): boolean | undefined {
-  if (state.simulationProblem) return;
-  const inputs = Object.entries(fittingParentInputs(state));
-  if (inputs.length === 0) return;
-  return inputs.every(([id, value]) => componentValue(state.levels, findComponent(state.draft, id)!) === value);
+export function followsParent(state: EditorState): boolean | undefined {
+  const { draft, levels, received, simulationProblem } = state;
+  if (simulationProblem || !received) return;
+  const live: CircuitValues = { ...levels.signals, ...levels.stored };
+  const kept = Object.entries(received.stored).filter(([path]) => {
+    const type = findComponent(draft, path)?.type;
+    return Object.hasOwn(levels.stored, path) || type === "CLOCK" || type === "DFF";
+  });
+  const expected: [string, CircuitValue][] = [...Object.entries(fittingInputs(state)), ...kept];
+  return expected.length ? expected.every(([path, value]) => live[path] === value) : undefined;
 }
 
 export function wireValue({ draft, definitions, levels }: EditorState, { from }: AuthoringWire): { value: CircuitValue; width: number } {
@@ -133,6 +144,12 @@ export function canRunClock(state: EditorState): boolean {
 
 export function canResetSimulation({ draft, simulationProblem }: EditorState): boolean {
   return simulationProblem === undefined && draft.netlist.components.some(({ type }) => type === "INPUT" || type === "CLOCK");
+}
+
+function restartNotice(before: EditorState, after: Pick<EditorState, "levels" | "simulationProblem"> & { history?: SignalHistory }) {
+  const restarted = !before.simulationProblem && !after.simulationProblem && after.history;
+  const remembers = Object.keys(after.levels.stored).length > 0 || before.draft.netlist.components.some(({ type }) => type === "DFF");
+  return restarted && remembers ? "A saved circuit changed, so stored bits went back to their starting values." : undefined;
 }
 
 export const componentCount = (count: number) => `${count} component${count === 1 ? "" : "s"}`;
@@ -303,12 +320,12 @@ function draftAndHistoryCircuitIds(draft: Draft, undoSteps: readonly Step[], red
 }
 
 export function createEditorModel(engine: CircuitEngine): EditorModel {
-  const initialLevels = { signals: {}, pins: {} };
+  const initialLevels = { signals: {}, pins: {}, stored: {} };
   let state: EditorState = {
     draft: EMPTY, definitions: {}, levels: initialLevels, interaction: { kind: "idle" }, selection: undefined, notice: undefined,
     playing: false, canUndo: false, canRedo: false, announcement: undefined, focus: undefined, inspected: undefined,
     history: startHistory(initialLevels), pinned: [], explaining: undefined,
-    clockInterval: DEFAULT_CLOCK_INTERVAL_MS, parentInputs: undefined,
+    clockInterval: DEFAULT_CLOCK_INTERVAL_MS, received: undefined,
   };
   const listeners = new Set<() => void>();
   const queue = createCommandQueue();
@@ -426,13 +443,13 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     netlist: AuthoringCircuit,
     context: DefinitionContext,
     inputs: CircuitValues,
-    { allowPaused = false, preserveRun = false } = {},
+    { allowPaused = false, preserveRun = false, stored }: { allowPaused?: boolean; preserveRun?: boolean; stored?: Signals } = {},
   ): Promise<Pick<EditorState, "levels" | "simulationProblem" | "simulationError"> & Partial<Pick<EditorState, "history">>> {
     const resolution = resolvedFor(netlist, context);
     try {
       const { levels, preservedRun } = preserveRun
         ? await engine.refresh(netlist, inputs, resolution)
-        : { levels: await engine.load(netlist, inputs, resolution), preservedRun: false };
+        : { levels: await engine.load(netlist, inputs, resolution, stored), preservedRun: false };
       if (!preservedRun) pauseClock();
       pausedInputs = undefined;
       return { levels, simulationProblem: undefined, simulationError: undefined, ...(!preservedRun && { history: startHistory(levels) }) };
@@ -441,7 +458,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
       if (preserveRun || keepDraft) pauseClock();
       if (!keepDraft) throw error;
       pausedInputs = inputs;
-      const levels = { signals: {}, pins: {} };
+      const levels = { signals: {}, pins: {}, stored: {} };
       return { levels, simulationProblem: messageOf(error), simulationError: undefined, history: startHistory(levels) };
     }
   }
@@ -673,7 +690,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     }
     update({
       ...context, ...simulation, ...keptSignals(state.draft, context.definitions), interaction, ...(wasWiring && { notice: undefined }),
-      announcement: simulation.simulationProblem ? undefined : "Subcircuits refreshed.",
+      announcement: simulation.simulationProblem ? undefined : restartNotice(state, simulation) ?? "Subcircuits refreshed.",
     });
     if (interaction.kind === "wiring") checkTargets(interaction);
   }
@@ -787,7 +804,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
 
   function primitive(kind: Kind): Component {
     const id = defaultId(state.draft, kind);
-    return kind === "INPUT" ? { id, type: kind, initial: 0 } : { id, type: kind };
+    return kind === "INPUT" || kind === "DFF" ? { id, type: kind, initial: 0 } : { id, type: kind };
   }
 
   function openPicker(point: Point) {
@@ -858,7 +875,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
 
   function showOpenedDraft(
     draft: Draft, { definitions, rootId }: DefinitionContext, simulation: Awaited<ReturnType<typeof simulateDraft>>,
-    session?: DraftSession, parentInputs?: CircuitValues,
+    session?: DraftSession, received?: Received,
   ) {
     undoSteps = [...session?.undoSteps ?? []];
     redoSteps = [...session?.redoSteps ?? []];
@@ -867,7 +884,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     update({
       draft, ...simulation, definitions, rootId, interaction: { kind: "idle" }, selection: session?.selection, notice: undefined,
       canUndo: undoSteps.length > 0, canRedo: redoSteps.length > 0, focus: undefined, pinned: [], explaining: undefined,
-      parentInputs,
+      received,
     });
   }
 
@@ -875,31 +892,34 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     if (!parents.length) return;
     await engine.clearSuspendedRuns();
     parents.length = 0;
-    update({ parentInputs: undefined });
+    update({ received: undefined });
   }
 
-  function inputsReceived(parent: EditorState, placementId: string, { components }: AuthoringCircuit): CircuitValues | undefined {
+  function valuesReceived(parent: EditorState, placementId: string, { components }: AuthoringCircuit): Received | undefined {
     if (parent.simulationProblem) return;
-    return Object.fromEntries(components.flatMap((part) => {
-      if (part.type !== "INPUT") return [];
+    const pins = (kind: "INPUT" | "CLOCK") => Object.fromEntries(components.flatMap((part) => {
+      if (part.type !== kind) return [];
       const wire = parent.draft.netlist.wires.find(({ to }) => to.component === placementId && to.pin === part.id);
       return [[part.id, wire ? wireValue(parent, wire).value : "X".repeat(widthOf(part))]];
     }));
+    const inside = `${placementId}/`;
+    const bits = Object.entries(parent.levels.stored).flatMap(([path, bit]) => path.startsWith(inside) ? [[path.slice(inside.length), bit]] : []);
+    return { inputs: pins("INPUT"), stored: { ...pins("CLOCK"), ...Object.fromEntries(bits) } };
   }
 
   async function openCircuit(
     draft: Draft, context: DefinitionContext, placementId?: string, session?: DraftSession, keepParents = false,
   ) {
-    const load = (parentInputs?: CircuitValues) => simulateDraft(
-      draft.netlist, context, parentInputs ? fittingParentInputs({ draft, parentInputs }) : session?.inputs ?? {},
-      { allowPaused: canDrawDraft(draft) },
+    const load = (received?: Received) => simulateDraft(
+      draft.netlist, context, received ? fittingInputs({ draft, received }) : session?.inputs ?? {},
+      { allowPaused: canDrawDraft(draft), stored: received?.stored },
     );
     if (placementId === undefined) {
       const kept = keepParents ? parents.at(-1) : undefined;
-      const parentInputs = kept && inputsReceived(kept.state, kept.placementId, draft.netlist);
-      const simulation = await load(parentInputs);
+      const received = kept && valuesReceived(kept.state, kept.placementId, draft.netlist);
+      const simulation = await load(received);
       if (!keepParents) await clearParents();
-      showOpenedDraft(draft, context, simulation, session, parentInputs);
+      showOpenedDraft(draft, context, simulation, session, received);
       return;
     }
     const part = findComponent(state.draft, placementId);
@@ -907,12 +927,12 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
       throw new Error("The selected subcircuit placement changed.");
     }
     const parent = { state, placementId, undoSteps, redoSteps, inputs: carriedInputs(state.draft.netlist) };
-    const parentInputs = inputsReceived(state, placementId, draft.netlist);
+    const received = valuesReceived(state, placementId, draft.netlist);
     await engine.suspendRun();
     try {
-      const simulation = await load(parentInputs);
+      const simulation = await load(received);
       parents.push(parent);
-      showOpenedDraft(draft, context, simulation, session, parentInputs);
+      showOpenedDraft(draft, context, simulation, session, received);
     } catch (error) {
       await engine.resumeRun();
       throw error;
@@ -985,7 +1005,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
           pinned: parent.state.pinned.filter((pin) => signalWidth(draft, definitions, pin) !== undefined),
           playing: false, interaction: { kind: "idle" },
           selection: { kind: "component", id: parent.placementId }, notice: undefined, focus: undefined,
-          announcement: undefined, explaining: undefined,
+          announcement: restartNotice(parent.state, simulation), explaining: undefined,
         });
       });
     },
@@ -1375,7 +1395,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
       return run(() => {
         if (!canResetSimulation(state)) return;
         const { netlist } = state.draft;
-        return simulate(async () => (await simulateDraft(netlist, state, fittingParentInputs(state))).levels, "Simulation reset.", "Simulation reset failed", "reset");
+        return simulate(async () => (await simulateDraft(netlist, state, fittingInputs(state), { stored: state.received?.stored })).levels, "Simulation reset.", "Simulation reset failed", "reset");
       });
     },
     setClockInterval(milliseconds) {

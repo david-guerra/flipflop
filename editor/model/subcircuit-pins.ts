@@ -15,6 +15,7 @@ export interface PinDescriptor {
   direction: "input" | "output";
   offset: Point;
   width: number;
+  clock?: true;
   unavailable?: true;
 }
 
@@ -36,10 +37,10 @@ export function pinsFor(part: AuthoringComponent, definition?: CircuitDefinition
     return pins;
   }
   const components = definition?.netlist.components ?? [];
-  return (["INPUT", "OUTPUT"] as const).flatMap((type, side) => {
+  const clocks = new Set(components.flatMap(({ id, type }) => type === "CLOCK" ? [id] : []));
+  return [["INPUT", "CLOCK"], ["OUTPUT"]].flatMap((types, side) => {
     const column = new Map<string, number | undefined>();
-    for (const child of components) {
-      if (child.type !== type) continue;
+    for (const child of types.flatMap((type) => components.filter((part) => part.type === type))) {
       const width = "width" in child ? child.width : 1;
       if (width === 1 || validBusWidth(width)) column.set(child.id, width);
     }
@@ -49,6 +50,7 @@ export function pinsFor(part: AuthoringComponent, definition?: CircuitDefinition
     }
     return [...column].map(([id, width], index): PinDescriptor => ({
       id, direction: side === 0 ? "input" : "output", width: width ?? 1, unavailable: width === undefined ? true : undefined,
+      ...(side === 0 && clocks.has(id) && { clock: true }),
       offset: { x: side * SUBCIRCUIT_WIDTH, y: index * SUBCIRCUIT_ROW },
     }));
   });
