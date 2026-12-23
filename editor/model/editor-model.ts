@@ -146,10 +146,10 @@ export function canResetSimulation({ draft, simulationProblem }: EditorState): b
   return simulationProblem === undefined && draft.netlist.components.some(({ type }) => type === "INPUT" || type === "CLOCK");
 }
 
-function restartNotice(before: EditorState, after: Pick<EditorState, "levels" | "simulationProblem"> & { history?: SignalHistory }) {
+function restartNotice(before: EditorState, after: Pick<EditorState, "simulationProblem"> & { history?: SignalHistory }) {
   const restarted = !before.simulationProblem && !after.simulationProblem && after.history;
-  const remembers = Object.keys(after.levels.stored).length > 0 || before.draft.netlist.components.some(({ type }) => type === "DFF");
-  return restarted && remembers ? "A saved circuit changed, so stored bits went back to their starting values." : undefined;
+  const heldBits = Object.keys(before.levels.stored).length > 0 || before.draft.netlist.components.some(({ type }) => type === "DFF");
+  return restarted && heldBits ? "A saved circuit changed, so stored bits went back to their starting values." : undefined;
 }
 
 export const componentCount = (count: number) => `${count} component${count === 1 ? "" : "s"}`;
