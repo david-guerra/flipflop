@@ -9,6 +9,7 @@ import { inspectCircuitSchema, replaceWireDriverSchema, showSchema, simulateSche
 
 const VIEW_URI = "ui://flipflop/index.html";
 const PIN_GUIDE = "Use out on INPUT, CLOCK, and gates, q on DFF, a and b on binary gates, in on NOT and OUTPUT, and d and clk on DFF. Set optional initial values on INPUT and DFF only. Signals are 0, 1, or \"X\".";
+const SAVED_CIRCUITS_GUIDE = "Use list_circuits to find the user's saved circuits, then inspect_circuit to read one, test_circuit to test it, and replace_wire_driver to rewire it. ";
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 const flatSimulator = (circuit: Circuit) => new CircuitSimulator(JSON.stringify(circuit));
@@ -67,7 +68,7 @@ export function createServer(loadViewHtml: () => Promise<string>, pairingCode?: 
   initSync({ module: wasm });
   const server = new McpServer(
     { name: metadata.name, version: metadata.version },
-    { instructions: "Use show_circuit when asked to display an interactive circuit. Use simulate to compute output values for an input sequence." },
+    { instructions: (pairingCode ? SAVED_CIRCUITS_GUIDE : "") + "Use show_circuit when asked to display an interactive circuit. Use simulate to compute output values for an input sequence." },
   );
 
   server.registerTool("simulate", {
