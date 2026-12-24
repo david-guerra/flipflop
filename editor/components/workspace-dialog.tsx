@@ -306,7 +306,8 @@ export function WorkspaceDialog({ children }: { children(actions: {
         </h2>
         <p className="my-3">
           {discarding?.saved
-            ? discardingOpen ? "The circuit goes back to its last saved revision." : "The saved circuit stays as it is."
+            ? !discardingOpen ? "The saved circuit stays as it is."
+              : active.hasNewerRevision ? "The newer version opens instead." : "The circuit goes back to its last saved revision."
             : `This draft has no saved revision to go back to${!discardingOpen ? ""
               : inactiveDrafts.has(undefined) ? ", so your untitled draft opens" : ", so a blank circuit opens"}.`}
           {" "}You can’t undo this. Your other drafts are kept.

@@ -20,7 +20,7 @@ The Mac app is also an MCP server. Build it with `npm run app`, choose your circ
 claude mcp add --scope user flipflop -- /Applications/Flipflop.app/Contents/MacOS/flipflop mcp
 ```
 
-It uses the folder the app opened last, and the app doesn't have to be open. To use another folder, write its path after `mcp`. macOS may ask whether your AI app may read the folder.
+It uses the folder the app opened last, and the app doesn't have to be open. If it is, you see each change in the open circuit as it happens. To use another folder, write its path after `mcp`. macOS may ask whether your AI app may read the folder.
 
 `simulate` and `show_circuit` work on their own. `list_circuits`, `inspect_circuit`, `replace_wire_driver` and `test_circuit` use the folder.
 

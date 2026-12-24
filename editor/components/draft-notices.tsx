@@ -1,10 +1,11 @@
 import { Button } from "@/components/ui/button";
+import { draftName } from "../workspace/use-workspace-navigation";
 import { useEditorView } from "./editor-context";
 
 const bar = "flex min-h-9 items-center gap-3 border-b bg-chrome px-4 py-1 text-xs [overflow-wrap:anywhere]";
 
 export function DraftNotices() {
-  const { workspace: { active, setActive, unstored } } = useEditorView();
+  const { workspace: { active, activeKey, setActive, unstored, workspaceDialog } } = useEditorView();
   return (
     <>
       {unstored.length > 0 && <p role="alert" className={bar}>
@@ -20,6 +21,13 @@ export function DraftNotices() {
         </p>
         <Button variant="ghost" size="sm" className="shrink-0 max-sm:h-11"
           onClick={() => setActive((draft) => ({ ...draft, heldExample: undefined }))}>Got it</Button>
+      </div>}
+      {active.hasNewerRevision && !active.conflict && <div className={bar}>
+        <p role="status" className="min-w-0 flex-1">
+          There is a newer version of {draftName(active)} in the folder. Your unsaved changes are kept.
+        </p>
+        <Button variant="outline" size="sm" className="shrink-0 text-xs"
+          onClick={() => workspaceDialog.current?.discard(activeKey)}>Open newer version</Button>
       </div>}
     </>
   );

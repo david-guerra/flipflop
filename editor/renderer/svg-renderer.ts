@@ -14,6 +14,8 @@ import type { CanvasHit, CircuitRenderer } from "./circuit-renderer";
 import { drawSymbol } from "./symbols";
 import "./svg-renderer.css";
 
+const CHANGE_SHOWN_MS = 4000;
+
 interface DrawnPart {
   part: AuthoringComponent;
   definition?: CircuitDefinition;
@@ -452,6 +454,13 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
     overlay.append(pending);
   }
 
+  function highlightChanges(wires: readonly AuthoringWire[]) {
+    const shown = { visibility: "visible", stroke: "var(--changed)", opacity: 1 };
+    for (const wire of wires) {
+      routes.get(routeKey(wire))?.halo.animate([shown, { ...shown, offset: 0.7 }, { ...shown, opacity: 0 }], CHANGE_SHOWN_MS);
+    }
+  }
+
   function drawPressed(selection: Selection | undefined, interaction: Interaction) {
     const anchor = interaction.kind === "wiring" ? pinKey(interaction.anchor) : undefined;
     const selectedIds = new Set(selectedComponents(selection));
@@ -519,12 +528,13 @@ export function createSvgRenderer(root: SVGSVGElement, viewport: HTMLElement): C
       root.style.setProperty("--grid-position", `${x - spacing / 2}px ${y - spacing / 2}px`);
     },
     render(state) {
-      const { draft, definitions, levels, interaction, selection, simulationProblem } = state;
+      const { draft, definitions, levels, interaction, selection, simulationProblem, changedWires } = state;
       const pinsChanged = definitions !== last?.definitions;
       const structure = pinsChanged || draft.netlist !== last?.draft.netlist;
       if (structure) reconcile(draft.netlist, definitions, simulationProblem !== undefined);
       if (structure || draft.positions !== last?.draft.positions) reposition(draft, definitions);
       if (structure || levels !== last?.levels) paint(levels);
+      if (changedWires !== last?.changedWires) highlightChanges(changedWires);
       if (structure || interaction !== last?.interaction || draft.positions !== last?.draft.positions) {
         drawInteraction(interaction, draft.positions);
       }

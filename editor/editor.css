@@ -17,6 +17,7 @@
   --action: #245edb;
   --action-tint: #eaf1ff;
   --halo: #d9e6ff;
+  --changed: #a5dcc0;
   --high: var(--ink);
   --low: #727f95;
   --unknown: #995000;
@@ -44,6 +45,7 @@
     --action: #79a0ff;
     --action-tint: #1a2740;
     --halo: #1e3358;
+    --changed: #1f5c42;
     --low: #8a96ab;
     --unknown: #e8a04c;
     --unknown-text: #e8a04c;
