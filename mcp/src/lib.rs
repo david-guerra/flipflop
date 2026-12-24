@@ -17,7 +17,7 @@ use std::error::Error;
 use std::path::PathBuf;
 
 const VIEWER_TYPE: &str = "text/html;profile=mcp-app";
-const INSTRUCTIONS: &str = "Use show_circuit when asked to display an interactive circuit. Use simulate to compute output values for an input sequence.";
+const INSTRUCTIONS: &str = "Use list_circuits to find the user's saved circuits, then inspect_circuit to read one, test_circuit to test it, and replace_wire_driver to rewire it. Use show_circuit when asked to display an interactive circuit. Use simulate to compute output values for an input sequence.";
 
 struct Agent<Folder> {
     viewer: &'static str,
