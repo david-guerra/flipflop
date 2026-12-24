@@ -52,10 +52,17 @@ export const halfAdder = {
   ),
 };
 
+async function expectInstructionsToNameEveryTool(client) {
+  const listed = (await client.listTools()).tools.map(({ name }) => name);
+  const named = client.getInstructions().match(/\w+/g).filter((word) => word.includes("_") || listed.includes(word));
+  assert.deepEqual([...new Set(named)].sort(), listed.sort(), "the instructions name the tools the server lists, and no other");
+}
+
 export function testAgentCases(server, { connect, openFolder }) {
   test(`${server} simulates and shows a half adder`, { timeout: 15_000 }, async (t) => {
     const client = await connect(t);
     assert.equal(client.getServerVersion().name, "flipflop");
+    await expectInstructionsToNameEveryTool(client);
     const { tools } = await client.listTools();
     const show = tools.find((tool) => tool.name === "show_circuit");
     const uri = show._meta.ui.resourceUri;
@@ -152,6 +159,7 @@ export function testAgentCases(server, { connect, openFolder }) {
   test(`${server} lists, inspects, tests, and rewires a saved circuit after its file is renamed`, { timeout: 15_000 }, async (t) => {
     const folder = await makeFolder(t);
     const { client, save } = await openFolder(t, folder);
+    await expectInstructionsToNameEveryTool(client);
     const circuit = await save("half-adder", drawn(1, halfAdder.components, halfAdder.wires));
     const { id, revision } = circuit;
 
