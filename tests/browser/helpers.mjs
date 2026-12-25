@@ -495,6 +495,20 @@ export const undoEdit = (driver) => driver.findElement(By.css('header button[ari
 
 export const drawnWires = (driver) => driver.executeScript(
   "return [...document.querySelectorAll('[data-wire-to] title')].map((title) => title.textContent.split(', signal')[0]).sort()");
+export const highlightedWires = (driver) => driver.executeScript(`
+  return [...document.querySelectorAll("[data-wire-to]")].flatMap((wire) => {
+    const halo = wire.querySelector(".wire-halo");
+    const { visibility, stroke } = getComputedStyle(halo);
+    return halo.getAnimations().map(({ effect }) => ({
+      wire: wire.dataset.wireTo, visibility, duration: effect.getTiming().duration, color: stroke.match(/[\\d.]+/g).map(Number),
+    }));
+  });
+`);
+export const newerVersionNotice = (driver) => driver.executeScript(`
+  return [...document.querySelectorAll('[role="status"]')].find(({ textContent }) => /newer version/.test(textContent))?.textContent ?? "";
+`);
+export const expectNewerVersion = (driver, name) => driver.wait(async () => await newerVersionNotice(driver) ===
+  `There is a newer version of ${name} in the folder. Your unsaved changes are kept.`, 5000, "the notice offers the newer version");
 export const drawnCircuit = async (driver) => ({
   parts: await driver.executeScript(`
     return Object.fromEntries([...document.querySelectorAll("[data-component]")].map((part) => [part.dataset.component, part.getAttribute("transform")]));
@@ -614,7 +628,8 @@ export async function pressSave({ driver, find, click }) {
   await click('header button[aria-label="Save circuit"]');
   const dialog = await find("#workspace-dialog");
   await driver.wait(async () => await dialog.isDisplayed()
-    || await (await find('header [role="status"]')).getAttribute("textContent") === "Saved", 5000, "Save finishes or asks");
+    || await (await find('header [role="status"]')).getAttribute("textContent") === "Saved", 5000, "Save finishes or asks")
+    .catch(async ({ message }) => assert.fail(`${message}\nThe window shows:\n${await driver.executeScript("return document.body.innerText")}`));
   return await dialog.isDisplayed() ? dialog.getText() : "";
 }
 

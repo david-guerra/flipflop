@@ -10,7 +10,7 @@ What is settled, and why. When a decision changes, rewrite its entry.
 
 **An AI agent works on the same saved circuits as the author.** It can list, inspect and test them, and change what drives one wire. It cannot create a circuit yet. The app aims to be agent native: when two designs are otherwise equal, take the one that serves agents better.
 
-**Blue means selected or highlighted, nothing else.** Inputs are drawn in ink. Wires with an unknown value are neutral dashes, and only the `X` takes a warm tone. Signals must read without colour, through weight, dashes and labels.
+**Blue means selected or highlighted, nothing else.** Inputs are drawn in ink. Wires with an unknown value are neutral dashes, and only the `X` takes a warm tone. A wire that another program just changed glows green for a few seconds, so nobody takes it for the selection. Signals must read without colour, through weight, dashes and labels.
 
 **Wires route themselves.** Saved circuits hold connections, not wire shapes, because agents write connections without shapes. The router is frozen: fix a crowded area by moving parts. It runs on every frame of a drag, so it has to stay fast.
 
@@ -33,6 +33,8 @@ What is settled, and why. When a decision changes, rewrite its entry.
 **Different versions of the editor and the companion work together.** A new companion feature gets its own route, and a missing route means an older companion. Drafts stored by an older editor still open. That is why the storage keys, the workspace header and the companion's temporary folders still say `logic-sim`, from the product's first name.
 
 **Every save names the revision it started from.** If the file has changed since, the save is refused, the file stays as it is, and the author keeps the draft to save as a copy. Nothing is merged automatically.
+
+**In the app, an open circuit follows its file.** When an AI agent or another program saves a newer revision, the window shows it within about a second. This is one step that undo takes back, and a logic change restarts the run, like the author's own edit. It never interrupts: a drag, a rename or an open dialog comes first. A draft with unsaved changes stays as it is, and a notice offers the newer version. A deleted file changes nothing on screen, and the next save says so. The window asks the folder for its revisions every second instead of watching for file events, because that is less code and can't miss a change.
 
 **Drafts belong to a folder.** Each folder has a stable ID, so a restart keeps the drafts and another folder never receives them. The app opens the last folder by itself and still knows it after a move or a new name, but the author has to choose it again. A copy of a folder is a different folder. There is one draft per saved circuit. Unsaved drafts live in the tab's session storage and survive a reload, not closing the tab. The app has one window and no tabs, so it keeps them in local storage, where they survive quitting.
 

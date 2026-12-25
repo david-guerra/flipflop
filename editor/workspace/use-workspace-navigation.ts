@@ -1,13 +1,16 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import type { DirectPlacements, ResolvedSavedCircuit, SavedCircuitEntry, SavedCircuitSummary } from "../../format/saved-circuit";
 import { findComponent, relinkPlacement, type Draft } from "../model/circuit-edits";
-import type { DefinitionContext, DraftSession, EditorModel, EditorState } from "../model/editor-model";
+import { linkedCircuitIds, type DefinitionContext, type DraftSession, type EditorModel, type EditorState } from "../model/editor-model";
 import type { Extraction } from "../model/extract-circuit";
 import { createHalfAdderDraft } from "../model/half-adder";
 import { CanvasView } from "../canvas/canvas-view";
 import type { Framing } from "../canvas/framing";
 import type { CompanionClient, SavedCircuitBase } from "./companion-client";
 import { clearStoredDraft, rememberOpenDraft, storeDraft, type RecoveredDraft, type RecoveryBase } from "./draft-recovery";
+
+const FOLDER_CHECK_MS = 1000;
 
 const unverifiedDraft = Symbol("unverified recovery draft");
 export type DraftKey = string | typeof unverifiedDraft | undefined;
@@ -19,6 +22,7 @@ interface DraftMetadata {
   saved?: SavedCircuitBase;
   conflict?: RecoveryBase;
   missing?: SavedCircuitBase;
+  hasNewerRevision?: boolean;
   name: string;
   stored?: boolean;
   heldExample?: boolean;
@@ -221,10 +225,10 @@ export function useWorkspaceNavigation(
     });
   }, [model]);
 
-  async function changeDraft(action: () => Promise<void>) {
+  async function changeDraft<T>(action: () => Promise<T>) {
     changingDraft.current = true;
     try {
-      await action();
+      return await action();
     } catch (error) {
       changingDraft.current = false;
       throw error;
@@ -469,6 +473,53 @@ export function useWorkspaceNavigation(
   function savedCircuitsChanged() {
     setSavedGeneration((value) => value + 1);
   }
+
+  function isAuthorBusy() {
+    return navigating.current || document.hidden || document.querySelector("dialog[open]") !== null
+      || model.getState().interaction.kind !== "idle";
+  }
+
+  async function followFolder(client: CompanionClient) {
+    const { active } = latest.current;
+    const { saved, conflict } = active;
+    const { draft, definitions } = model.getState();
+    const rootId = baseOf(active)?.id;
+    const placed = [draft, ...Object.values(definitions)].flatMap(({ netlist }) => linkedCircuitIds(netlist));
+    if (isAuthorBusy() || (!saved && !placed.length)) return;
+    const revisions = new Map((await client.list()).map(({ id, revision }) => [id, revision]));
+    if (isAuthorBusy() || latest.current.active !== active) return;
+    const changed = (id: string, known?: string) => revisions.has(id) && revisions.get(id) !== known;
+    if (saved && !conflict && changed(saved.id, saved.revision)) {
+      if (!draftIsDirty(active, model.getState().draft)) return followSaved(client, saved.id);
+      if (!active.hasNewerRevision) setActive({ ...active, hasNewerRevision: true });
+    }
+    if (placed.some((id) => id !== rootId && changed(id, definitions[id]?.revision))) {
+      await model.refreshSubcircuits(client.resolveSubcircuits, rootId);
+      savedCircuitsChanged();
+    }
+  }
+
+  async function followSaved(client: CompanionClient, id: string) {
+    const { active } = latest.current;
+    const entry = await client.openResolved(id);
+    if (isAuthorBusy() || latest.current.active !== active) return;
+    const { draft, context } = openedCircuit(entry);
+    const followed = await changeDraft(() => model.followSaved(active.baseline!, draft, context));
+    flushSync(() => updateDrafts(followed ? { active: savedDraft(entry, client, draft) } : {}));
+    if (followed) savedCircuitsChanged();
+  }
+
+  useEffect(() => {
+    if (!companion?.folder) return;
+    let checking = false;
+    const timer = setInterval(async () => {
+      if (checking) return;
+      checking = true;
+      await followFolder(companion).catch(() => undefined);
+      checking = false;
+    }, FOLDER_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [companion]);
 
   return {
     camera, companion, setCompanion, workspaceId, joinWorkspace, finishSave, workspaceDialog, savedGeneration,

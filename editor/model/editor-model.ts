@@ -100,6 +100,7 @@ export interface EditorState extends DefinitionContext {
   explaining: SignalRef | undefined;
   clockInterval: number;
   received: Received | undefined;
+  changedWires: readonly AuthoringWire[];
 }
 
 interface Received {
@@ -196,6 +197,7 @@ export interface EditorModel {
   focusCanvas(): void;
   focusInput(id: string): void;
   refreshSubcircuits(resolve: ResolveSubcircuits, rootId?: string): Promise<void>;
+  followSaved(shown: Draft, saved: Draft, context: DefinitionContext): Promise<boolean>;
   followRenames(): Follow;
 
   openPicker(at: Point): void;
@@ -307,7 +309,7 @@ const selectionTarget = (selection: Selection | undefined) => selection?.kind ==
   : selection?.kind === "wire" ? `${pinKey(selection.wire.from)}>${wireKey(selection.wire)}` : selection?.kind;
 const samePoint = (a: Point | undefined, b: Point | undefined) => a?.x === b?.x && a?.y === b?.y;
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error);
-const linkedCircuitIds = (netlist: AuthoringCircuit) => netlist.components.flatMap((part) =>
+export const linkedCircuitIds = (netlist: AuthoringCircuit) => netlist.components.flatMap((part) =>
   part.type === "SUBCIRCUIT" ? [part.circuitId] : []);
 
 function draftAndHistoryCircuitIds(draft: Draft, undoSteps: readonly Step[], redoSteps: readonly Step[]) {
@@ -321,7 +323,7 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
     draft: EMPTY, definitions: {}, levels: initialLevels, interaction: { kind: "idle" }, selection: undefined, notice: undefined,
     playing: false, canUndo: false, canRedo: false, announcement: undefined, focus: undefined, inspected: undefined,
     history: startHistory(initialLevels), pinned: [], explaining: undefined,
-    clockInterval: DEFAULT_CLOCK_INTERVAL_MS, received: undefined,
+    clockInterval: DEFAULT_CLOCK_INTERVAL_MS, received: undefined, changedWires: [],
   };
   const listeners = new Set<() => void>();
   const queue = createCommandQueue();
@@ -1046,6 +1048,25 @@ export function createEditorModel(engine: CircuitEngine): EditorModel {
           update({ announcement: `Could not refresh subcircuits: ${messageOf(error)}` });
         });
       }
+    },
+    followSaved(shown, saved, { definitions, rootId }) {
+      return run(async () => {
+        if (state.draft !== shown || state.interaction.kind !== "idle") return false;
+        const context = { definitions: { ...state.definitions, ...definitions }, rootId };
+        const simulation = await simulateDraft(saved.netlist, context, carriedInputs(saved.netlist), {
+          allowPaused: canDrawDraft(saved), preserveRun: state.simulationProblem === undefined,
+        });
+        const restarted = bitsRestarted(state, simulation);
+        const drivers = new Map(shown.netlist.wires.map((wire) => [wireKey(wire), pinKey(wire.from)]));
+        update({
+          draft: saved, ...simulation, ...context, ...keptSignals(saved, context.definitions), selection: keptSelection(saved),
+          changedWires: saved.netlist.wires.filter((wire) => drivers.get(wireKey(wire)) !== pinKey(wire.from)),
+          announcement: "The latest saved revision is open.",
+        });
+        record({ before: shown, after: saved });
+        if (restarted) notifyRestart();
+        return true;
+      });
     },
     followRenames: () => queue.follower(),
 

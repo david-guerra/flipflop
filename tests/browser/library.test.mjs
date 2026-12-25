@@ -293,7 +293,12 @@ test("Firefox opens the latest saved revision of the circuit already open, unles
   await openSavedLibrary(driver);
   await click(`[data-saved-circuit="${first.id}"]`);
   const latest = { ...first, revision: randomUUID(), positions: { ...first.positions, firstOut: { x: 480, y: 240 } } };
+  const requests = () => driver.executeScript("return performance.getEntriesByType('resource').length");
+  const before = await requests();
   await writeFile(join(workspace, "first.json"), JSON.stringify(latest));
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  assert.equal(await requests(), before, "the website does not keep asking the companion for changes");
+  assert.equal(pointIn(await placeOf(find, "firstOut")).x, first.positions.firstOut.x, "so the circuit stays as it is");
   const open = await find('[data-action="open-saved"]');
   await driver.wait(until.elementIsEnabled(open), 3000);
   await open.click();

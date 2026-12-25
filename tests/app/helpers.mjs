@@ -79,6 +79,11 @@ export async function openApp(t) {
   return { app, closed, driver, find, click, expectParts, openHalfAdder, deletePart, quit };
 }
 
+export const whileVisible = ({ driver }, following) => following.catch(async (error) => {
+  assert.equal(await driver.executeScript("return document.hidden"), false, "the app's window is hidden, so it waits: is the display off?");
+  throw error;
+});
+
 export const halfAdder = ["A", "B", "XOR", "AND", "Sum", "Carry"];
 
 export const withRealKeys = { timeout: 90_000, skip: process.env.CI ? false : "real keys would go into this Mac's session and clipboard" };

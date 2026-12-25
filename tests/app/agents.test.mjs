@@ -6,8 +6,10 @@ import { join } from "node:path";
 import { after, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { connectAgent, halfAdder, makeFolder, testAgentCases, writeCircuit } from "../agent-cases.mjs";
-import { openSaved, pressSave, smallCircuit, writeDenseWorkspace } from "../browser/helpers.mjs";
-import { connectToApp, forgetTheTestApp, openApp, program, rememberFolder } from "./helpers.mjs";
+import {
+  drawnParts, drawnWires, expectIdentity, expectNewerVersion, highlightedWires, openSaved, pressSave, smallCircuit, writeDenseWorkspace,
+} from "../browser/helpers.mjs";
+import { connectToApp, forgetTheTestApp, openApp, program, rememberFolder, whileVisible } from "./helpers.mjs";
 
 const websiteServer = fileURLToPath(new URL("../../dist/stdio.mjs", import.meta.url));
 
@@ -90,9 +92,9 @@ test("the program ends when the AI app closes the connection", { timeout: 15_000
 test("the window and an AI app work on the same circuit, also after the window is closed", { timeout: 60_000 }, async (t) => {
   const circuit = smallCircuit("first");
   const { id } = circuit;
-  for (const extra of ["extra1", "extra2"]) {
+  for (const [index, extra] of ["extra1", "extra2", "extra3"].entries()) {
     circuit.netlist.components.push({ id: extra, type: "OUTPUT" });
-    circuit.positions[extra] = { x: 360, y: extra === "extra1" ? 240 : 360 };
+    circuit.positions[extra] = { x: 360, y: 240 + 120 * index };
   }
   const folder = await writeDenseWorkspace(t, { first: circuit });
   await rememberFolder(folder);
@@ -119,11 +121,24 @@ test("the window and an AI app work on the same circuit, also after the window i
   assert.notEqual(fromWindow.revision, circuit.revision);
   assert.deepEqual(fromWindow.netlist.components.map((part) => part.id).sort(), rest.sort());
 
-  const fromAgent = await driveOutputFrom("firstSpare");
+  const shownWires = ["firstSpare.out → firstOut.in"];
+  const { netlist: { wires } } = await driveOutputFrom("firstSpare");
+  await whileVisible(window, window.driver.wait(async () => (await drawnWires(window.driver)).join() === shownWires.join(), 5000,
+    "the window shows the AI app's change by itself"));
+  assert.deepEqual((await highlightedWires(window.driver)).map(({ wire, visibility }) => [wire, visibility]), [["firstOut.in", "visible"]]);
+  await expectIdentity(window.find, "first", "Saved");
   await window.deletePart("extra2");
+  assert.equal(await pressSave(window), "", "the window saves on top of the AI app's change");
+  assert.deepEqual((await inFile()).netlist.wires, wires);
+
+  const draft = await window.deletePart("extra3");
+  const fromAgent = await driveOutputFrom("firstIn");
+  await whileVisible(window, expectNewerVersion(window.driver, "first"));
+  assert.deepEqual(await drawnParts(window.driver), draft);
+  assert.deepEqual(await drawnWires(window.driver), shownWires);
   assert.match(await pressSave(window), /Save conflict\. first changed in the workspace\. Your draft is kept\./);
   assert.deepEqual(await inFile(), fromAgent);
 
   await window.quit();
-  await driveOutputFrom("firstIn");
+  await driveOutputFrom("firstSpare");
 });
