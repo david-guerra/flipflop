@@ -5,9 +5,12 @@ import { join } from "node:path";
 import { after, beforeEach, test } from "node:test";
 import { By, until } from "selenium-webdriver";
 import {
-  circuitOpened, drawnParts, expectIdentity, openSaved, openSavedLibrary, pin, pressSave, smallCircuit, writeDenseWorkspace,
+  circuitOpened, drawnParts, expectIdentity, expectNewerVersion, openSaved, openSavedLibrary, pin, pressSave, smallCircuit,
+  writeDenseWorkspace,
 } from "../browser/helpers.mjs";
-import { bringToFront, forgetTheTestApp, isOnScreen, openApp, press, rememberedFolder, rememberFolder, RETURN, withRealKeys } from "./helpers.mjs";
+import {
+  bringToFront, forgetTheTestApp, isOnScreen, openApp, press, rememberedFolder, rememberFolder, RETURN, whileVisible, withRealKeys,
+} from "./helpers.mjs";
 
 beforeEach(forgetTheTestApp);
 after(forgetTheTestApp);
@@ -50,6 +53,7 @@ test("a save after the file changed is refused, and the draft is still there aft
   const rest = await app.deletePart("firstSpare");
   const newer = { ...first, revision: randomUUID(), positions: { ...first.positions, firstIn: { x: 8, y: 16 } } };
   await writeFile(join(app.folder, "first.json"), JSON.stringify(newer));
+  await whileVisible(app, expectNewerVersion(app.driver, "first"));
   assert.match(await pressSave(app), /Save conflict\. first changed in the workspace\. Your draft is kept\./);
   assert.deepEqual(await readCircuit(app.folder, "first"), newer);
   await app.quit();

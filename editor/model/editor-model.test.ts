@@ -1165,6 +1165,129 @@ test.each(["edit", "open", "refresh"])("an earlier refresh cannot replace a newe
   expect(model.getState().simulationProblem).toBeUndefined();
 });
 
+describe("following a newer saved revision", () => {
+  const sheet = (netlist: AuthoringCircuit, y = 120) => ({
+    netlist, positions: new Map(netlist.components.map(({ id }, index) => [id, { x: 100 + 120 * index, y }])),
+  });
+  const shown = sheet({
+    components: [
+      { id: "A", type: "INPUT", initial: 0 }, { id: "B", type: "INPUT", initial: 0 }, { id: "gate", type: "AND" },
+      { id: "Y", type: "OUTPUT" }, { id: "Old", type: "OUTPUT" },
+    ],
+    wires: [link("A", "out", "gate", "a"), link("B", "out", "gate", "b"), link("gate", "out", "Y", "in"), link("gate", "out", "Old", "in")],
+  });
+  const newer = sheet({
+    components: [
+      { id: "A", type: "INPUT", initial: 0 }, { id: "B", type: "INPUT", initial: "X" }, { id: "gate", type: "AND" },
+      { id: "Y", type: "OUTPUT" }, { id: "New", type: "OUTPUT" },
+    ],
+    wires: [link("A", "out", "gate", "a"), link("A", "out", "gate", "b"), link("gate", "out", "Y", "in"), link("B", "out", "New", "in")],
+  }, 240);
+
+  test("is one step that undo and redo reverse, keeps what still fits and marks the new and redriven wires", async () => {
+    await model.openDraft(shown, { definitions: {}, rootId: "circuit" });
+    await model.toggleInput("A");
+    await model.toggleInput("B");
+    model.togglePinned(endpoint("Y", "in"));
+    model.togglePinned(endpoint("Old", "in"));
+    const { pinned } = model.getState();
+    model.selectComponents(["gate", "Old"]);
+
+    expect(await model.followSaved(shown, newer, { definitions: {}, rootId: "circuit" })).toBe(true);
+    expect(model.getState()).toMatchObject({
+      selection: { kind: "component", id: "gate" }, pinned: [pinned[0]], canUndo: true, canRedo: false,
+      changedWires: [link("A", "out", "gate", "b"), link("B", "out", "New", "in")],
+    });
+    expect(model.getState().draft).toBe(newer);
+    expect(["A", "B", "Y"].map((id) => model.signalOf(id)), "only an input declared as before keeps its live value").toEqual([1, "X", 1]);
+
+    await model.undo();
+    expect(model.getState().draft).toBe(shown);
+    expect(model.getState()).toMatchObject({ canUndo: false, canRedo: true });
+    await model.redo();
+    expect(model.getState().draft).toBe(newer);
+  });
+
+  test.each(["layout", "logic"])("with a changed %s keeps the run and playback only if the logic is the same", async (change) => {
+    await openLinkedParent();
+    await model.toggleInput("live");
+    await model.stepClock();
+    const { draft, history, levels } = model.getState();
+    vi.useFakeTimers();
+    model.playClock();
+    const { components, wires } = linkedParent;
+    const saved = sheet(change === "layout" ? { components: [...components].reverse(), wires: [...wires].reverse() }
+      : { components, wires: [...wires.slice(0, 3), link("held", "q", "result", "in")] }, 240);
+    const followed = model.followSaved(draft, saved, { definitions: resolvedChild(child, "newer"), rootId: "parent" });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await followed).toBe(true);
+
+    const signals = () => ["live", "clock", "held"].map((id) => model.signalOf(id));
+    const { playing, notice, changedWires, definitions } = model.getState();
+    expect(definitions.child.revision).toBe("newer");
+    if (change === "layout") {
+      expect(model.getState().history).toBe(history);
+      expect(model.getState().levels).toEqual(levels);
+      expect([playing, notice, changedWires]).toEqual([true, undefined, []]);
+      await vi.advanceTimersByTimeAsync(501);
+      expect(signals(), "the clock plays on").toEqual([1, 0, 1]);
+    } else {
+      expect(model.getState().history.readings).toHaveLength(1);
+      expect([playing, changedWires]).toEqual([false, [link("held", "q", "result", "in")]]);
+      expect(notice).toMatchObject({ message: "A saved circuit changed, so stored bits went back to their starting values.", tone: "info" });
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(signals(), "the live input stays and the clock waits").toEqual([1, 0, 0]);
+    }
+  });
+
+  test("pauses the simulation at a wire that fits nothing, and the next revision resumes it", async () => {
+    await openLinkedParent();
+    await model.toggleInput("live");
+    const { draft } = model.getState();
+    const broken = sheet({ ...linkedParent, wires: [...linkedParent.wires.slice(0, 3), link("placement", "gone", "result", "in")] });
+    expect(await model.followSaved(draft, broken, { definitions: resolvedChild(), rootId: "parent" })).toBe(true);
+    expect(statusText(model.getState())).toMatch(/^Simulation paused.*invalid output pin placement\.gone/);
+    expect(await model.followSaved(broken, draft, { definitions: resolvedChild(), rootId: "parent" })).toBe(true);
+    expect(model.getState().simulationProblem).toBeUndefined();
+    expect([model.signalOf("live"), model.signalOf("result")]).toEqual([1, 1]);
+  });
+
+  test("undo brings back a placement that the newer revision removed, with its circuit", async () => {
+    await openLinkedParent();
+    const { draft } = model.getState();
+    const { components, wires } = linkedParent;
+    const without = sheet({ components: components.filter(({ id }) => id !== "placement"), wires: wires.slice(0, 2) });
+    await model.followSaved(draft, without, { definitions: {}, rootId: "parent" });
+    expect(model.signalOf("result")).toBe("X");
+    await model.undo();
+    expect(model.getState().simulationProblem).toBeUndefined();
+    expect(model.signalOf("result")).toBe(0);
+  });
+
+  const interruptions: Record<string, () => unknown> = {
+    "an edit": () => model.nudgeComponent("gate", { x: 1, y: 0 }),
+    "a drag that has not left its place": () => model.dragComponent("gate", { x: 340, y: 120 }),
+    "a wire being drawn": () => model.startWiring(endpoint("A", "out"), "pointer"),
+    "a rename": () => model.startRename("gate"),
+  };
+  test.each(Object.keys(interruptions))("changes nothing after %s", async (interruption) => {
+    await model.openDraft(shown, { definitions: {}, rootId: "circuit" });
+    await interruptions[interruption]();
+    await model.settled();
+    const state = model.getState();
+    expect(await model.followSaved(shown, newer, { definitions: {}, rootId: "circuit" })).toBe(false);
+    expect(model.getState()).toBe(state);
+  });
+
+  test("changes nothing when an edit asked for earlier is still on its way", async () => {
+    await model.openDraft(shown, { definitions: {}, rootId: "circuit" });
+    const edit = model.setInitial("A", 1);
+    expect(await model.followSaved(shown, newer, { definitions: {}, rootId: "circuit" })).toBe(false);
+    await edit;
+    expect(model.getState().draft.netlist.components).toEqual([{ id: "A", type: "INPUT", initial: 1 }, ...shown.netlist.components.slice(1)]);
+  });
+});
+
 test("edits a whole bus value without changing its initial value", async () => {
   model.openPicker({ x: 120, y: 120 });
   await model.placeBus("INPUT", 4);
